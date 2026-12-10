@@ -2,7 +2,7 @@
 
 Web-Based Gig Matching System with Faceted Search and Job Tracking. Final Year Project, UiTM Jasin.
 
-Gig Workers search and apply for short-term jobs of up to 30 days. Contract Entities post jobs, accept one worker, review the submitted work and confirm payment, which happens outside the system. Built with Laravel 13, Blade, custom CSS and JavaScript, and MySQL.
+Gig Workers search and apply for short-term jobs of up to 30 days. Contract Entities post jobs, accept one Gig Worker, review the submitted work and confirm payment, which happens outside the system. Built with Laravel 13, Blade, custom CSS and JavaScript, and MySQL.
 
 ## Quick start
 
@@ -16,12 +16,14 @@ php artisan schedule:work          # in a second terminal: automatic approval an
 
 All demo accounts use the password `Password123`.
 
-| Email | Role | What is seeded |
-|---|---|---|
-| employer@example.com | Contract Entity, business | Open jobs, two applicants on "Event crew", a job in progress with submissions |
-| employer2@example.com | Contract Entity, individual | Open jobs, a paid job ready for feedback |
-| worker@example.com | Gig Worker | One application waiting, one job in progress, one paid job ready for feedback |
-| worker2@example.com | Gig Worker | One application waiting, one cancelled |
+| Email | Name | Role | What is seeded |
+|---|---|---|---|
+| employer@example.com | Rosli Hassan (Kopitiam Jasin Enterprise) | Contract Entity, business | Open jobs, two applicants on "Event crew", a job in progress with submissions |
+| employer2@example.com | Aisyah Rahman | Contract Entity, individual | Open jobs, a paid job ready for feedback |
+| worker@example.com | Nurul Aina | Gig Worker | One application waiting, one job in progress, one paid job ready for feedback |
+| worker2@example.com | Hafiz Kamal | Gig Worker | One application pending decision, one cancelled |
+
+Every seeded job, application message, submission note and bio is written as a real listing would be, so pages are ready for screenshots.
 
 ## Setup this machine still needs
 
@@ -43,7 +45,7 @@ These live in `config/gigs.php` and can be overridden in `.env`.
 |---|---|---|
 | GIG_AUTO_APPROVE_DAYS | 7 | A pending submission is approved automatically after this many days |
 | GIG_REPORT_THRESHOLD | 3 | A listing is hidden when this many distinct users report it |
-| GIG_PAYMENT_REMINDER_DAYS | 3 | One reminder email this many days after the worker finishes |
+| GIG_PAYMENT_REMINDER_DAYS | 3 | One reminder email once this many days have passed since the Gig Worker finished. Checked every hour from 8:00 to 21:00, so a reminder due while the computer was off goes out the next time the scheduler runs. Never sent twice (`applications.payment_reminded_at`) |
 | max_job_days | 30 | Longest job, counting both the start and end date |
 
 ## Database
@@ -79,7 +81,7 @@ Laravel's database queue also wants a table called `jobs`, so the queue stays on
 | UC10 | View Posted Job | JobController@postings and @manage |
 | UC11 | Edit Posted Job | JobController@edit and @update |
 | UC12 | Close Job | JobController@close |
-| UC13 | Verify Applicants | ApplicationController@accept and @reject |
+| UC13 | Review Applicants | ApplicationController@accept and @reject |
 | UC14 | Approve Submission | WorkController@approve and @requestChanges |
 | UC15 | Confirm Payment | ApplicationController@confirmPayment |
 | UC16 | Manage Profile | ProfileController@edit and @update |
@@ -90,6 +92,8 @@ Laravel's database queue also wants a table called `jobs`, so the queue stays on
 | UC21 | Delete Account | ProfileController@destroy |
 
 The job tracker rules from spec section 4 are in `app/Policies/ApplicationPolicy.php`. Scheduled tasks are `gigs:auto-approve` and `gigs:payment-reminders`.
+
+**Emails.** Every email is listed in `app/Notifications`. Names, job titles, messages and comments in them go through `App\Support\MailText`, so whatever people type is shown as plain text and never becomes a link or a picture. If an email can't be sent, the action still goes ahead and the failure is written to the log (`App\Support\Notifier`); Forgot password and Resend link say "try again in a few minutes" instead. Forgot password gives the same answer whether or not an account uses the email.
 
 ## Security
 
@@ -103,14 +107,28 @@ The job tracker rules from spec section 4 are in `app/Policies/ApplicationPolicy
 ## Interface
 
 - **Logo.** A job ticket with an amber spark, matching the ticket-style job cards. Drawn inline by `<x-logo>`. Files for the report and slides are in `public/images` (`logo.svg`, `logo-on-teal.svg` for teal or dark backgrounds, `logo-512.png`). Tab and home-screen icons are `public/favicon.svg`, `public/favicon.ico` and `public/apple-touch-icon.png`.
-- **Look.** Deep teal for actions, amber for pay and ratings, a warm cream background and rounded cards. Colours, corners and spacing are variables at the top of `public/css/app.css`.
+- **Look.** Deep teal for actions, amber for pay and ratings, and job tickets: torn edges, dashed tear lines and cut-out corners. Colours, corners and spacing are variables at the top of `public/css/app.css`. Each part of the look has its own file:
+
+  | File | What it styles |
+  |---|---|
+  | `public/css/app.css` | Colours, buttons, forms, tables, job details, tracker, skeletons |
+  | `public/css/tickets.css` | The torn page inside the app, the green stub, Coming up, My Postings |
+  | `public/css/find.css` | The Find Jobs search, the job tickets and the details that open from them |
+  | `public/css/gate.css` | The Log in / Sign up ticket and the piece that flies to the next page |
+  | `public/css/home.css` | The homepage town, How it works, the closing strip |
+
 - **Font.** Plus Jakarta Sans, stored in `public/fonts` so it works offline and with the Content-Security-Policy. SIL Open Font Licence, see `public/fonts/OFL-plus-jakarta-sans.txt`.
 - **Icons.** Line icons from [Lucide](https://lucide.dev) (ISC licence), drawn inline through `<x-icon name="...">`. The paths are in `app/Support/Icons.php`. Each job category has its own icon and tint (`JobCategory::icon()` and `tone()`).
-- **Find Jobs.** On wide screens, clicking a job card slides its details in from the right while the list squashes into one column. Category, search and page changes update the results in place. Without JavaScript every link and form still works as a normal page load.
-- **Pay filter.** Under More filters, pay starts with Any, Per hour, Per day or Fixed, because those amounts can't be compared. A two-handle slider then sets the range, with a dot for every matching open gig. The slider's ends come from the open jobs of that type (`JobController::payRange`), and the `pay_type` filter is part of the search.
+- **Homepage.** A small Malaysian town behind the hero shows day, evening or night by Malaysia's clock (`App\Support\DayPart`). Shop lights come on and palm trees sway where the mouse passes (`public/js/town.js`), and a rider passes by. How it works is a road with four kilometre stones, one set of stops for both roles with nothing to click, so a visitor who is not logged in only reads the page. The three newest jobs never cover each other's pay.
+- **Log in and Sign up.** One job ticket: Log in on the front, Sign up on the back. Clicking Sign up turns it over and it grows to fit (0.6 s), and the address changes, so Back turns it back. Sign up comes in two short steps and the ticket prints the name and role while you type. Both forms have show password, a Caps Lock warning, checks while typing and, for new passwords, a checklist of the server's three rules. The form is sent in the background (`public/js/gate.js`; the controllers answer JSON when asked): a wrong password or a used email shows under its box and nothing typed is lost. Only when the server accepts does the ticket tear; the torn piece then flies to the next page and becomes its green stub (`public/js/landing.js`). It never keeps a password. Forgot, Reset and Verify use the same ticket. Without JavaScript they are normal pages.
+- **Inside the app.** Every page is a torn ticket: mint paper on top, warmer paper below. Find Jobs and My Postings start with the green stub, which shows what needs you first (`App\Support\UpNext`, same size for every message), and Coming up, your next four jobs (`App\Support\ComingUp`). My Postings lists each job as a ticket.
+- **Find Jobs.** The search is four tickets, What, Where, When and Pay, with a green Search stub. Where, When and Pay open panels that never move the page; they show how many jobs your choices would find before you apply them. Pay starts with Any, Per hour, Per day or Fixed, because those amounts can't be compared, then a two-handle slider with a dot for every matching gig (`JobController::payRange`). Results, chips, sorting and pages update in place, nine jobs a page. Sorting is a row of four choices on computers and tablets, and a small ticket on phones whose list slides up from the bottom; until a pay type is chosen, the list says that per hour, per day and fixed pay are mixed. Each job is a ticket with its pay on a side stub; clicking it rips the stub off and the stub opens into the job's details, which stay frozen under the top bar while you scroll (on phones they fill the screen, and Back closes them). Without JavaScript the plain filter boxes, links and pages still work.
+- **Top bar and account menu.** Your name opens your account menu, a paper ticket: your details, Manage your profile, and Log out as the strip you tear off. On phones and tablets there is no menu button: your avatar sits on the far right, and the pages are in a bar frozen to the bottom of the screen. It steps aside while you type and under full-screen panels, and pages leave room for it.
 - **Comment threads.** Each comment has a Reply button. A reply is stored with `parent_id` and shown under the comment it answers, indented. After three levels replies line up and say who they answer. New comments still go at the bottom, and the old rules stay: no editing or deleting, and the thread is read-only once payment is confirmed.
-- **In-person jobs.** Jobs with nothing to upload (every category except Design & Digital and Data Entry & Admin) use different words for the same work step: the worker clicks "Mark as done" (a note and optional photos), and the employer clicks "Confirm" or "Send back". Statuses read "Waiting for confirmation", "Confirmed done" and "Sent back", and submissions are called reports. The steps, rules and data are unchanged. All the wording lives in `app/Support/WorkWording.php`.
-- **Loading and confirmations.** Skeleton screens show while pages load. Forms with `data-confirm` open a styled dialog, and short messages appear as a toast.
+- **In-person jobs.** Jobs with nothing to upload (every category except Design & Digital and Data Entry & Admin) use different words for the same work step: the Gig Worker clicks "Mark as completed" (a note and optional photos), and the Contract Entity clicks "Confirm" or "Return report". Statuses read "Awaiting confirmation", "Confirmed" and "Returned", and submissions are called completion reports. The steps, rules and data are unchanged. All the wording lives in `app/Support/WorkWording.php`.
+- **Wording.** Formal throughout: no contractions or exclamations, and sentences name the roles (Contract Entity, Gig Worker). Statuses use Pending decision, In progress, Pending payment, Awaiting review and Awaiting confirmation. Emails open with "Dear name,". Page text is in the Blade views, server messages in the controllers, step wording in `app/Support/WorkWording.php`, `UpNext.php` and `ComingUp.php`.
+- **Loading and confirmations.** Skeleton screens in the shape of each page show while pages load. Forms with `data-confirm` open a styled dialog, and short messages appear as a toast.
+- **Motion.** Everything that moves is skipped when the device asks for less motion, and nothing that moves is needed to use the app.
 
 ## Tests
 
@@ -118,4 +136,4 @@ The job tracker rules from spec section 4 are in `app/Policies/ApplicationPolicy
 php artisan test
 ```
 
-The tests cover registration, roles, posting and editing rules, search facets, every tracker transition, file validation and privacy, automatic approval, reports, feedback, payment reminders and account deletion. `PageRenderTest` loads the demo data and opens every page for both roles.
+The tests cover registration, roles, posting and editing rules, search facets, every tracker transition, file validation and privacy, automatic approval, reports, feedback, payment reminders and account deletion. `PageRenderTest` loads the demo data and opens every page for both roles. `TicketInterfaceTest` covers the stub, Coming up, the time of day, the search count and the Log in / Sign up ticket. `EmailTest` covers plain text in emails, sending failures, one payment reminder per job and the links in the emails.

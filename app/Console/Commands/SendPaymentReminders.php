@@ -10,10 +10,13 @@ use Illuminate\Console\Command;
 
 /**
  * Payment confirmation reminder (spec section 11). Emails the Contract
- * Entity once, on the day that is gigs.payment_reminder_days after the
- * worker clicked Finish Job, if payment is still not confirmed. Matching
- * on a single day means no extra column is needed to remember that a
- * reminder was sent, as long as the task runs once a day.
+ * Entity once, when gigs.payment_reminder_days have passed since the worker
+ * clicked Finish Job and payment is still not confirmed.
+ *
+ * Each reminder is recorded in payment_reminded_at, so a job is never
+ * reminded twice, and a reminder that was due while the scheduler was off
+ * goes out the next time it runs. If the email could not be sent, the mark
+ * is taken off again and the next run tries again.
  */
 class SendPaymentReminders extends Command
 {
@@ -23,20 +26,33 @@ class SendPaymentReminders extends Command
 
     public function handle(): int
     {
-        $days = (int) config('gigs.payment_reminder_days');
-        $day = now()->subDays($days);
+        $due = now()->subDays((int) config('gigs.payment_reminder_days'));
 
         $applications = Application::query()
             ->where('stage', ApplicationStage::Completed->value)
-            ->whereBetween('completed_at', [$day->copy()->startOfDay(), $day->copy()->endOfDay()])
+            ->where('completed_at', '<=', $due)
+            ->whereNull('payment_reminded_at')
             ->with('job.employer', 'worker')
             ->get();
 
+        $sent = 0;
+
         foreach ($applications as $application) {
-            Notifier::send($application->job->employer, new PaymentReminder($application));
+            // Claimed first, so two runs at the same moment can't both send it.
+            $claimed = Application::query()->whereKey($application->id)->whereNull('payment_reminded_at')->update(['payment_reminded_at' => now()]);
+
+            if ($claimed === 0) {
+                continue;
+            }
+
+            if (Notifier::send($application->job->employer, new PaymentReminder($application))) {
+                $sent++;
+            } else {
+                Application::query()->whereKey($application->id)->update(['payment_reminded_at' => null]);
+            }
         }
 
-        $this->info("Sent {$applications->count()} payment reminder(s).");
+        $this->info("Sent {$sent} payment reminder(s).");
 
         return self::SUCCESS;
     }

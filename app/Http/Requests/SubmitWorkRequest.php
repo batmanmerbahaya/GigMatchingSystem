@@ -38,7 +38,7 @@ class SubmitWorkRequest extends FormRequest
         $limits = config('gigs.submissions');
 
         return [
-            'files.max' => 'You can upload at most '.$limits['max_files'].' files per submission.',
+            'files.max' => 'You may upload a maximum of '.$limits['max_files'].' files per submission.',
             'files.*.max' => 'Each file must be '.($limits['max_file_kb'] / 1024).' MB or smaller.',
             'files.*.mimes' => 'Files must be PDF, Word, image or ZIP.',
             'files.*.file' => 'One of the files failed to upload. It may be larger than the server allows.',

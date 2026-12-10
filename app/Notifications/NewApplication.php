@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Application;
+use App\Support\MailText;
 use Illuminate\Notifications\Messages\MailMessage;
 
 class NewApplication extends GigNotification
@@ -15,11 +16,11 @@ class NewApplication extends GigNotification
 
         $mail = (new MailMessage)
             ->subject('New application: '.$job->title)
-            ->greeting('Hello '.$notifiable->name.',')
-            ->line($this->application->worker->name.' applied for your job "'.$job->title.'".');
+            ->greeting(MailText::line('Dear :name,', ['name' => $notifiable->name]))
+            ->line(MailText::line(':worker has applied for your job ":title".', ['worker' => $this->application->worker->name, 'title' => $job->title]));
 
         if (filled($this->application->message)) {
-            $mail->line('Their message: '.$this->application->message);
+            $mail->line(MailText::line('Their message: :message', ['message' => $this->application->message]));
         }
 
         return $mail->action('Review applicants', route('employer.jobs.show', $job));

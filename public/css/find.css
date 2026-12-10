@@ -1,0 +1,1766 @@
+/* ==========================================================================
+   Find Jobs: the four-ticket search, the side-stub job cards, and the stub
+   that rips off and opens into the job's details (find.js).
+   Loaded after app.css (colours, skeletons) and tickets.css (torn edges), on
+   every page: the skeletons use the same tickets.
+   ========================================================================== */
+
+/* A card that is clicked must stay where it is, so find.js moves the page itself. */
+html:has(.fd-split) {
+    overflow-anchor: none;
+}
+
+/* --------------------------------------------------------------------------
+   The search: What, Where, When, Pay and the green Search stub
+   -------------------------------------------------------------------------- */
+
+.find {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.find button {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+
+.find button:focus-visible,
+.fd-head a:focus-visible,
+.fd-cat:focus-visible {
+    outline: 2px solid var(--teal-600);
+    outline-offset: -3px;
+}
+
+/* Invisible layer behind an open panel: clicking anywhere outside closes it. */
+.find .fd-back {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: default;
+}
+
+.fd-shade {
+    position: relative;
+    z-index: 2;
+    filter: drop-shadow(0 1px 1px rgba(31, 42, 42, .11)) drop-shadow(0 9px 20px rgba(31, 42, 42, .08));
+}
+
+.fd-bar {
+    display: grid;
+    grid-template: 78px / minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 138px;
+}
+
+.fd-seg {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1px;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 0 22px;
+    border: 0;
+    background: var(--surface);
+    text-align: left;
+    --cut-l: radial-gradient(circle 8px at 0 0, transparent 95%, #000), radial-gradient(circle 8px at 0 100%, transparent 95%, #000);
+    --cut-r: radial-gradient(circle 8px at 100% 0, transparent 95%, #000), radial-gradient(circle 8px at 100% 100%, transparent 95%, #000);
+    -webkit-mask: var(--cut-l), var(--cut-r);
+    mask: var(--cut-l), var(--cut-r);
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+}
+
+.fd-seg > span {
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--ink-muted);
+}
+
+.fd-seg > b {
+    overflow: hidden;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--ink);
+}
+
+.fd-seg.is-set > b {
+    color: var(--teal-700);
+}
+
+button.fd-seg {
+    margin-left: -1px;
+    border-left: 2px dashed var(--line-strong);
+}
+
+button.fd-seg:hover {
+    background: #F6FAF8;
+}
+
+button.fd-seg[aria-expanded="true"] {
+    background: var(--teal-50);
+}
+
+.fd-q {
+    position: relative;
+    padding-left: 58px;
+    border-radius: 18px 0 0 18px;
+    cursor: text;
+    -webkit-mask: var(--cut-r);
+    mask: var(--cut-r);
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+}
+
+.fd-q:focus-within {
+    background: #F6FAF8;
+}
+
+.fd-q .i {
+    position: absolute;
+    left: 20px;
+    top: 50%;
+    width: 22px;
+    height: 22px;
+    margin-top: -11px;
+    color: var(--teal-600);
+}
+
+.fd-q input {
+    width: 100%;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink);
+}
+
+.fd-q input::placeholder {
+    font-weight: 500;
+    color: var(--ink-faint);
+}
+
+.fd-q input::-webkit-search-cancel-button {
+    display: none;
+}
+
+.fd-pay {
+    --cut-r: radial-gradient(circle 4px at 100% 50%, transparent 92%, #000) 0 0 / 100% 13px repeat-y;
+}
+
+.find .fd-go {
+    margin-left: -1px;
+    border: 0;
+    border-radius: 0 18px 18px 0;
+    background: linear-gradient(160deg, #128077, #0F6B64);
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--on-fill);
+    --e: radial-gradient(circle 4px at 0 50%, transparent 92%, #000) 0 0 / 100% 13px repeat-y;
+    -webkit-mask: var(--e);
+    mask: var(--e);
+}
+
+.find .fd-go:hover {
+    background: linear-gradient(160deg, #0F6E66, #0C5A54);
+}
+
+.find .fd-go:focus-visible {
+    outline-color: var(--amber-400);
+}
+
+/* The plain boxes: only for browsers without JavaScript. Otherwise the panels fill them in. */
+.find .more {
+    padding: 16px;
+    border-radius: 18px;
+    background: var(--surface);
+}
+
+@media (scripting: enabled) {
+    .find .more {
+        display: none;
+    }
+}
+
+@media (scripting: none) {
+    .find button.fd-seg {
+        display: none;
+    }
+
+    .find .fd-bar {
+        grid-template: 78px / minmax(0, 1fr) 138px;
+    }
+}
+
+/* Categories: one straight line. Scrolls sideways when it doesn't fit. */
+.fd-cats {
+    position: relative;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(88px, 1fr);
+    gap: 2px;
+    margin: 0 -6px;
+    padding: 2px 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.fd-cat {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 2px 4px;
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: center;
+    text-decoration: none;
+    color: var(--ink-muted);
+}
+
+.fd-cat .tile {
+    width: 50px;
+    height: 50px;
+    border-radius: 16px;
+    transition: transform .16s ease;
+}
+
+.fd-cat .tile .i {
+    width: 24px;
+    height: 24px;
+}
+
+.fd-cat .t-all {
+    background: #E9EFEC;
+    color: #3C4B48;
+}
+
+.fd-cat:hover {
+    color: var(--ink);
+}
+
+.fd-cat:hover .tile {
+    transform: translateY(-2px);
+}
+
+.fd-cat[aria-current="true"] {
+    font-weight: 800;
+    color: var(--teal-900);
+}
+
+.fd-cat[aria-current="true"] .tile {
+    background: linear-gradient(160deg, #128077, #0F6B64);
+    color: var(--amber-400);
+}
+
+/* --------------------------------------------------------------------------
+   The floating panels. Their size never changes while you use them.
+   -------------------------------------------------------------------------- */
+
+.fd-panel {
+    position: absolute;
+    z-index: 30;
+    top: var(--top, 90px);
+    left: var(--left, 0);
+    box-sizing: border-box;
+    padding: 22px;
+    border-radius: 18px;
+    background: var(--surface);
+    box-shadow: 0 0 0 1px rgba(31, 42, 42, .06), 0 24px 60px rgba(31, 42, 42, .2);
+}
+
+.fd-panel.is-open {
+    animation: fd-drop .18s cubic-bezier(.2, .7, .2, 1);
+}
+
+@keyframes fd-drop {
+    from { opacity: 0; transform: translateY(-6px); }
+}
+
+.fd-panel[data-panel="where"] { width: 560px; }
+.fd-panel[data-panel="when"] { width: 500px; }
+.fd-panel[data-panel="pay"] { width: 440px; }
+
+.fd-panel h3 {
+    margin: 0 0 12px;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -.01em;
+}
+
+.fd-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 2px dashed var(--line-strong);
+}
+
+.find .fd-foot .fd-clear {
+    padding: 9px 4px;
+    border: 0;
+    background: none;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink-muted);
+}
+
+.find .fd-foot .fd-clear:hover {
+    color: var(--ink);
+    text-decoration: underline;
+}
+
+.find .fd-show {
+    min-width: 152px;
+    padding: 11px 18px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--teal-600);
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--on-fill);
+    font-variant-numeric: tabular-nums;
+}
+
+.find .fd-show:hover {
+    background: var(--teal-700);
+}
+
+/* Where */
+.wh {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+}
+
+.wh-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    height: 264px;
+    padding: 0 0 12px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    -webkit-mask: linear-gradient(#000 86%, transparent);
+    mask: linear-gradient(#000 86%, transparent);
+}
+
+.wh-list button {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 12px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    font-size: 14.5px;
+    font-weight: 600;
+    text-align: left;
+}
+
+.wh-list button:hover {
+    background: var(--sunken);
+}
+
+.wh-list button[aria-pressed="true"] {
+    background: var(--teal-50);
+    font-weight: 700;
+    color: var(--teal-900);
+}
+
+.wh-list button[aria-pressed="true"]::after {
+    content: "";
+    flex: none;
+    width: 14px;
+    height: 8px;
+    border: solid var(--teal-600);
+    border-width: 0 0 2.4px 2.4px;
+    transform: rotate(-45deg) translate(2px, -2px);
+}
+
+.wh-tip {
+    margin: 0;
+    padding: 10px 12px;
+    font-size: 14px;
+    color: var(--ink-muted);
+}
+
+/* When */
+.wn-quick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.wn-quick button {
+    padding: 8px 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    background: var(--surface);
+    font-size: 13.5px;
+    font-weight: 700;
+}
+
+.wn-quick button:hover {
+    border-color: var(--teal-600);
+}
+
+.find .wn-quick button[aria-pressed="true"] {
+    background: var(--teal-600);
+    border-color: var(--teal-600);
+    color: var(--on-fill);
+}
+
+.wn-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.wn-top button {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+}
+
+.wn-top button:hover {
+    background: var(--sunken);
+}
+
+.find .wn-top button:disabled {
+    opacity: .3;
+    cursor: default;
+}
+
+.wn-top svg {
+    width: 18px;
+    height: 18px;
+}
+
+.wn-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    row-gap: 2px;
+}
+
+.wn-grid span {
+    padding: 4px 0;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+    color: var(--ink-muted);
+}
+
+.wn-grid button {
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    font-size: 14px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.wn-grid button:hover:not(:disabled) {
+    background: var(--sunken);
+}
+
+.find .wn-grid button:disabled {
+    color: var(--line-strong);
+    cursor: default;
+}
+
+.wn-grid .is-none {
+    visibility: hidden;
+}
+
+.wn-grid .is-in {
+    border-radius: 0;
+    background: var(--teal-50);
+}
+
+.wn-grid .is-from {
+    border-radius: 10px 0 0 10px;
+}
+
+.wn-grid .is-to {
+    border-radius: 0 10px 10px 0;
+}
+
+.wn-grid .is-from.is-to {
+    border-radius: 10px;
+}
+
+.find .wn-grid .is-from:not(:disabled),
+.find .wn-grid .is-to:not(:disabled) {
+    background: var(--teal-600);
+    color: var(--on-fill);
+}
+
+.wn-say {
+    height: 20px;
+    margin: 10px 0 0;
+    overflow: hidden;
+    font-size: 14px;
+    line-height: 20px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--ink-muted);
+}
+
+/* Pay */
+.py-type {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    padding: 4px;
+    border-radius: 13px;
+    background: var(--sunken);
+}
+
+.py-type button {
+    padding: 9px 4px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    font-size: 13.5px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.find .py-type button[aria-pressed="true"] {
+    background: var(--surface);
+    color: var(--teal-700);
+    box-shadow: 0 1px 3px rgba(31, 42, 42, .16);
+}
+
+.py-range {
+    height: 118px;
+    margin-top: 18px;
+}
+
+.py-range .pay-slider {
+    min-width: 0;
+    padding-top: 12px;
+}
+
+.py-boxes {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.py-boxes .pay-box {
+    width: 130px;
+    height: 44px;
+    border-radius: 12px;
+}
+
+.py-tip {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    height: 118px;
+    margin: 18px 0 0;
+    padding: 0 20px;
+    border-radius: 13px;
+    background: var(--sunken);
+    font-size: 14px;
+    line-height: 1.45;
+    text-align: center;
+    color: var(--ink-muted);
+}
+
+.py-say {
+    height: 20px;
+    margin: 12px 0 0;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--ink-muted);
+}
+
+/* --------------------------------------------------------------------------
+   Above the results: title, chips and sort. The row has a fixed height, so
+   adding a chip never pushes the jobs down.
+   -------------------------------------------------------------------------- */
+
+.fd-head {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    height: 44px;
+}
+
+.fd-head h2 {
+    flex: none;
+    margin: 0;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -.012em;
+}
+
+.fd-head h2 small {
+    margin-left: 9px;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.fd-chips {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 4px 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.fd-chip {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 9px 7px 13px;
+    border-radius: 10px;
+    background: #D9EBE4;
+    font-size: 13.5px;
+    font-weight: 700;
+    text-decoration: none;
+    color: var(--teal-900);
+}
+
+.fd-chip:hover {
+    background: #C8E2D9;
+}
+
+.fd-chip .i {
+    width: 15px;
+    height: 15px;
+    opacity: .7;
+}
+
+.fd-chips .fd-clear {
+    flex: none;
+    padding: 7px 6px;
+    font-size: 13.5px;
+    font-weight: 700;
+    text-decoration: none;
+    color: var(--ink-muted);
+}
+
+.fd-chips .fd-clear:hover {
+    color: var(--ink);
+    text-decoration: underline;
+}
+
+/* Sort. Computers and tablets: a row of four. Phones: a small ticket with a list. Without JavaScript: the plain list. */
+.fd-sort {
+    flex: none;
+    font-size: 14px;
+    color: var(--ink-muted);
+}
+
+.so-plain {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.so-plain select {
+    height: 40px;
+    padding: 0 36px 0 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: 11px;
+    font: inherit;
+    font-weight: 700;
+    color: var(--ink);
+    background: var(--surface) url("../images/chevron-down.svg") right 12px center / 16px no-repeat;
+    appearance: none;
+    cursor: pointer;
+}
+
+.so-plain select:focus-visible {
+    outline: 2px solid var(--teal-600);
+    outline-offset: 1px;
+}
+
+.so-row,
+.so-tk {
+    display: none;
+}
+
+@media (scripting: enabled) {
+    .fd-sort .so-plain {
+        display: none;
+    }
+
+    .fd-sort .so-row {
+        display: grid;
+    }
+}
+
+/* The row: one click, and the choice never changes its size */
+.so-row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3px;
+    box-sizing: border-box;
+    width: 520px;
+    padding: 4px;
+    border-radius: 13px;
+    background: rgba(31, 42, 42, .07);
+}
+
+.so-pick {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-width: 0;
+    height: 38px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    color: var(--ink-muted);
+    cursor: pointer;
+    transition: background-color .16s, color .16s;
+}
+
+.so-pick .i {
+    flex: none;
+    width: 16px;
+    height: 16px;
+}
+
+.so-pick span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.so-pick:hover {
+    color: var(--ink);
+}
+
+.so-pick[aria-checked="true"] {
+    background: var(--surface);
+    color: var(--teal-700);
+    box-shadow: 0 1px 3px rgba(31, 42, 42, .16);
+}
+
+.so-pick:focus-visible {
+    outline: 2px solid var(--teal-600);
+    outline-offset: 1px;
+}
+
+/* The ticket (phones): the sort icon on a mint stub, the choice on the white part */
+.so-tk {
+    position: relative;
+}
+
+.so-btn {
+    --at: 46px;
+    --m: radial-gradient(circle 6px at var(--at) 0, transparent 95%, #000) top / 100% 51% no-repeat, radial-gradient(circle 6px at var(--at) 100%, transparent 95%, #000) bottom / 100% 51% no-repeat;
+    display: grid;
+    grid-template-columns: 46px minmax(0, 1fr) 36px;
+    align-items: center;
+    width: 196px;
+    height: 46px;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: var(--surface);
+    font: inherit;
+    text-align: left;
+    color: var(--ink);
+    cursor: pointer;
+    -webkit-mask: var(--m);
+    mask: var(--m);
+}
+
+.so-shade {
+    display: block;
+    filter: drop-shadow(0 1px 1px rgba(31, 42, 42, .1)) drop-shadow(0 5px 12px rgba(31, 42, 42, .07));
+}
+
+/* Keyboard focus: a teal edge that follows the notches */
+.so-shade:has(.so-btn:focus-visible) {
+    filter: drop-shadow(1.5px 0 0 var(--teal-600)) drop-shadow(-1.5px 0 0 var(--teal-600)) drop-shadow(0 1.5px 0 var(--teal-600)) drop-shadow(0 -1.5px 0 var(--teal-600));
+}
+
+.so-stub {
+    display: grid;
+    place-items: center;
+    align-self: stretch;
+    border-right: 2px dashed var(--line-strong);
+    background: #E3F1EC;
+    color: var(--teal-700);
+    transition: background .16s, color .16s;
+}
+
+.so-stub .i {
+    width: 19px;
+    height: 19px;
+}
+
+.so-val {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding-left: 13px;
+    line-height: 1.25;
+}
+
+.so-val small {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ink-muted);
+}
+
+.so-val b {
+    overflow: hidden;
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.so-chev {
+    justify-self: center;
+    width: 16px;
+    height: 16px;
+    color: var(--ink-muted);
+    transition: transform .2s ease;
+}
+
+.so-btn[aria-expanded="true"] .so-chev {
+    transform: rotate(180deg);
+}
+
+.so-btn:hover .so-stub,
+.so-btn[aria-expanded="true"] .so-stub,
+.so-btn:focus-visible .so-stub {
+    background: linear-gradient(160deg, #128077, #0F6B64);
+    color: var(--amber-400);
+}
+
+.so-btn:focus-visible {
+    outline: none;
+}
+
+.so-back[hidden],
+.so-panel[hidden] {
+    display: none;
+}
+
+.so-panel {
+    box-sizing: border-box;
+    padding: 10px;
+    background: var(--surface);
+    box-shadow: 0 0 0 1px rgba(31, 42, 42, .06), 0 24px 60px rgba(31, 42, 42, .2);
+}
+
+.so-panel:focus {
+    outline: none;
+}
+
+.so-head {
+    margin: 4px 8px 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink-muted);
+}
+
+.so-opt {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) 20px;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 9px 10px;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    font: inherit;
+    text-align: left;
+    color: var(--ink);
+    cursor: pointer;
+}
+
+.so-opt:hover {
+    background: var(--sunken);
+}
+
+.so-opt:focus-visible {
+    outline: 2px solid var(--teal-600);
+    outline-offset: -2px;
+}
+
+.so-tile {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: var(--sunken);
+    color: var(--ink-muted);
+}
+
+.so-tile .i {
+    width: 19px;
+    height: 19px;
+}
+
+.so-words {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+
+.so-words b {
+    font-size: 14.5px;
+    font-weight: 700;
+}
+
+.so-words small {
+    font-size: 12.5px;
+    color: var(--ink-muted);
+}
+
+.so-tick {
+    width: 18px;
+    height: 18px;
+    color: var(--teal-600);
+    stroke-width: 2.6;
+    visibility: hidden;
+}
+
+.so-opt[aria-selected="true"] {
+    background: var(--teal-50);
+}
+
+.so-opt[aria-selected="true"] b {
+    color: var(--teal-900);
+}
+
+.so-opt[aria-selected="true"] .so-tile {
+    background: linear-gradient(160deg, #128077, #0F6B64);
+    color: var(--amber-400);
+}
+
+.so-opt[aria-selected="true"] .so-tick {
+    visibility: visible;
+}
+
+.so-tip {
+    display: flex;
+    gap: 8px;
+    margin: 8px 4px 2px;
+    padding: 10px 6px 2px;
+    border-top: 2px dashed var(--line-strong);
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--ink-muted);
+}
+
+.so-tip .i {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-top: 1px;
+}
+
+/* --------------------------------------------------------------------------
+   Job cards: a ticket torn down its side, with the pay on the stub
+   -------------------------------------------------------------------------- */
+
+.list-pane {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+}
+
+.gcs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(348px, 1fr));
+    gap: 16px;
+}
+
+.gc {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    filter: drop-shadow(0 1px 1px rgba(31, 42, 42, .1)) drop-shadow(0 6px 14px rgba(31, 42, 42, .06));
+    transition: filter .2s ease;
+    cursor: pointer;
+}
+
+.gc:is(:hover, :has(.gc-title:focus-visible)) {
+    filter: drop-shadow(0 1px 1px rgba(31, 42, 42, .11)) drop-shadow(0 12px 24px rgba(31, 42, 42, .11));
+}
+
+.gc-body,
+.gc-stub {
+    position: relative;
+    box-sizing: border-box;
+    background: var(--surface);
+    --m: radial-gradient(circle 8px at var(--c1), transparent 95%, #000), radial-gradient(circle 8px at var(--c2), transparent 95%, #000);
+    -webkit-mask: var(--m);
+    mask: var(--m);
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+    transition: transform .22s cubic-bezier(.2, .7, .2, 1);
+}
+
+.gc-body {
+    --c1: 100% 0;
+    --c2: 100% 100%;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 18px 16px 18px 20px;
+    border-radius: 16px 0 0 16px;
+}
+
+.gc-stub {
+    --c1: 0 0;
+    --c2: 0 100%;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    width: 108px;
+    margin-left: -1px;
+    padding: 16px 10px;
+    border-left: 2px dashed var(--line-strong);
+    border-radius: 0 16px 16px 0;
+    text-align: center;
+    transform-origin: 0 100%;
+}
+
+/* Point at a ticket and its stub starts to tear off. */
+.gc:is(:hover, :has(.gc-title:focus-visible)) .gc-stub {
+    transform: translateX(5px) rotate(1.2deg);
+}
+
+.gc-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 36px;
+}
+
+.gc-top .tile {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+}
+
+.gc-top .tile .i {
+    width: 19px;
+    height: 19px;
+}
+
+.gc-cat {
+    flex: 1;
+    min-width: 0;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--ink-muted);
+}
+
+.gc-new {
+    flex: none;
+    padding: 2px 9px;
+    border-radius: 8px;
+    background: var(--amber-100);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--amber-900);
+}
+
+.gc-h {
+    margin: 8px 0 0;
+    font-size: 17px;
+    line-height: 1.25;
+    letter-spacing: -.012em;
+}
+
+.gc-title {
+    font-weight: 800;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    color: var(--ink);
+}
+
+.gc-title:focus-visible {
+    outline: none;
+}
+
+.gc:is(:hover, :has(.gc-title:focus-visible)) .gc-title {
+    color: var(--teal-700);
+}
+
+.gc:has(.gc-title:focus-visible) .gc-title {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.gc-by {
+    margin: 4px 0 0;
+    font-size: 13.5px;
+    overflow-wrap: anywhere;
+    color: var(--ink-muted);
+}
+
+.gc-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: auto 0 0;
+    padding: 14px 0 0;
+    list-style: none;
+    font-size: 13.5px;
+    line-height: 1.35;
+    color: var(--ink);
+}
+
+.gc-meta li {
+    display: flex;
+    gap: 9px;
+    min-width: 0;
+}
+
+.gc-meta .i {
+    flex: none;
+    width: 17px;
+    height: 17px;
+    margin-top: 1px;
+    color: var(--ink-muted);
+}
+
+.gc-info {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px 12px;
+    min-height: 22px;
+    margin-top: 10px;
+    font-size: 13.5px;
+    font-weight: 600;
+}
+
+.gc-soon {
+    color: var(--ink-muted);
+}
+
+.gc-free {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--teal-700);
+}
+
+.gc-free .i {
+    width: 16px;
+    height: 16px;
+    stroke-width: 2.6;
+}
+
+.gc-pay {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: 13.5px;
+    color: var(--ink-muted);
+}
+
+.gc-pay b {
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -.025em;
+    line-height: 1.2;
+    white-space: nowrap;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.gc-go {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--sunken);
+    color: var(--ink-muted);
+    transition: background .18s, color .18s;
+}
+
+.gc-go .i {
+    width: 17px;
+    height: 17px;
+}
+
+.gc:is(:hover, :has(.gc-title:focus-visible)) .gc-go {
+    background: var(--teal-600);
+    color: var(--on-fill);
+}
+
+/* --------------------------------------------------------------------------
+   The ripped stub, opened into the job's details
+   -------------------------------------------------------------------------- */
+
+.fd-split {
+    position: relative;
+    --stick: calc(var(--nav-height) + 16px);
+}
+
+.fd-split.is-open {
+    display: grid;
+    grid-template-columns: minmax(0, 373px) minmax(0, 1fr);
+    gap: 22px;
+    align-items: start;
+}
+
+.fd-split.is-open .gcs {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+/* The details stay frozen under the top bar, all the way down the page. */
+.page-content:has(.fd-split.is-open) {
+    padding-bottom: 16px;
+}
+
+.rip {
+    position: sticky;
+    top: var(--stick);
+    height: calc(100vh - var(--stick) - 16px);
+    min-height: 360px;
+    filter: drop-shadow(0 1px 1px rgba(31, 42, 42, .12)) drop-shadow(0 14px 30px rgba(31, 42, 42, .12));
+}
+
+.rip-pane,
+.rip-ghost > div {
+    border-radius: 0 20px 20px 0;
+    background: var(--surface);
+    -webkit-mask: var(--torn-left);
+    mask: var(--torn-left);
+}
+
+.rip-pane {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+}
+
+.rip-bar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 16px 12px 28px;
+    border-bottom: 2px dashed var(--line-strong);
+    font-size: 14px;
+}
+
+.rip-bar b {
+    flex: 1;
+    font-weight: 700;
+    color: var(--ink-muted);
+}
+
+.rip-bar a {
+    font-weight: 700;
+    text-decoration: none;
+    color: var(--teal-700);
+}
+
+.rip-bar a:hover {
+    text-decoration: underline;
+}
+
+.rip-x {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 0;
+    border-radius: 11px;
+    background: var(--sunken);
+    color: var(--ink);
+    cursor: pointer;
+}
+
+.rip-x:hover {
+    background: var(--line);
+}
+
+.rip-x:focus-visible {
+    outline: 2px solid var(--teal-600);
+    outline-offset: 2px;
+}
+
+.rip-x .i {
+    width: 18px;
+    height: 18px;
+}
+
+.rip-body {
+    flex: 1;
+    min-height: 0;
+    padding-left: 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+}
+
+/* The piece of paper in flight */
+.rip-ghost {
+    position: fixed;
+    z-index: 70;
+    pointer-events: none;
+    filter: drop-shadow(0 1px 1px rgba(31, 42, 42, .12)) drop-shadow(0 14px 30px rgba(31, 42, 42, .14));
+}
+
+.rip-ghost > div {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+}
+
+.rip-ghost .gc-stub {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    margin: 0;
+    border-color: transparent;
+    background: none;
+    -webkit-mask: none;
+    mask: none;
+    transform: translateY(-50%);
+    transition: none;
+}
+
+.rip-sk {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-sizing: border-box;
+    padding: 22px 28px 0 34px;
+}
+
+.rip-sk > div {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 22px 0 18px;
+}
+
+.rip-sk > div span {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.rip-sk section {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.rip-sk .sk {
+    height: 15px;
+    border-radius: 8px;
+}
+
+.rip-sk .sq {
+    flex: none;
+    width: 54px;
+    height: 54px;
+    border-radius: 16px;
+}
+
+.rip-sk .box {
+    height: 62px;
+    border-radius: 13px;
+}
+
+/* The ticket that lost its stub: a torn edge, and the empty place where the stub was */
+.gc.is-ripped .gc-stub {
+    visibility: hidden;
+    transform: none;
+    transition: none;
+}
+
+.gc.is-ripped .gc-body {
+    --m: var(--torn-right);
+    background: #F3FAF7;
+}
+
+.gc.is-ripped::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 100px;
+    box-sizing: border-box;
+    border: 2px dashed #9FBFB5;
+    border-radius: 12px;
+}
+
+.gc.is-ripped .gc-title {
+    color: var(--teal-700);
+}
+
+.gc.is-back .gc-stub {
+    transition: none;
+}
+
+/* --------------------------------------------------------------------------
+   Smaller screens, and people who turn animations off
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 860px) {
+    .fd-head {
+        flex-wrap: wrap;
+        gap: 8px 12px;
+        height: auto;
+    }
+
+    .fd-head h2 {
+        flex: 1;
+    }
+
+    .fd-sort {
+        order: 2;
+        flex-basis: 100%;
+    }
+
+    .so-row {
+        width: 100%;
+    }
+
+    .fd-chips {
+        order: 3;
+        flex: none;
+        width: 100%;
+        height: 44px;
+    }
+
+    .fd-chips:not(:has(a)) {
+        display: none;
+    }
+}
+
+@media (max-width: 1000px) {
+    .fd-bar {
+        grid-template: 72px 68px / repeat(3, minmax(0, 1fr)) 112px;
+        grid-template-areas: "q q q go" "where when pay pay";
+    }
+
+    .fd-q,
+    button.fd-seg {
+        -webkit-mask: none;
+        mask: none;
+    }
+
+    .fd-q {
+        grid-area: q;
+        border-radius: 18px 0 0 0;
+    }
+
+    button.fd-seg {
+        border-top: 2px dashed var(--line-strong);
+    }
+
+    button.fd-where {
+        grid-area: where;
+        margin: 0;
+        border-left: 0;
+        border-radius: 0 0 0 18px;
+    }
+
+    button.fd-when {
+        grid-area: when;
+    }
+
+    button.fd-pay {
+        grid-area: pay;
+        border-radius: 0 0 18px 0;
+    }
+
+    .find .fd-go {
+        grid-area: go;
+        border-radius: 0 18px 0 0;
+        -webkit-mask: none;
+        mask: none;
+    }
+
+    /* The stub opens to fill the whole screen. */
+    .fd-split.is-open {
+        display: block;
+    }
+
+    .fd-split.is-open .gcs {
+        grid-template-columns: repeat(auto-fill, minmax(348px, 1fr));
+    }
+
+    html.has-rip {
+        overflow: hidden;
+    }
+
+    html.has-rip .page-content {
+        z-index: 65;
+    }
+
+    .page-content:has(.fd-split.is-open) {
+        padding-bottom: 72px;
+    }
+
+    .rip {
+        position: fixed;
+        inset: 0;
+        z-index: 95;
+        height: auto;
+        min-height: 0;
+        filter: none;
+    }
+
+    .rip-pane {
+        border-radius: 0;
+    }
+
+    .rip-bar {
+        padding: 10px 12px 10px 24px;
+    }
+}
+
+@media (max-width: 640px) {
+    .fd-seg {
+        padding: 0 14px;
+    }
+
+    .fd-bar {
+        grid-template: 66px 64px 64px / minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-areas: "q q" "where when" "pay go";
+    }
+
+    .fd-q {
+        padding-left: 46px;
+        border-radius: 18px 18px 0 0;
+    }
+
+    .fd-q .i {
+        left: 15px;
+        width: 20px;
+        height: 20px;
+        margin-top: -10px;
+    }
+
+    button.fd-where {
+        border-radius: 0;
+    }
+
+    button.fd-pay {
+        margin: 0;
+        border-left: 0;
+        border-radius: 0 0 0 18px;
+    }
+
+    .find .fd-go {
+        margin: 0;
+        border-radius: 0 0 18px 0;
+    }
+
+    .fd-cats {
+        grid-auto-columns: 84px;
+        margin: 0 -16px;
+        padding-inline: 16px;
+    }
+
+    /* Panels slide up from the bottom of the phone. */
+    .page-content:has(.fd-back:not([hidden])) {
+        z-index: 65;
+    }
+
+    .find .fd-back {
+        z-index: 3;
+        background: rgba(16, 23, 22, .45);
+    }
+
+    .fd-panel[data-panel] {
+        position: fixed;
+        z-index: 80;
+        inset: auto 0 0 0;
+        width: auto;
+        max-height: 88vh;
+        padding: 22px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+        border-radius: 22px 22px 0 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: none;
+    }
+
+    .fd-panel.is-open {
+        animation: fd-up .22s cubic-bezier(.2, .7, .2, 1);
+    }
+
+    @keyframes fd-up {
+        from { opacity: 0; transform: translateY(40px); }
+    }
+
+    .fd-head {
+        flex-wrap: wrap;
+        gap: 6px 12px;
+        height: auto;
+    }
+
+    .fd-head h2 {
+        flex: 1;
+    }
+
+    .fd-head h2 small {
+        display: block;
+        margin: 1px 0 0;
+    }
+
+    .fd-chips {
+        order: 3;
+        flex: none;
+        width: 100%;
+        height: 44px;
+    }
+
+    .fd-chips:not(:has(a)) {
+        display: none;
+    }
+
+    /* Phones: the ticket instead of the row; its list slides up from the bottom, like the search panels */
+    .fd-sort .so-row {
+        display: none;
+    }
+
+    .fd-sort .so-tk {
+        display: block;
+    }
+
+    .page-content:has(.so-panel:not([hidden])) {
+        z-index: 65;
+    }
+
+    .so-back {
+        position: fixed;
+        inset: 0;
+        z-index: 79;
+        padding: 0;
+        border: 0;
+        background: rgba(16, 23, 22, .45);
+    }
+
+    .so-panel {
+        position: fixed;
+        z-index: 80;
+        inset: auto 0 0 0;
+        width: auto;
+        max-height: 88vh;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: none;
+        padding: 14px 12px calc(18px + env(safe-area-inset-bottom, 0px));
+        border-radius: 22px 22px 0 0;
+        animation: fd-up .22s cubic-bezier(.2, .7, .2, 1);
+    }
+
+    .gcs,
+    .fd-split.is-open .gcs {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 640px) and (scripting: none) {
+    .find .fd-bar {
+        grid-template: 66px / minmax(0, 1fr) 112px;
+        grid-template-areas: "q go";
+    }
+
+    .find .fd-q {
+        border-radius: 18px 0 0 18px;
+    }
+
+    .find .fd-go {
+        border-radius: 0 18px 18px 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fd-panel.is-open,
+    .so-panel {
+        animation: none;
+    }
+
+    .so-chev,
+    .so-stub,
+    .so-pick {
+        transition: none;
+    }
+
+    .gc:is(:hover, :has(.gc-title:focus-visible)) .gc-stub,
+    .fd-cat:hover .tile {
+        transform: none;
+    }
+}

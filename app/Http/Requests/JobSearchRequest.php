@@ -38,7 +38,8 @@ class JobSearchRequest extends FormRequest
             'state' => ['nullable', 'string', Rule::exists('locations', 'state')],
             'location_id' => ['nullable', 'integer', Rule::exists('locations', 'id')],
             'pay_min' => ['nullable', 'numeric', 'min:0', 'max:999999.99'],
-            'pay_max' => ['nullable', 'numeric', 'min:0', 'max:999999.99', 'gte:pay_min'],
+            // Compared with the minimum only when there is one: a range may be open on either side.
+            'pay_max' => ['nullable', 'numeric', 'min:0', 'max:999999.99', Rule::when($this->filled('pay_min'), 'gte:pay_min')],
             'date_from' => ['nullable', 'date_format:Y-m-d'],
             'date_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date_from'],
             'sort' => ['nullable', Rule::in(array_keys(self::SORTS))],

@@ -26,7 +26,12 @@ class ApplicationFactory extends Factory
         return [
             'job_id' => Job::factory(),
             'user_id' => User::factory()->gigWorker(),
-            'message' => fake()->sentence(),
+            'message' => fake()->randomElement([
+                'I have done this kind of work before and can start on the first day.',
+                'I am a student and free on these dates. I learn quickly and am always on time.',
+                'I live nearby and have my own transport, so getting there is no problem.',
+                'I worked a similar part-time job last semester. Happy to answer any questions.',
+            ]),
             'stage' => ApplicationStage::Applied,
             'applied_at' => now()->subDays(3),
         ];

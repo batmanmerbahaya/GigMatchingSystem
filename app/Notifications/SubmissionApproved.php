@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Enums\ApprovalMethod;
 use App\Models\Submission;
+use App\Support\MailText;
 use App\Support\WorkWording;
 use Illuminate\Notifications\Messages\MailMessage;
 
@@ -23,23 +24,23 @@ class SubmissionApproved extends GigNotification
         $words = WorkWording::for($application->job);
 
         $mail = (new MailMessage)
-            ->subject($words->choose('Submission approved: ', 'Job confirmed as done: ').$title)
-            ->greeting('Hello '.$notifiable->name.',');
+            ->subject($words->choose('Submission approved: ', 'Job completion confirmed: ').$title)
+            ->greeting(MailText::line('Dear :name,', ['name' => $notifiable->name]));
 
         if ($this->method === ApprovalMethod::Automatic) {
-            $mail->line($words->choose(
-                'The submission for "'.$title.'" was approved automatically',
-                'The report for "'.$title.'" was confirmed automatically',
-            ).' because there was no response within '.config('gigs.auto_approve_days').' days.');
+            $mail->line(MailText::line($words->choose(
+                'The submission for ":title" was approved automatically',
+                'The report for ":title" was confirmed automatically',
+            ).' because there was no response within :days days.', ['title' => $title, 'days' => config('gigs.auto_approve_days')]));
         } else {
-            $mail->line($words->choose(
-                'Your submission for "'.$title.'" was approved.',
-                'The employer confirmed that "'.$title.'" is done.',
-            ));
+            $mail->line(MailText::line($words->choose(
+                'Your submission for ":title" was approved.',
+                'The Contract Entity has confirmed that ":title" is completed.',
+            ), ['title' => $title]));
         }
 
         if ($isWorker) {
-            $mail->line('You can now click Finish Job on the job tracker.');
+            $mail->line('You may now select Finish Job on the job tracker.');
         }
 
         return $mail->action('Open job tracker', route('applications.show', $application));

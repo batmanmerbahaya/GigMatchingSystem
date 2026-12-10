@@ -35,6 +35,7 @@ class Application extends Model
             'applied_at' => 'datetime',
             'accepted_at' => 'datetime',
             'completed_at' => 'datetime',
+            'payment_reminded_at' => 'datetime',
             'confirmed_at' => 'datetime',
             'rated_at' => 'datetime',
             'ended_at' => 'datetime',

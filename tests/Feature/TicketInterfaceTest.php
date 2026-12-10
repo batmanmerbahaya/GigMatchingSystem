@@ -1,0 +1,266 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\PayType;
+use App\Models\Application;
+use App\Models\Job;
+use App\Models\User;
+use App\Support\ComingUp;
+use App\Support\DayPart;
+use App\Support\UpNext;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Notification;
+use Tests\TestCase;
+
+/**
+ * The ticket interface: the green stub (UpNext), Coming up, the time of day,
+ * the Find Jobs count the search panels ask for, and the Log in / Sign up
+ * ticket that sends its form itself (JSON) before it tears.
+ */
+class TicketInterfaceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_the_time_of_day_follows_malaysias_clock(): void
+    {
+        $at = fn (string $time) => Carbon::parse("2026-12-02 {$time}", 'Asia/Kuala_Lumpur');
+
+        $this->assertSame('night', DayPart::current($at('06:59')));
+        $this->assertSame('day', DayPart::current($at('07:00')));
+        $this->assertSame('day', DayPart::current($at('17:29')));
+        $this->assertSame('evening', DayPart::current($at('17:30')));
+        $this->assertSame('evening', DayPart::current($at('19:29')));
+        $this->assertSame('night', DayPart::current($at('19:30')));
+
+        $this->assertSame('Good morning', DayPart::greeting($at('05:00')));
+        $this->assertSame('Good afternoon', DayPart::greeting($at('12:00')));
+        $this->assertSame('Good evening', DayPart::greeting($at('18:00')));
+        $this->assertSame('Good evening', DayPart::greeting($at('04:59')));
+    }
+
+    public function test_the_stub_puts_what_needs_the_worker_first(): void
+    {
+        $worker = User::factory()->gigWorker()->create();
+        $waiting = Application::factory()->for($worker, 'worker')->create();
+        $paid = Application::factory()->for($worker, 'worker')->confirmed()->create();
+
+        $items = UpNext::for($worker);
+
+        $this->assertCount(2, $items);
+        $this->assertSame('Submit feedback', $items[0]['button']);
+        $this->assertTrue($items[0]['needs']);
+        $this->assertStringEndsWith(route('applications.show', $paid, false).'#feedback', $items[0]['url']);
+        $this->assertFalse($items[1]['needs']);
+        $this->assertSame($waiting->job->title, $items[1]['title']);
+    }
+
+    public function test_the_stub_tells_the_contract_entity_about_applicants(): void
+    {
+        $employer = User::factory()->contractEntity()->create();
+        $job = Job::factory()->for($employer, 'employer')->create();
+        Application::factory()->count(2)->for($job)->create();
+
+        $items = UpNext::for($employer);
+
+        $this->assertCount(1, $items);
+        $this->assertSame('Review applicants', $items[0]['button']);
+        $this->assertStringContainsString('2 Gig Workers have applied', $items[0]['text']);
+    }
+
+    public function test_the_stub_asks_unverified_accounts_to_verify_first(): void
+    {
+        $worker = User::factory()->gigWorker()->unverified()->create();
+        Application::factory()->for($worker, 'worker')->confirmed()->create();
+
+        $this->assertTrue(UpNext::for($worker)->isEmpty());
+        $this->actingAs($worker)->get(route('worker.jobs.index'))
+            ->assertOk()
+            ->assertSee('Please open the verification link sent to your email address')
+            ->assertSee('Resend link');
+    }
+
+    public function test_coming_up_lists_the_next_jobs_soonest_first(): void
+    {
+        $worker = User::factory()->gigWorker()->create();
+        $later = Application::factory()->for($worker, 'worker')->accepted()
+            ->for(Job::factory()->state(['start_date' => today()->addDays(9), 'end_date' => today()->addDays(10)]))->create();
+        $sooner = Application::factory()->for($worker, 'worker')
+            ->for(Job::factory()->state(['start_date' => today()->addDay(), 'end_date' => today()->addDays(2)]))->create();
+        Application::factory()->for($worker, 'worker')->accepted()
+            ->for(Job::factory()->state(['start_date' => today()->subDays(5), 'end_date' => today()->subDays(3)]))->create();
+
+        $items = ComingUp::for($worker);
+
+        $this->assertSame([$sooner->job_id, $later->job_id], $items->pluck('job.id')->all());
+        $this->assertFalse($items[0]['sure']);
+        $this->assertSame('Pending decision', $items[0]['note']);
+        $this->assertStringStartsWith('Tomorrow', $items[0]['when']);
+        $this->assertTrue($items[1]['sure']);
+    }
+
+    public function test_find_jobs_tells_the_panels_how_many_gigs_match(): void
+    {
+        $worker = User::factory()->gigWorker()->create();
+        Job::factory()->create(['pay_type' => PayType::Hourly, 'pay_rate' => 12]);
+        Job::factory()->create(['pay_type' => PayType::Hourly, 'pay_rate' => 20]);
+        Job::factory()->create(['pay_type' => PayType::Daily, 'pay_rate' => 150]);
+
+        $this->actingAs($worker)->getJson(route('worker.jobs.index', ['peek' => 1]))
+            ->assertOk()
+            ->assertExactJson(['total' => 3, 'pay' => null]);
+
+        $this->actingAs($worker)->getJson(route('worker.jobs.index', ['pay_type' => 'hourly', 'pay_min' => 15]))
+            ->assertOk()
+            ->assertJsonPath('total', 1)
+            ->assertJsonPath('pay.amounts', [12, 20]);
+    }
+
+    public function test_find_jobs_shows_nine_jobs_a_page_as_tickets(): void
+    {
+        $worker = User::factory()->gigWorker()->create();
+        Job::factory()->count(10)->create();
+
+        $page = $this->actingAs($worker)->get(route('worker.jobs.index'))->assertOk()->getContent();
+
+        $this->assertSame(9, substr_count($page, 'data-job-card'));
+        $this->assertStringContainsString('id="find-panels"', $page);
+    }
+
+    public function test_the_ticket_logs_in_without_leaving_the_page_first(): void
+    {
+        $worker = User::factory()->gigWorker()->create();
+
+        $this->postJson('/login', ['email' => $worker->email, 'password' => 'wrong-password'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('email');
+        $this->assertGuest();
+
+        $this->postJson('/login', ['email' => $worker->email, 'password' => 'password'])
+            ->assertOk()
+            ->assertExactJson(['redirect' => route('dashboard')]);
+        $this->assertAuthenticatedAs($worker);
+    }
+
+    public function test_the_ticket_goes_back_to_the_page_that_was_asked_for(): void
+    {
+        $worker = User::factory()->gigWorker()->create();
+
+        $this->get(route('worker.applications.index'))->assertRedirect(route('login'));
+        $this->postJson('/login', ['email' => $worker->email, 'password' => 'password'])
+            ->assertExactJson(['redirect' => route('worker.applications.index')]);
+    }
+
+    public function test_too_many_wrong_passwords_are_stopped(): void
+    {
+        $worker = User::factory()->gigWorker()->create();
+
+        foreach (range(1, 5) as $try) {
+            $this->postJson('/login', ['email' => $worker->email, 'password' => 'wrong-password'])->assertUnprocessable();
+        }
+
+        $this->postJson('/login', ['email' => $worker->email, 'password' => 'password'])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.email.0', fn (string $message) => str_contains($message, 'Too many login attempts'));
+        $this->assertGuest();
+    }
+
+    public function test_the_ticket_signs_up_and_a_used_email_is_explained(): void
+    {
+        Notification::fake();
+        $form = [
+            'role' => 'gig_worker',
+            'name' => 'Aina Test',
+            'email' => 'aina@test.com',
+            'phone_number' => '012-3456789',
+            'password' => 'Password123',
+            'password_confirmation' => 'Password123',
+        ];
+
+        $this->postJson('/register', $form)->assertOk()->assertExactJson(['redirect' => route('dashboard')]);
+        $this->assertAuthenticated();
+
+        auth()->logout();
+        $this->postJson('/register', $form)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('email');
+    }
+
+    public function test_log_in_and_sign_up_are_the_two_sides_of_one_ticket(): void
+    {
+        $login = $this->get('/login')->assertOk()->getContent();
+        $this->assertStringContainsString('data-face="login"', $login);
+        $this->assertStringContainsString('data-face="signup"', $login);
+        $this->assertMatchesRegularExpression('/class="gate-face is-active" data-face="login"/', $login);
+        $this->assertMatchesRegularExpression('/data-face="signup"[^>]*hidden/', $login);
+
+        $this->get('/register')->assertOk()->assertSee('Create your account.');
+    }
+
+    public function test_sign_up_opens_on_the_step_with_the_mistake(): void
+    {
+        $this->from('/register')->post('/register', [
+            'role' => 'gig_worker',
+            'name' => 'Aina Test',
+            'email' => 'not an email',
+            'phone_number' => '012-3456789',
+            'password' => 'Password123',
+            'password_confirmation' => 'Password123',
+        ])->assertRedirect('/register');
+
+        $page = $this->get('/register')->getContent();
+        $this->assertStringContainsString('data-step="2"', $page);
+        $this->assertStringContainsString('value="Aina Test"', $page);
+        // The other side of the ticket never shows the sign up's input or errors.
+        $this->assertSame(1, substr_count($page, 'value="not an email"'));
+    }
+
+    public function test_the_homepage_shows_how_it_works_for_both_roles_with_nothing_to_choose(): void
+    {
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('data-time="'.DayPart::current().'"', false)
+            ->assertSeeInOrder(['Post and find', 'Apply and choose', 'Complete the work', 'Pay and rate'])
+            ->assertSee('Ready to get started?')
+            // A visitor only reads this page: no role buttons, so the use cases need no Unregistered User actor.
+            ->assertDontSee('how-switch', false)
+            ->assertDontSee('name="how"', false);
+    }
+
+    public function test_the_account_menu_and_the_bottom_bar_show_the_pages_of_the_role(): void
+    {
+        $worker = User::factory()->gigWorker()->create(['name' => 'Nurul Aina']);
+        $page = $this->actingAs($worker)->get(route('worker.applications.index'))->assertOk();
+
+        $page->assertSee('Manage your profile')->assertSee('Your details and password')->assertSee('Log out')
+            ->assertDontSee('data-menu-toggle', false);
+        $bar = Str::between($page->getContent(), 'data-bottom-nav>', '</nav>');
+        $this->assertSame(['Find Jobs', 'Applications', 'History'], array_map('trim', array_map('strip_tags', explode('</a>', trim(Str::beforeLast($bar, '</a>'))))));
+        $this->assertMatchesRegularExpression('/class="on"\s+aria-current="page"[^>]*>\s*<svg[^>]*>.*?<\/svg>\s*<span>Applications<\/span>/s', $bar);
+
+        auth()->logout();
+        $employer = User::factory()->contractEntity()->create();
+        $bar = Str::between($this->actingAs($employer)->get(route('employer.jobs.index'))->getContent(), 'data-bottom-nav>', '</nav>');
+        $this->assertStringContainsString('My Postings', $bar);
+        $this->assertStringContainsString('Post a Job', $bar);
+    }
+
+    public function test_find_jobs_sort_shows_the_choice_and_the_pay_tip(): void
+    {
+        $worker = User::factory()->gigWorker()->create();
+        Job::factory()->create();
+
+        $page = $this->actingAs($worker)->get(route('worker.jobs.index', ['sort' => 'pay_high']))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/data-sort-pick="pay_high"[^>]*aria-checked="true"/', $page);
+        $this->assertMatchesRegularExpression('/data-sort-pick="newest"[^>]*aria-checked="false"/', $page);
+        $this->assertStringContainsString('<b>Highest pay</b>', $page);
+        $this->assertStringContainsString('Per hour, per day and fixed pay are mixed here', $page);
+        // Without JavaScript the plain list still works.
+        $this->assertMatchesRegularExpression('/<option value="pay_high" selected>/', $page);
+
+        $this->actingAs($worker)->get(route('worker.jobs.index', ['sort' => 'pay_high', 'pay_type' => 'hourly']))
+            ->assertOk()->assertDontSee('Per hour, per day and fixed pay are mixed here');
+    }
+}

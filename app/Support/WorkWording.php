@@ -38,7 +38,7 @@ final class WorkWording
 
     public function sectionTitle(): string
     {
-        return $this->choose('Work submissions', 'Job done reports');
+        return $this->choose('Work submissions', 'Completion reports');
     }
 
     public function sectionSubtitle(): string
@@ -51,19 +51,19 @@ final class WorkWording
 
     public function formTitle(): string
     {
-        return $this->choose('Submit work', 'Mark the job as done');
+        return $this->choose('Submit work', 'Mark job as completed');
     }
 
     public function noteLabel(): string
     {
-        return $this->choose('Note', 'What did you do, and when?');
+        return $this->choose('Note', 'Work carried out and hours');
     }
 
     public function notePlaceholder(): string
     {
         return $this->choose(
-            'What did you do? Anything the employer should check?',
-            'e.g. Worked 9 AM to 6 PM at the hall. Packed up the chairs before leaving.',
+            'Describe the work submitted and anything the Contract Entity should review.',
+            'For example: worked from 9 AM to 6 PM at the hall and packed up the chairs before leaving.',
         );
     }
 
@@ -74,20 +74,20 @@ final class WorkWording
 
     public function submitButton(): string
     {
-        return $this->choose('Submit work', 'Mark as done');
+        return $this->choose('Submit work', 'Mark as completed');
     }
 
     public function waitingNote(): string
     {
         return $this->choose(
-            'Your latest submission is waiting for review. You can submit again if changes are requested.',
-            'Your report is waiting for the employer to confirm it. If they send it back, you can mark the job as done again.',
+            'Your latest submission is awaiting review. You may submit again if changes are requested.',
+            'Your report is awaiting confirmation from the Contract Entity. If it is returned, you may mark the job as completed again.',
         );
     }
 
     public function nothingYet(): string
     {
-        return $this->choose('No work has been submitted yet.', 'The job has not been marked as done yet.');
+        return $this->choose('No work has been submitted yet.', 'The job has not been marked as completed yet.');
     }
 
     /**
@@ -105,9 +105,9 @@ final class WorkWording
         }
 
         return match ($status) {
-            SubmissionStatus::Pending => 'Waiting for confirmation',
-            SubmissionStatus::Approved => 'Confirmed done',
-            SubmissionStatus::ChangesRequested => 'Sent back',
+            SubmissionStatus::Pending => 'Awaiting confirmation',
+            SubmissionStatus::Approved => 'Confirmed',
+            SubmissionStatus::ChangesRequested => 'Returned',
         };
     }
 
@@ -121,29 +121,29 @@ final class WorkWording
     public function approveQuestion(): string
     {
         return $this->choose(
-            'Approve this submission? The worker can then finish the job.',
-            'Confirm the job is done? The worker can then finish the job.',
+            'Approve this submission? The Gig Worker may then finish the job.',
+            'Confirm that the job has been completed? The Gig Worker may then finish the job.',
         );
     }
 
     public function approveYes(): string
     {
-        return $this->choose('Yes, approve', "Yes, it's done");
+        return $this->choose('Yes, approve', 'Yes, confirm');
     }
 
     public function sendBackButton(): string
     {
-        return $this->choose('Request changes', 'Send back');
+        return $this->choose('Request changes', 'Return report');
     }
 
     public function sendBackQuestion(): string
     {
-        return $this->choose('What should be changed?', 'What still needs doing?');
+        return $this->choose('What should be changed?', 'What remains to be completed?');
     }
 
     public function sendBackSubmit(): string
     {
-        return $this->choose('Send back for changes', 'Send back');
+        return $this->choose('Send back for changes', 'Return report');
     }
 
     /**
@@ -159,24 +159,24 @@ final class WorkWording
     public function finishPrompt(): string
     {
         return $this->choose(
-            'Your work was approved. Click Finish Job to tell the employer you are done.',
-            'The employer confirmed the job is done. Click Finish Job to finish it.',
+            'Your work has been approved. Select Finish Job to inform the Contract Entity that the job is finished.',
+            'The Contract Entity has confirmed that the job is completed. Select Finish Job to finish it.',
         );
     }
 
     public function workerHint(): string
     {
         return $this->choose(
-            'Submit your work below. Finish Job unlocks after a submission is approved.',
-            'When you finish, mark the job as done below. Finish Job unlocks after the employer confirms it.',
+            'Submit your work below. Finish Job becomes available once a submission is approved.',
+            'Upon completing the work, mark the job as completed below. Finish Job becomes available once the Contract Entity confirms it.',
         );
     }
 
     public function employerHint(int $days): string
     {
         return $this->choose(
-            "The worker is on the job. Review each submission below. A submission with no response for {$days} days is approved automatically.",
-            "The worker is on the job. When they mark it as done, confirm it below. A report with no response for {$days} days is confirmed automatically.",
+            "The Gig Worker is carrying out the job. Review each submission below. A submission with no response for {$days} days is approved automatically.",
+            "The Gig Worker is carrying out the job. Once it is marked as completed, confirm it below. A report with no response for {$days} days is confirmed automatically.",
         );
     }
 
@@ -184,31 +184,31 @@ final class WorkWording
     {
         return $this->choose(
             'Submit your work through the job tracker when it is ready.',
-            'When you finish, mark the job as done in the job tracker.',
+            'Upon completing the work, mark the job as completed in the job tracker.',
         );
     }
 
     public function nextWaiting(string $employer): string
     {
         return $this->choose(
-            "Your latest work is waiting for {$employer} to review.",
-            "Your report is waiting for {$employer} to confirm.",
+            "Your latest submission is awaiting review by {$employer}.",
+            "Your report is awaiting confirmation by {$employer}.",
         );
     }
 
     public function nextSentBack(string $employer): string
     {
         return $this->choose(
-            "{$employer} asked for changes. Check the comments and submit again.",
-            "{$employer} sent it back. Check the comments, then mark the job as done again.",
+            "{$employer} has requested changes. Review the comments and submit again.",
+            "{$employer} has returned your report. Review the comments, then mark the job as completed again.",
         );
     }
 
     public function nextApproved(string $employer): string
     {
         return $this->choose(
-            'Your work was approved. Open the job tracker and finish the job.',
-            "{$employer} confirmed the job is done. Open the job tracker and finish the job.",
+            'Your work has been approved. Open the job tracker to finish the job.',
+            "{$employer} has confirmed that the job is completed. Open the job tracker to finish the job.",
         );
     }
 }

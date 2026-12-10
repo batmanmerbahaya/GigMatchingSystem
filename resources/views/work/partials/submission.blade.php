@@ -44,8 +44,8 @@
                     @csrf
                     @method('PATCH')
                     <div class="form-group">
-                        <label for="comment-{{ $submission->id }}" class="form-label">{{ $words->sendBackQuestion() }}</label>
-                        <textarea id="comment-{{ $submission->id }}" name="comment" rows="3" maxlength="2000" required
+                        <label for="changes-{{ $submission->id }}" class="form-label">{{ $words->sendBackQuestion() }}</label>
+                        <textarea id="changes-{{ $submission->id }}" name="comment" rows="3" maxlength="2000" required
                                   class="form-textarea @error('comment') is-invalid @enderror">{{ old('comment') }}</textarea>
                         @error('comment')
                             <p class="form-error">{{ $message }}</p>

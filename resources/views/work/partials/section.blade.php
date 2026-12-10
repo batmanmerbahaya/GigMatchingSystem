@@ -1,6 +1,6 @@
 {{--
     Work submission and approval (spec section 5): UC06 and UC14.
-    $words picks the wording: "Submit work" for online jobs, "Mark the job as done" for in-person jobs.
+    $words picks the wording: "Submit work" for online jobs, "Mark job as completed" for in-person jobs.
 --}}
 @php
     $limits = config('gigs.submissions');

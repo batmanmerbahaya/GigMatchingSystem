@@ -34,7 +34,7 @@ class JobPolicy
     }
 
     /**
-     * UC10 View Posted Job and UC13 Verify Applicants: owner only.
+     * UC10 View Posted Job and UC13 Review Applicants: owner only.
      */
     public function manage(User $user, Job $job): bool
     {

@@ -39,7 +39,11 @@ class UserFactory extends Factory
     {
         return $this->afterCreating(function (User $user) {
             if ($user->isGigWorker()) {
-                $user->gigWorker()->firstOrCreate([], ['bio' => fake()->sentence(12)]);
+                $user->gigWorker()->firstOrCreate([], ['bio' => fake()->randomElement([
+                    'Student looking for part-time work on weekends and during semester breaks.',
+                    'Hardworking and on time. I have done event crew, retail and cafe work.',
+                    'I have my own motorcycle and know the area well. Free most evenings.',
+                ])]);
             } else {
                 $user->contractEntity()->firstOrCreate([], ['entity_type' => EntityType::Individual]);
             }

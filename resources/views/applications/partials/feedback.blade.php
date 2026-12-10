@@ -3,7 +3,7 @@
     <div class="panel-header">
         <div>
             <h2 class="panel-title">Feedback</h2>
-            <p class="panel-subtitle">Rating is optional. Each of you can rate the other once.</p>
+            <p class="panel-subtitle">Rating is optional. Each party may rate the other once.</p>
         </div>
     </div>
     <div class="panel-body stack">

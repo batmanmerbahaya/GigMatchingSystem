@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Enums\EntityType;
-use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -19,17 +19,15 @@ class RegisteredUserController extends Controller
 {
     public function create(): View
     {
-        return view('auth.register', [
-            'roles' => UserRole::cases(),
-            'entityTypes' => EntityType::cases(),
-        ]);
+        return view('auth.register');
     }
 
     /**
      * Register with one role. The account works straight away; email
      * verification is only needed later, to post or apply for a job.
+     * The ticket on the page (gate.js) asks for JSON, so it can tear before it moves on.
      */
-    public function store(RegisterRequest $request): RedirectResponse
+    public function store(RegisterRequest $request): RedirectResponse|JsonResponse
     {
         $validated = $request->validated();
 
@@ -66,6 +64,8 @@ class RegisteredUserController extends Controller
 
         Auth::login($user);
 
-        return redirect(route('dashboard', absolute: false));
+        $next = redirect(route('dashboard', absolute: false));
+
+        return $request->expectsJson() ? response()->json(['redirect' => $next->getTargetUrl()]) : $next;
     }
 }

@@ -89,7 +89,7 @@
             </div>
         </div>
         @unless ($application->isContract())
-            <p class="text-muted text-small">Phone numbers are shown to both of you after the worker is accepted.</p>
+            <p class="text-muted text-small">Phone numbers are shown to both parties once the Gig Worker is accepted.</p>
         @endunless
 
         @if ($application->isContract())

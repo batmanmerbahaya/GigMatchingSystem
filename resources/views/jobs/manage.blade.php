@@ -37,7 +37,7 @@
                     {{-- UC12 Close Job --}}
                     @can('close', $job)
                         <form method="POST" action="{{ route('employer.jobs.close', $job) }}"
-                              data-confirm="Close this job? Applicants still waiting will be cancelled and emailed. This cannot be undone."
+                              data-confirm="Close this job? Pending applicants will be cancelled and notified by email. This cannot be undone."
                               data-confirm-ok="Yes, close job" data-confirm-tone="danger">
                             @csrf
                             @method('PATCH')
@@ -58,7 +58,7 @@
             </div>
         @endif
 
-        {{-- UC13 Verify Applicants --}}
+        {{-- UC13 Review Applicants --}}
         <div class="panel">
             <div class="panel-header">
                 <div>

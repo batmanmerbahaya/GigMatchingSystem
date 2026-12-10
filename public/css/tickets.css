@@ -1,0 +1,648 @@
+/* ==========================================================================
+   Tickets: the look of every page inside the app.
+   The page is a torn ticket: mint paper on top (what is yours), warmer paper
+   below. The green stub, Coming up, postings, the search and the job cards
+   are all tickets. Loaded after app.css, which has the colours and the rest.
+   ========================================================================== */
+
+:root {
+    --mint: #C8E2D9;
+    --paper: #F1EBDF;
+    --stub-green: linear-gradient(100deg, #128077, #0F6B64);
+    --lift: drop-shadow(0 1px 1px rgba(31, 42, 42, .1)) drop-shadow(0 7px 16px rgba(31, 42, 42, .07));
+    /* Perforated edges, used as masks: left, right, bottom */
+    --torn-left: radial-gradient(circle 4px at 0 50%, transparent 92%, #000) 0 0 / 100% 14px repeat-y;
+    --torn-right: radial-gradient(circle 4px at 100% 50%, transparent 92%, #000) 0 0 / 100% 14px repeat-y;
+    --torn-bottom: radial-gradient(circle 4px at 50% 100%, transparent 92%, #000) 0 0 / 14px 100% repeat-x;
+}
+
+/* --------------------------------------------------------------------------
+   Torn page
+   -------------------------------------------------------------------------- */
+
+.app-body {
+    /* A little darker, so grey words stay easy to read on the coloured paper. */
+    --ink-muted: #525D5B;
+    background-color: var(--paper);
+    overflow-x: clip;
+}
+
+.page-content {
+    position: relative;
+    isolation: isolate;
+}
+
+/* Sits between two parts of the page and paints everything above it mint, up to the top bar. */
+.tear {
+    position: relative;
+    z-index: -1;
+    height: 0;
+    margin: 4px 0 26px;
+    pointer-events: none;
+}
+
+.tear::before,
+.tear::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    width: 100vw;
+    margin-left: -50vw;
+}
+
+.tear::before {
+    bottom: -7px;
+    height: 4000px;
+    background-color: var(--mint);
+    --e: radial-gradient(circle 5px at 50% 100%, transparent 92%, #000) center bottom / 18px 100% repeat-x;
+    -webkit-mask: var(--e);
+    mask: var(--e);
+}
+
+.tear::after {
+    z-index: -1;
+    top: 1px;
+    height: 16px;
+    background: linear-gradient(rgba(31, 42, 42, .075), rgba(31, 42, 42, 0));
+}
+
+/* Pages without a heading of their own start with just a strip of mint. */
+.tear.is-strip {
+    margin: -6px 0 14px;
+}
+
+/* --------------------------------------------------------------------------
+   The green stub
+   -------------------------------------------------------------------------- */
+
+.slip {
+    border-radius: 0 18px 18px 0;
+    color: #F4FAF7;
+    background: url("../images/town-outline.svg") center calc(100% + 92px) / max(1200px, 100%) auto no-repeat, var(--stub-green);
+    -webkit-mask: var(--torn-left);
+    mask: var(--torn-left);
+}
+
+.slip.is-landing {
+    background: none;
+}
+
+.slip-in {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 20px;
+    min-height: 150px;
+    box-sizing: border-box;
+    padding: 20px 26px 20px 28px;
+}
+
+.slip-spark {
+    width: 46px;
+}
+
+.slip-title {
+    margin: 0;
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: -.02em;
+    line-height: 1.2;
+    color: inherit;
+    overflow-wrap: anywhere;
+}
+
+/* All messages lie on top of each other, so the stub is always as big as the largest and nothing moves. */
+.slip-stack {
+    display: grid;
+}
+
+.slip-stack > * {
+    grid-area: 1 / 1;
+    visibility: hidden;
+}
+
+.slip-stack > .is-on {
+    visibility: visible;
+}
+
+.slip-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    align-self: start;
+    margin: 4px 0 0;
+    overflow: hidden;
+    font-size: 14.5px;
+    line-height: 1.45;
+    color: #D5ECE7;
+}
+
+.slip-text b {
+    color: #FFFFFF;
+    font-weight: 700;
+}
+
+.slip-more {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 14px;
+    min-height: 34px;
+    margin-top: 5px;
+    font-size: 12.5px;
+    color: #CDE8E2;
+}
+
+.slip-steps {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.slip-bars {
+    display: grid;
+    grid-template-columns: repeat(5, 24px);
+    gap: 4px;
+}
+
+.slip-bars span {
+    height: 5px;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, .26);
+}
+
+.slip-bars .on {
+    background: var(--amber-400);
+}
+
+.slip-pager {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    margin-left: -10px;
+    font-variant-numeric: tabular-nums;
+}
+
+.slip-pager[hidden] {
+    display: none;
+}
+
+.slip-count {
+    min-width: 40px;
+    text-align: center;
+}
+
+.slip-pager button {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+}
+
+.slip-pager button:hover {
+    background: rgba(255, 255, 255, .14);
+    color: #FFFFFF;
+}
+
+.slip-pager button:focus-visible,
+.slip .btn:focus-visible {
+    outline: 2px solid var(--amber-400);
+    outline-offset: 2px;
+}
+
+.slip-pager svg {
+    width: 16px;
+    height: 16px;
+}
+
+.slip-act form {
+    margin: 0;
+}
+
+.slip-act .btn {
+    width: 100%;
+    justify-content: center;
+    background: var(--amber-400);
+    color: var(--ink);
+    border-color: transparent;
+}
+
+.slip-act .btn:hover {
+    background: #FFCB45;
+    color: var(--ink);
+}
+
+.slip-act .btn.is-quiet {
+    background: rgba(255, 255, 255, .1);
+    color: #FFFFFF;
+    border-color: rgba(255, 255, 255, .42);
+}
+
+.slip-act .btn.is-quiet:hover {
+    background: rgba(255, 255, 255, .2);
+}
+
+.slip-print {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 4px 12px;
+    align-items: baseline;
+    margin: 0;
+    padding-left: 24px;
+    border-left: 2px dashed rgba(255, 255, 255, .36);
+}
+
+.slip-print dt {
+    font-size: 12.5px;
+    color: #BFE0DA;
+}
+
+.slip-print dd {
+    margin: 0;
+    font-size: 14.5px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.slip.is-fresh .slip-text.is-on,
+.slip.is-fresh .slip-steps.is-on {
+    animation: slip-slide .26s cubic-bezier(.2, .7, .2, 1);
+}
+
+@keyframes slip-slide {
+    from { opacity: 0; transform: translateX(14px); }
+}
+
+/* --------------------------------------------------------------------------
+   Coming up
+   -------------------------------------------------------------------------- */
+
+.coming {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.coming-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 18px;
+}
+
+.coming-head h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -.012em;
+}
+
+.coming-head p {
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--ink-muted);
+}
+
+.cu {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cu > li {
+    filter: var(--lift);
+}
+
+.cu-in {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    height: 100%;
+    min-height: 112px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.cu-in:focus-visible {
+    outline: 2px solid var(--teal-600);
+    outline-offset: 2px;
+    border-radius: 16px;
+}
+
+.cu-in:hover .cu-title {
+    color: var(--teal-700);
+}
+
+.cu-date {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 16px 0 0 16px;
+    background: linear-gradient(160deg, #128077, #0F6B64);
+    color: #CDE8E2;
+    font-size: 13px;
+    line-height: 1.2;
+    -webkit-mask: var(--torn-right);
+    mask: var(--torn-right);
+}
+
+.cu-date b {
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: -.03em;
+    line-height: 1.1;
+    color: #FFFFFF;
+    font-variant-numeric: tabular-nums;
+}
+
+.is-wait .cu-date {
+    background: #E7F3F0;
+    color: #4A6F69;
+}
+
+.is-wait .cu-date b {
+    color: var(--teal-700);
+}
+
+.cu-body {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 14px;
+    align-content: center;
+    margin-left: -1px;
+    padding: 14px 20px 14px 18px;
+    background: var(--surface);
+    border-radius: 0 16px 16px 0;
+    -webkit-mask: var(--torn-left);
+    mask: var(--torn-left);
+}
+
+.cu-body .tile {
+    grid-row: span 2;
+    align-self: center;
+}
+
+.cu-title {
+    font-size: 15.5px;
+    font-weight: 800;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.cu-sub {
+    font-size: 13.5px;
+    color: var(--ink-muted);
+}
+
+.cu-when {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+    margin-top: 6px;
+    padding-top: 9px;
+    border-top: 1px solid var(--line);
+    font-size: 13px;
+    color: var(--ink-muted);
+}
+
+.cu-when b {
+    color: var(--teal-700);
+    font-weight: 700;
+}
+
+.is-wait .cu-when b {
+    color: var(--warn-fg);
+}
+
+.cu-none {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 0;
+    padding: 22px 24px;
+    border: 2px dashed #9FBFB5;
+    border-radius: 16px;
+    font-size: 14.5px;
+    color: var(--ink-muted);
+}
+
+/* --------------------------------------------------------------------------
+   My Postings: one ticket per job
+   -------------------------------------------------------------------------- */
+
+.posts {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.post {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 236px;
+    filter: var(--lift);
+}
+
+.post-main,
+.post-stub {
+    background: var(--surface);
+    --m: radial-gradient(circle 9px at var(--c1), transparent 95%, #000), radial-gradient(circle 9px at var(--c2), transparent 95%, #000);
+    -webkit-mask: var(--m);
+    mask: var(--m);
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+}
+
+.post-main {
+    --c1: 100% 0;
+    --c2: 100% 100%;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 16px;
+    align-items: center;
+    padding: 18px 22px;
+    border-radius: 16px 0 0 16px;
+}
+
+.post-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.post-title a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.post-title a:hover {
+    color: var(--teal-700);
+}
+
+.post-sub {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    margin-top: 4px;
+    font-size: 13.5px;
+    color: var(--ink-muted);
+}
+
+.post-end {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    align-items: center;
+}
+
+.post-stub {
+    --c1: 0 0;
+    --c2: 0 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    border-left: 2px dashed var(--line-strong);
+    border-radius: 0 16px 16px 0;
+}
+
+.post-stub span {
+    min-width: 0;
+    font-size: 13.5px;
+    line-height: 1.3;
+    color: var(--ink-muted);
+}
+
+.post-stub b {
+    display: block;
+    font-size: 15px;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+}
+
+.post.needs .post-stub {
+    background: #FFF7DF;
+}
+
+.post.needs .post-stub b {
+    color: var(--amber-900);
+}
+
+/* --------------------------------------------------------------------------
+   Smaller screens, and people who turn animations off
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 900px) {
+    .slip-in {
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 14px 16px;
+        min-height: 0;
+        padding: 18px 20px 20px 24px;
+    }
+
+    .slip-text {
+        -webkit-line-clamp: 5;
+        line-clamp: 5;
+    }
+
+    .slip-bars {
+        grid-template-columns: repeat(5, 13px);
+    }
+
+    .slip-print {
+        display: none;
+    }
+
+    .slip-act {
+        grid-column: 2;
+        justify-self: start;
+    }
+
+    .slip-act:empty {
+        display: none;
+    }
+
+    .slip-spark {
+        width: 36px;
+        align-self: start;
+    }
+
+    .post {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .post-main {
+        --c1: 0 100%;
+        --c2: 100% 100%;
+        grid-template-columns: auto minmax(0, 1fr);
+        padding: 16px;
+        border-radius: 16px 16px 0 0;
+    }
+
+    .post-end {
+        grid-column: 1 / -1;
+        justify-content: flex-start;
+    }
+
+    .post-stub {
+        --c1: 0 0;
+        --c2: 100% 0;
+        padding: 12px 16px;
+        border-left: 0;
+        border-top: 2px dashed var(--line-strong);
+        border-radius: 0 0 16px 16px;
+        margin-top: -1px;
+    }
+}
+
+@media (max-width: 860px) {
+    .slip {
+        border-radius: 18px 18px 0 0;
+        -webkit-mask: var(--torn-bottom);
+        mask: var(--torn-bottom);
+    }
+}
+
+@media (max-width: 800px) {
+    .cu {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 640px) {
+    .cu-in {
+        grid-template-columns: 80px minmax(0, 1fr);
+    }
+
+    .cu-body {
+        padding: 14px 16px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .slip.is-fresh .slip-text.is-on,
+    .slip.is-fresh .slip-steps.is-on {
+        animation: none;
+    }
+}

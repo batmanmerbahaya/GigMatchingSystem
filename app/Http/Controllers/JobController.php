@@ -12,11 +12,16 @@ use App\Http\Requests\StoreJobRequest;
 use App\Http\Requests\UpdateJobRequest;
 use App\Models\Job;
 use App\Models\Location;
+use App\Models\User;
 use App\Notifications\ApplicationCancelled;
+use App\Support\ComingUp;
 use App\Support\Notifier;
+use App\Support\UpNext;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -27,7 +32,7 @@ class JobController extends Controller
      * UC01 Search Job: keyword, faceted filters and sort. Only open jobs
      * appear. There is no ranking or recommendation.
      */
-    public function index(JobSearchRequest $request): View
+    public function index(JobSearchRequest $request): View|JsonResponse
     {
         $filters = $request->validated();
         $payType = filled($filters['pay_type'] ?? null) ? PayType::from($filters['pay_type']) : null;
@@ -72,6 +77,14 @@ class JobController extends Controller
 
         $query->when($filters['category'] ?? null, fn (Builder $query, $category) => $query->where('category', $category));
 
+        // The search panels ask for the number of results, and the pay slider's ends and dots, before applying.
+        if ($request->expectsJson()) {
+            return response()->json([
+                'total' => $query->count(),
+                'pay' => $payType ? $this->payRange($payType) + ['amounts' => $payAmounts->values()] : null,
+            ]);
+        }
+
         match ($filters['sort'] ?? 'newest') {
             'pay_high' => $query->orderByDesc('pay_rate'),
             'pay_low' => $query->orderBy('pay_rate'),
@@ -97,11 +110,28 @@ class JobController extends Controller
             'locations' => Location::groupedByState(),
             'sorts' => JobSearchRequest::SORTS,
             'myStages' => $myStages,
+            'busy' => $this->acceptedJobs($request->user()),
             'payTypes' => PayType::cases(),
             'payType' => $payType,
             'payRange' => $payType ? $this->payRange($payType) : null,
             'payAmounts' => $payAmounts,
+            'upNext' => UpNext::for($request->user()),
+            'comingUp' => ComingUp::for($request->user()),
         ]);
+    }
+
+    /**
+     * The jobs this worker already has, so a card can say "No schedule conflict".
+     *
+     * @return Collection<int, Job>
+     */
+    private function acceptedJobs(User $worker): Collection
+    {
+        return Job::query()
+            ->whereHas('applications', fn (Builder $query) => $query
+                ->where('user_id', $worker->id)
+                ->whereIn('stage', ApplicationStage::unfinishedStages()))
+            ->get(['id', 'start_date', 'end_date']);
     }
 
     /**
@@ -157,13 +187,21 @@ class JobController extends Controller
     {
         $jobs = $request->user()->jobs()
             ->where('status', '!=', JobStatus::Closed->value)
-            ->with('location', 'contract.worker')
+            ->with([
+                'location',
+                'contract.worker',
+                'contract.submissions' => fn ($query) => $query->orderByDesc('submitted_at')->orderByDesc('id'),
+            ])
             ->withCount(['applications as waiting_count' => fn (Builder $query) => $query
                 ->where('stage', ApplicationStage::Applied->value)])
             ->latest()
             ->paginate(10);
 
-        return view('jobs.postings', ['jobs' => $jobs]);
+        return view('jobs.postings', [
+            'jobs' => $jobs,
+            'upNext' => UpNext::for($request->user()),
+            'comingUp' => ComingUp::for($request->user()),
+        ]);
     }
 
     public function create(): View
@@ -185,11 +223,11 @@ class JobController extends Controller
 
         return redirect()
             ->route('employer.jobs.show', $job)
-            ->with('status', 'Job posted. It now appears in search.');
+            ->with('status', 'Job posted. It now appears in search results.');
     }
 
     /**
-     * UC10 View Posted Job (details) and UC13 Verify Applicants.
+     * UC10 View Posted Job (details) and UC13 Review Applicants.
      */
     public function manage(Job $job): View
     {
@@ -245,7 +283,7 @@ class JobController extends Controller
 
         return redirect()
             ->route('employer.jobs.show', $job)
-            ->with('status', 'Job closed.'.($cancelled->isNotEmpty() ? ' Waiting applicants were notified.' : ''));
+            ->with('status', 'Job closed.'.($cancelled->isNotEmpty() ? ' Pending applicants have been notified.' : ''));
     }
 
     /**

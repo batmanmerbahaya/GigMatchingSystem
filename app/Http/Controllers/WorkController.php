@@ -69,8 +69,8 @@ class WorkController extends Controller
 
         if ($submission === null) {
             return back()->with('error', $words->choose(
-                'You already have a submission waiting for review.',
-                'You already marked this job as done. It is waiting for the employer to confirm it.',
+                'You already have a submission awaiting review.',
+                'You have already marked this job as completed. It is awaiting confirmation from the Contract Entity.',
             ));
         }
 
@@ -79,8 +79,8 @@ class WorkController extends Controller
         return redirect()
             ->route('applications.show', $application)
             ->with('status', $words->choose(
-                'Work submitted. The employer has been emailed.',
-                'Marked as done. The employer has been emailed to confirm it.',
+                'Work submitted. The Contract Entity has been notified by email.',
+                'Job marked as completed. The Contract Entity has been notified by email to confirm it.',
             ));
     }
 
@@ -103,8 +103,8 @@ class WorkController extends Controller
         return redirect()
             ->route('applications.show', $submission->application)
             ->with('status', WorkWording::for($submission->application->job)->choose(
-                'Submission approved. The worker can now finish the job.',
-                'Confirmed. The worker can now finish the job.',
+                'Submission approved. The Gig Worker may now finish the job.',
+                'Completion confirmed. The Gig Worker may now finish the job.',
             ));
     }
 
@@ -134,8 +134,8 @@ class WorkController extends Controller
         return redirect()
             ->route('applications.show', $submission->application)
             ->with('status', WorkWording::for($submission->application->job)->choose(
-                'Changes requested. The worker has been emailed.',
-                'Sent back. The worker has been emailed.',
+                'Changes requested. The Gig Worker has been notified by email.',
+                'Report returned. The Gig Worker has been notified by email.',
             ));
     }
 

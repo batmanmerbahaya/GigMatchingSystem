@@ -23,7 +23,7 @@
                         <th>Job</th>
                         <th>Dates</th>
                         <th>Pay</th>
-                        <th>Worker</th>
+                        <th>Gig Worker</th>
                         <th>Outcome</th>
                         <th class="table-actions-col">Actions</th>
                     </tr>
@@ -42,7 +42,7 @@
                             </td>
                             <td>{{ $job->dateRangeLabel() }}</td>
                             <td><x-pay :job="$job" /></td>
-                            <td>{{ $job->contract?->worker->name ?? 'No worker hired' }}</td>
+                            <td>{{ $job->contract?->worker->name ?? 'No Gig Worker hired' }}</td>
                             <td>
                                 @if ($job->contract)
                                     <x-badge :status="$job->contract->stage" />

@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Application;
+use App\Support\MailText;
 use Illuminate\Notifications\Messages\MailMessage;
 
 class ApplicationRejected extends GigNotification
@@ -15,10 +16,10 @@ class ApplicationRejected extends GigNotification
 
         return (new MailMessage)
             ->subject('Update on your application: '.$job->title)
-            ->greeting('Hello '.$notifiable->name.',')
-            ->line($this->anotherApplicantAccepted
-                ? 'Another applicant was picked for "'.$job->title.'".'
-                : 'Your application for "'.$job->title.'" was not accepted.')
+            ->greeting(MailText::line('Dear :name,', ['name' => $notifiable->name]))
+            ->line(MailText::line($this->anotherApplicantAccepted
+                ? 'Another applicant has been selected for ":title".'
+                : 'Your application for ":title" was not accepted.', ['title' => $job->title]))
             ->action('Find more jobs', route('worker.jobs.index'));
     }
 }

@@ -11,9 +11,9 @@
 
         $flow = ApplicationStage::mainFlow();
         $tiles = [
-            ['stage' => ApplicationStage::Applied, 'icon' => 'clock', 'label' => 'Waiting for a reply'],
-            ['stage' => ApplicationStage::Accepted, 'icon' => 'briefcase', 'label' => 'Working on it'],
-            ['stage' => ApplicationStage::Completed, 'icon' => 'wallet', 'label' => 'Waiting for payment'],
+            ['stage' => ApplicationStage::Applied, 'icon' => 'clock', 'label' => 'Pending decision'],
+            ['stage' => ApplicationStage::Accepted, 'icon' => 'briefcase', 'label' => 'In progress'],
+            ['stage' => ApplicationStage::Completed, 'icon' => 'wallet', 'label' => 'Pending payment'],
         ];
     @endphp
 
@@ -37,7 +37,7 @@
                 Jobs you apply for from Find Jobs appear here.
                 Finished and ended applications are in History.
             </p>
-            <a href="{{ route('worker.jobs.index') }}" class="btn btn-primary btn-sm" data-skeleton="jobs">Find a gig</a>
+            <a href="{{ route('worker.jobs.index') }}" class="btn btn-primary btn-sm" data-skeleton="jobs">Find jobs</a>
         </div>
     @else
         <div class="apps-list">
@@ -51,14 +51,14 @@
                     $words = \App\Support\WorkWording::for($job);
 
                     $next = match ($application->stage) {
-                        ApplicationStage::Applied => "Waiting for {$employerName} to choose a worker. You can withdraw until they accept you.",
+                        ApplicationStage::Applied => "Awaiting a decision from {$employerName}. You may withdraw until you are accepted.",
                         ApplicationStage::Accepted => match (true) {
                             $application->hasApprovedWork() => $words->nextApproved($employerName),
                             $latest?->status === SubmissionStatus::ChangesRequested => $words->nextSentBack($employerName),
                             $latest?->status === SubmissionStatus::Pending => $words->nextWaiting($employerName),
                             default => $words->nextStart(),
                         },
-                        ApplicationStage::Completed => "You marked this job as finished. Waiting for {$employerName} to confirm payment.",
+                        ApplicationStage::Completed => "You have marked this job as finished. Awaiting payment confirmation from {$employerName}.",
                         default => '',
                     };
                 @endphp

@@ -30,10 +30,10 @@
         on {{ $application->ended_at?->format('j M Y, g:i A') }}.
         @switch($application->stage)
             @case(\App\Enums\ApplicationStage::Withdrawn)
-                The worker withdrew the application.
+                The Gig Worker withdrew the application.
                 @break
             @case(\App\Enums\ApplicationStage::Rejected)
-                The employer chose not to go ahead with this application.
+                The Contract Entity chose not to proceed with this application.
                 @break
             @case(\App\Enums\ApplicationStage::Cancelled)
                 The job was closed or an account was deleted.

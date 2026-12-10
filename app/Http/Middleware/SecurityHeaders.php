@@ -11,8 +11,8 @@ class SecurityHeaders
     /**
      * Applies strict HTTP security headers to every web response.
      *
-     * The CSP has no 'unsafe-inline': all CSS lives in public/css/app.css
-     * and all JavaScript in public/js/app.js, so anything injected inline
+     * The CSP has no 'unsafe-inline': all CSS lives in public/css and all
+     * JavaScript in public/js, so anything injected inline
      * by an attacker is refused by the browser outright.
      */
     public function handle(Request $request, Closure $next): Response

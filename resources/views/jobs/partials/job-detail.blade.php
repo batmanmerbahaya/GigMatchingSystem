@@ -54,16 +54,16 @@
         @elseif (! auth()->user()->hasVerifiedEmail())
             <div class="alert alert-warning">Verify your email address to apply for this job.</div>
         @else
-            <h3 class="detail-section-title">Interested in this gig?</h3>
+            <h3 class="detail-section-title">Interested in this job?</h3>
             <form method="POST" action="{{ route('worker.jobs.apply', $job) }}"
-                  data-confirm="Apply for this job? You can withdraw until the employer accepts you."
+                  data-confirm="Apply for this job? You may withdraw until the Contract Entity accepts you."
                   data-confirm-ok="Yes, apply">
                 @csrf
                 <div class="form-group">
-                    <label for="message" class="form-label">Message to the employer <span class="form-hint">(optional)</span></label>
+                    <label for="message" class="form-label">Message to the Contract Entity <span class="form-hint">(optional)</span></label>
                     <textarea id="message" name="message" rows="3" maxlength="1000"
                               class="form-textarea @error('message') is-invalid @enderror"
-                              placeholder="Tell them why you are a good fit.">{{ old('message') }}</textarea>
+                              placeholder="Explain why you are suitable for this job.">{{ old('message') }}</textarea>
                     @error('message')
                         <p class="form-error">{{ $message }}</p>
                     @enderror

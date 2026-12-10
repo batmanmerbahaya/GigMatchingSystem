@@ -21,7 +21,7 @@
             <div class="panel-header">
                 <div>
                     <h2 class="panel-title">Profile information</h2>
-                    <p class="panel-subtitle">Your phone number is only shown to the other party after a worker is accepted.</p>
+                    <p class="panel-subtitle">Your phone number is only shown to the other party after a Gig Worker is accepted.</p>
                 </div>
             </div>
             <form method="POST" action="{{ route('profile.update') }}" class="panel-body">
@@ -64,7 +64,7 @@
 
                 @if ($user->isGigWorker())
                     <div class="form-group">
-                        <label for="bio" class="form-label">Bio <span class="form-hint">(shown to employers when you apply)</span></label>
+                        <label for="bio" class="form-label">Bio <span class="form-hint">(shown to Contract Entities when you apply)</span></label>
                         <textarea id="bio" name="bio" rows="4" maxlength="1000"
                                   class="form-textarea @error('bio') is-invalid @enderror">{{ old('bio', $user->gigWorker?->bio) }}</textarea>
                         @error('bio')

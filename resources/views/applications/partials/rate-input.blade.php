@@ -3,7 +3,7 @@
     The inputs are in reverse order so CSS can light up a star and the ones before it.
 --}}
 @php
-    $words = [5 => 'Excellent', 4 => 'Good', 3 => 'Okay', 2 => 'Poor', 1 => 'Very poor'];
+    $words = [5 => 'Excellent', 4 => 'Good', 3 => 'Average', 2 => 'Poor', 1 => 'Very poor'];
     $selected = (int) old('rating');
 @endphp
 

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\JobCategory;
+use App\Enums\PayType;
 use App\Models\Job;
 use App\Models\Location;
 use App\Models\User;
@@ -62,6 +63,45 @@ class JobSearchTest extends TestCase
 
         $this->actingAs($this->worker)->get('/worker/jobs?pay_min=100')
             ->assertSee('Tutor Klang')->assertDontSee('Barista Jasin');
+    }
+
+    /**
+     * The pay slider leaves a box empty when its handle is at the end, so
+     * either side of the range can be missing.
+     */
+    public function test_pay_range_can_be_open_on_either_side(): void
+    {
+        foreach ([80 => 'Low gig', 150 => 'Middle gig', 300 => 'High gig'] as $pay => $title) {
+            Job::factory()->create(['title' => $title, 'pay_rate' => $pay, 'pay_type' => PayType::Daily]);
+        }
+
+        // Only a maximum: as a link, and with the empty boxes the form sends.
+        foreach (['pay_type=daily&pay_max=150', 'q=&pay_type=daily&pay_min=&pay_max=150&state=&date_from=&date_to='] as $query) {
+            $this->actingAs($this->worker)->get('/worker/jobs?'.$query)
+                ->assertOk()
+                ->assertSessionHasNoErrors()
+                ->assertSee('Low gig')->assertSee('Middle gig')->assertDontSee('High gig');
+        }
+
+        $this->actingAs($this->worker)->get('/worker/jobs?pay_type=daily&pay_min=150&pay_max=')
+            ->assertOk()
+            ->assertSee('Middle gig')->assertSee('High gig')->assertDontSee('Low gig');
+
+        $this->actingAs($this->worker)->get('/worker/jobs?pay_type=daily&pay_min=100&pay_max=200')
+            ->assertOk()
+            ->assertSee('Middle gig')->assertDontSee('Low gig')->assertDontSee('High gig');
+
+        // A minimum of 0 is still a minimum.
+        $this->actingAs($this->worker)->get('/worker/jobs?pay_type=daily&pay_min=0&pay_max=150')
+            ->assertOk()
+            ->assertSee('Low gig')->assertDontSee('High gig');
+    }
+
+    public function test_maximum_pay_below_the_minimum_is_rejected(): void
+    {
+        $this->actingAs($this->worker)
+            ->get('/worker/jobs?pay_type=daily&pay_min=200&pay_max=100')
+            ->assertSessionHasErrors(['pay_max']);
     }
 
     public function test_date_facet_matches_jobs_that_overlap_the_range(): void

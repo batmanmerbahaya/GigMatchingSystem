@@ -4,6 +4,11 @@
 @section('page-title', 'My Postings')
 @section('page-subtitle', 'Your open and in-progress listings. Closed jobs move to History.')
 
+@section('yours')
+    @include('partials.stub')
+    @include('partials.coming-up')
+@endsection
+
 @section('content')
     <div class="section-header">
         <h2 class="section-title">Your active listings</h2>
@@ -18,50 +23,38 @@
             <a href="{{ route('employer.jobs.create') }}" class="btn btn-primary btn-sm" data-skeleton="form">Post your first job</a>
         </div>
     @else
-        <div class="table-wrap">
-            <table class="data-table">
-                <thead>
-                    <tr>
-                        <th>Job</th>
-                        <th>Status</th>
-                        <th>Dates</th>
-                        <th>Pay</th>
-                        <th>Waiting applicants</th>
-                        <th>Worker</th>
-                        <th class="table-actions-col">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($jobs as $job)
-                        <tr>
-                            <td>
-                                <div class="title-cell">
-                                    <x-cat-tile :category="$job->category" size="sm" />
-                                    <div class="title-cell-text">
-                                        <a href="{{ route('employer.jobs.show', $job) }}" class="gig-card-link" data-skeleton="detail">{{ $job->title }}</a>
-                                        <span class="text-muted text-small">{{ $job->location->label() }}</span>
-                                    </div>
-                                </div>
-                            </td>
-                            <td><x-badge :status="$job->status" /></td>
-                            <td>{{ $job->dateRangeLabel() }}</td>
-                            <td><x-pay :job="$job" /></td>
-                            <td>
-                                @if ($job->waiting_count > 0)
-                                    <span class="badge badge-applied">{{ $job->waiting_count }} waiting</span>
-                                @else
-                                    <span class="text-muted">0</span>
-                                @endif
-                            </td>
-                            <td>{{ $job->contract?->worker->name ?? '-' }}</td>
-                            <td class="table-actions">
-                                <a href="{{ route('employer.jobs.show', $job) }}" class="btn btn-soft btn-sm" data-skeleton="detail">Manage</a>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
+        <ul class="posts">
+            @foreach ($jobs as $job)
+                @php
+                    $worker = $job->contract?->worker;
+                    $checking = $job->contract?->submissions->first()?->status === \App\Enums\SubmissionStatus::Pending
+                        && $job->contract->stage === \App\Enums\ApplicationStage::Accepted;
+                    $toPay = $job->contract?->stage === \App\Enums\ApplicationStage::Completed;
+                @endphp
+                <li @class(['post', 'needs' => $job->waiting_count > 0 || $checking || $toPay])>
+                    <div class="post-main">
+                        <x-cat-tile :category="$job->category" />
+                        <div>
+                            <h3 class="post-title"><a href="{{ route('employer.jobs.show', $job) }}" data-skeleton="detail">{{ $job->title }}</a></h3>
+                            <div class="post-sub"><span>{{ $job->location->label() }}</span><span>{{ $job->dateRangeLabel() }}</span></div>
+                        </div>
+                        <div class="post-end"><x-pay :job="$job" /><x-badge :status="$job->status" /></div>
+                    </div>
+                    <div class="post-stub">
+                        <span>
+                            @if ($worker)
+                                <b>{{ $worker->name }}</b>{{ $checking ? 'submitted work for review' : ($toPay ? 'pending payment' : 'Gig Worker') }}
+                            @elseif ($job->waiting_count > 0)
+                                <b>{{ $job->waiting_count }} pending</b>{{ Str::plural('applicant', $job->waiting_count) }}
+                            @else
+                                <b>No applicants</b>yet
+                            @endif
+                        </span>
+                        <a href="{{ route('employer.jobs.show', $job) }}" class="btn btn-soft btn-sm" data-skeleton="detail" aria-label="Manage {{ $job->title }}">Manage</a>
+                    </div>
+                </li>
+            @endforeach
+        </ul>
 
         {{ $jobs->links() }}
     @endif

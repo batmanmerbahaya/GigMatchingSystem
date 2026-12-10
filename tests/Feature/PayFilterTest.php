@@ -61,7 +61,7 @@ class PayFilterTest extends TestCase
             ->assertSee('data-floor="60"', false)
             ->assertSee('data-ceil="180"', false)
             ->assertSee('data-amounts="[80,150]"', false)
-            ->assertSee('1 gig in this range');
+            ->assertSee('1 job in this range');
     }
 
     public function test_dots_follow_the_category_too(): void
@@ -69,14 +69,14 @@ class PayFilterTest extends TestCase
         $this->actingAs($this->worker)->get('/worker/jobs?pay_type=fixed&category=event')
             ->assertOk()
             ->assertSee('data-amounts="[]"', false)
-            ->assertSee('0 gigs in this range');
+            ->assertSee('0 jobs in this range');
     }
 
     public function test_without_a_pay_type_there_is_no_range(): void
     {
         $this->actingAs($this->worker)->get('/worker/jobs')
             ->assertOk()
-            ->assertSee('Pick a pay type to set a range')
+            ->assertSee('Select a pay type to set a range')
             ->assertDontSee('data-floor=', false)
             ->assertSee('Hourly helper')
             ->assertSee('Fixed design');

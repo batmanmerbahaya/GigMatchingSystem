@@ -1,24 +1,30 @@
 {{--
     Skeleton screens shown while the next page loads (app.js). A link picks one with
-    data-skeleton="jobs|list|table|detail|form". They copy the shape of the real pages.
+    data-skeleton="jobs|posts|list|table|detail|form". They copy the shape of the real pages.
 --}}
 @php
-    $skCard = '<div class="gig gig-sk"><div class="gig-head"><span class="sk sk-tile"></span><div class="sk-stack"><span class="sk sk-title w-90"></span><span class="sk sk-title w-60"></span><span class="sk sk-sm w-45"></span></div></div><span class="sk sk-pill"></span><div class="sk-stack sk-meta"><span class="sk sk-line w-70"></span><span class="sk sk-line w-55"></span></div><div class="gig-foot"><span class="sk sk-sm w-35"></span><span class="sk sk-btn"></span></div></div>';
+    $skCard = '<div class="gc gc-sk"><div class="gc-body"><div class="gc-top"><span class="sk sk-tile"></span><span class="sk sk-line w-45"></span></div><span class="sk sk-title w-80"></span><span class="sk sk-sm w-45"></span><span class="sk sk-line w-70"></span><span class="sk sk-line w-55"></span><span class="sk sk-sm w-35"></span></div><div class="gc-stub"><span class="sk sk-title w-80"></span><span class="sk sk-arrow"></span></div></div>';
     $skAppCard = '<div class="app-card"><div class="app-top"><span class="sk sk-tile"></span><div class="sk-stack"><span class="sk sk-title w-60"></span><span class="sk sk-sm w-35"></span><span class="sk sk-pill"></span></div><span class="sk sk-badge"></span></div><span class="sk sk-bar w-100"></span><div class="app-bottom"><span class="sk sk-line w-55"></span><span class="sk sk-btn"></span></div></div>';
     $skRow = '<div class="h-row"><span class="sk sk-tile tile"></span><div class="h-main sk-stack"><span class="sk sk-line w-70"></span><span class="sk sk-sm w-45"></span></div><span class="sk sk-pill h-pay"></span><span class="sk sk-badge h-stage"></span><span class="sk sk-sm w-80 h-date"></span><span class="sk sk-btn h-actions"></span></div>';
-    $skHead = '<div class="page-head"><span class="sk sk-title w-35"></span></div>';
+    $skHead = '<div class="page-head"><span class="sk sk-title w-35"></span></div><div class="tear"></div>';
+    $skYours = '<div class="sk sk-slip"></div><div class="cu"><span class="sk sk-coming"></span><span class="sk sk-coming"></span></div><div class="tear"></div><div class="page-head"><span class="sk sk-title w-35"></span></div>';
 @endphp
 
 <template id="sk-jobs">
-    {!! $skHead !!}
-    <div class="search"><span class="sk sk-input w-100"></span><div class="sk-row"><span class="sk sk-tile"></span><span class="sk sk-tile"></span><span class="sk sk-tile"></span><span class="sk sk-tile"></span><span class="sk sk-tile"></span><span class="sk sk-tile"></span></div></div>
-    <div class="gigs">{!! str_repeat($skCard, 4) !!}</div>
+    {!! $skYours !!}
+    <div class="sk sk-bar-4"></div>
+    <div class="fd-cats">{!! str_repeat('<span class="sk sk-cat"></span>', 10) !!}</div>
+    <div class="gcs">{!! str_repeat($skCard, 6) !!}</div>
 </template>
 
 <template id="sk-cards">
-    <div class="gigs">{!! str_repeat($skCard, 4) !!}</div>
+    <div class="gcs">{!! str_repeat($skCard, 9) !!}</div>
 </template>
 
+<template id="sk-posts">
+    {!! $skYours !!}
+    <div class="posts">{!! str_repeat('<div class="post"><div class="post-main"><span class="sk sk-tile"></span><div class="sk-stack"><span class="sk sk-title w-55"></span><span class="sk sk-sm w-70"></span></div></div><div class="post-stub"><span class="sk sk-title w-60"></span></div></div>', 4) !!}</div>
+</template>
 <template id="sk-list">
     {!! $skHead !!}
     <div class="sum-row"><span class="sk sk-sum"></span><span class="sk sk-sum"></span><span class="sk sk-sum"></span></div>
@@ -32,6 +38,7 @@
 </template>
 
 <template id="sk-detail">
+    <div class="tear is-strip"></div>
     <div class="detail-page">
         <div class="detail-hero"><span class="sk sk-tile-lg"></span><div class="sk-stack"><span class="sk sk-title w-70"></span><span class="sk sk-sm w-35"></span></div><span class="sk sk-badge"></span></div>
         <div class="detail-section"><div class="facts"><span class="sk sk-fact"></span><span class="sk sk-fact"></span><span class="sk sk-fact"></span><span class="sk sk-fact"></span></div></div>

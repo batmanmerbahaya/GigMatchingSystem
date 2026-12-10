@@ -2,7 +2,7 @@
 
 @section('title', 'History')
 @section('page-title', 'History')
-@section('page-subtitle', 'Finished jobs and applications that ended. Once payment is confirmed, you can rate the employer here.')
+@section('page-subtitle', 'Finished jobs and applications that ended. Once payment is confirmed, you may rate the Contract Entity here.')
 
 @section('content')
     @php
@@ -12,7 +12,7 @@
         $filters = ['all' => 'All', 'done' => 'Completed', 'ended' => 'Ended early'];
         $notes = [
             ApplicationStage::Withdrawn->value => 'You withdrew this application.',
-            ApplicationStage::Rejected->value => 'The employer chose not to go ahead with this application.',
+            ApplicationStage::Rejected->value => 'The Contract Entity chose not to proceed with this application.',
             ApplicationStage::Cancelled->value => 'The job was closed or an account was deleted.',
         ];
         $lastMonth = null;
@@ -55,7 +55,7 @@
         @if ($applications->isEmpty())
             <div class="empty-state">
                 <span class="tile t-all" aria-hidden="true"><x-icon name="history" /></span>
-                <h3 class="empty-state-title">Nothing here yet</h3>
+                <h3 class="empty-state-title">No records yet</h3>
                 <p class="empty-state-text">Jobs appear here once payment is confirmed or the application ends.</p>
             </div>
         @else
@@ -126,13 +126,13 @@
             <input type="hidden" name="return" value="history">
             <div class="dlg-body">
                 <span class="dlg-icon dlg-icon-amber" aria-hidden="true"><x-icon name="star" /></span>
-                <h2 class="dlg-title" id="rate-title" data-rate-title>Rate the employer</h2>
-                <p class="dlg-text">Rating is optional. Each of you can rate the other once.</p>
+                <h2 class="dlg-title" id="rate-title" data-rate-title>Rate the Contract Entity</h2>
+                <p class="dlg-text">Rating is optional. Each party may rate the other once.</p>
                 @include('applications.partials.rate-input', ['idPrefix' => 'dialog-rating'])
                 <div class="form-group dlg-field">
                     <label for="dialog-review" class="form-label">Review <span class="form-hint">(optional)</span></label>
                     <textarea id="dialog-review" name="review_text" rows="3" maxlength="1000" class="form-textarea"
-                              placeholder="How was it working with them?"></textarea>
+                              placeholder="Describe your experience working with them."></textarea>
                 </div>
             </div>
             <div class="dlg-actions">

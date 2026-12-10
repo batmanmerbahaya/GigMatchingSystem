@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Comment;
+use App\Support\MailText;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Str;
 
@@ -16,9 +17,9 @@ class NewComment extends GigNotification
 
         return (new MailMessage)
             ->subject('New comment: '.$application->job->title)
-            ->greeting('Hello '.$notifiable->name.',')
-            ->line($this->comment->author->name.' wrote:')
-            ->line(Str::limit($this->comment->body, 500))
-            ->action('Reply on the job tracker', route('applications.show', $application));
+            ->greeting(MailText::line('Dear :name,', ['name' => $notifiable->name]))
+            ->line(MailText::line(':author wrote:', ['author' => $this->comment->author->name]))
+            ->line(MailText::line(':comment', ['comment' => Str::limit($this->comment->body, 500)]))
+            ->action('Reply on the job tracker', route('applications.show', $application).'#comment-'.$this->comment->id);
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Application;
+use App\Support\MailText;
 use Illuminate\Notifications\Messages\MailMessage;
 
 class ApplicationCancelled extends GigNotification
@@ -19,10 +20,10 @@ class ApplicationCancelled extends GigNotification
 
         return (new MailMessage)
             ->subject('Application cancelled: '.$job->title)
-            ->greeting('Hello '.$notifiable->name.',')
-            ->line($this->reason === self::ACCOUNT_DELETED
-                ? 'The account that posted "'.$job->title.'" was deleted, so your application was cancelled.'
-                : 'The job "'.$job->title.'" was closed, so your application was cancelled.')
+            ->greeting(MailText::line('Dear :name,', ['name' => $notifiable->name]))
+            ->line(MailText::line($this->reason === self::ACCOUNT_DELETED
+                ? 'The account that posted ":title" was deleted, so your application was cancelled.'
+                : 'The job ":title" was closed, so your application was cancelled.', ['title' => $job->title]))
             ->action('Find more jobs', route('worker.jobs.index'));
     }
 }

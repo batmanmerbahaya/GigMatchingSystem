@@ -40,10 +40,10 @@ class WorkWordingTest extends TestCase
 
         $this->actingAs($application->worker)->get(route('applications.show', $application))
             ->assertOk()
-            ->assertSee('Mark the job as done')
-            ->assertSee('What did you do, and when?')
+            ->assertSee('Mark job as completed')
+            ->assertSee('Work carried out and hours')
             ->assertSee('Photos or files')
-            ->assertSee('Mark as done')
+            ->assertSee('Mark as completed')
             ->assertDontSee('Submit work');
     }
 
@@ -54,7 +54,7 @@ class WorkWordingTest extends TestCase
         $this->actingAs($application->worker)->get(route('applications.show', $application))
             ->assertOk()
             ->assertSee('Submit work')
-            ->assertDontSee('Mark the job as done');
+            ->assertDontSee('Mark job as completed');
     }
 
     public function test_employer_confirms_or_sends_back_an_in_person_report(): void
@@ -64,12 +64,12 @@ class WorkWordingTest extends TestCase
 
         $this->actingAs($application->job->employer)->get(route('applications.show', $application))
             ->assertOk()
-            ->assertSee('Job done reports')
+            ->assertSee('Completion reports')
             ->assertSee('Report 1')
-            ->assertSee('Waiting for confirmation')
+            ->assertSee('Awaiting confirmation')
             ->assertSee('>Confirm</button>', false)
-            ->assertSee('Send back')
-            ->assertSee('What still needs doing?')
+            ->assertSee('Return report')
+            ->assertSee('What remains to be completed?')
             ->assertDontSee('Request changes');
     }
 
@@ -93,7 +93,7 @@ class WorkWordingTest extends TestCase
         $this->actingAs($application->worker)
             ->post(route('worker.submissions.store', $application), ['note' => 'Delivered all 30 orders, 6 PM to 10 PM.'])
             ->assertRedirect(route('applications.show', $application))
-            ->assertSessionHas('status', 'Marked as done. The employer has been emailed to confirm it.');
+            ->assertSessionHas('status', 'Job marked as completed. The Contract Entity has been notified by email to confirm it.');
 
         $this->assertDatabaseHas('submissions', ['application_id' => $application->id, 'status' => 'pending']);
 
@@ -101,11 +101,11 @@ class WorkWordingTest extends TestCase
             $application->job->employer,
             NewSubmission::class,
             fn (NewSubmission $notification, array $channels, object $notifiable) => $notification->toMail($notifiable)->subject
-                === 'Job marked as done: '.$application->job->title,
+                === 'Job marked as completed: '.$application->job->title,
         );
 
         $this->actingAs($application->worker)->get(route('worker.applications.index'))
             ->assertOk()
-            ->assertSee('Your report is waiting for');
+            ->assertSee('Your report is awaiting confirmation by');
     }
 }

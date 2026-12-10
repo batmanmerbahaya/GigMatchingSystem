@@ -19,7 +19,11 @@ class SubmissionFactory extends Factory
     {
         return [
             'application_id' => Application::factory()->accepted(),
-            'note' => fake()->sentence(),
+            'note' => fake()->randomElement([
+                'All done as we agreed. Let me know if anything needs changing.',
+                'Finished today. Everything on the list is done.',
+                'Here is the work. Tell me if you would like any changes.',
+            ]),
             'status' => SubmissionStatus::Pending,
             'submitted_at' => now(),
         ];

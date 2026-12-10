@@ -13,8 +13,6 @@ class DashboardController extends Controller
      */
     public function __invoke(Request $request): RedirectResponse
     {
-        return $request->user()->isContractEntity()
-            ? redirect()->route('employer.jobs.index')
-            : redirect()->route('worker.jobs.index');
+        return redirect()->to($request->user()->homeUrl());
     }
 }

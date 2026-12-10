@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\Comment;
 use App\Models\Submission;
+use App\Support\MailText;
 use App\Support\WorkWording;
 use Illuminate\Notifications\Messages\MailMessage;
 
@@ -18,16 +19,16 @@ class ChangesRequested extends GigNotification
         $words = WorkWording::for($application->job);
 
         return (new MailMessage)
-            ->subject($words->choose('Changes requested: ', 'Sent back: ').$title)
-            ->greeting('Hello '.$notifiable->name.',')
-            ->line($words->choose(
-                'Changes were requested on your submission for "'.$title.'".',
-                'The employer sent back your report for "'.$title.'".',
-            ))
-            ->line($words->choose('Comment: ', 'What still needs doing: ').$this->comment->body)
+            ->subject($words->choose('Changes requested: ', 'Report returned: ').$title)
+            ->greeting(MailText::line('Dear :name,', ['name' => $notifiable->name]))
+            ->line(MailText::line($words->choose(
+                'Changes were requested on your submission for ":title".',
+                'The Contract Entity has returned your report for ":title".',
+            ), ['title' => $title]))
+            ->line(MailText::line($words->choose('Comment: :comment', 'Outstanding items: :comment'), ['comment' => $this->comment->body]))
             ->line($words->choose(
                 'Please upload a new submission with the changes.',
-                'When it is done, mark the job as done again.',
+                'Once the outstanding items are completed, mark the job as completed again.',
             ))
             ->action('Open job tracker', route('applications.show', $application));
     }

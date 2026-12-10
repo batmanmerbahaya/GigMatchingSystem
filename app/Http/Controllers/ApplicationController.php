@@ -119,14 +119,14 @@ class ApplicationController extends Controller
         }
 
         if ($application === null) {
-            return redirect()->route('worker.jobs.index')->with('error', 'Sorry, this job is no longer open.');
+            return redirect()->route('worker.jobs.index')->with('error', 'This job is no longer open.');
         }
 
         Notifier::send($job->employer, new NewApplication($application));
 
         return redirect()
             ->route('applications.show', $application)
-            ->with('status', 'Application sent. You will get an email when the employer decides.');
+            ->with('status', 'Application submitted. You will receive an email once the Contract Entity has made a decision.');
     }
 
     /**
@@ -223,7 +223,7 @@ class ApplicationController extends Controller
 
         return redirect()
             ->route('applications.show', $application)
-            ->with('status', 'Applicant accepted. Other applicants were notified.');
+            ->with('status', 'Applicant accepted. The other applicants have been notified.');
     }
 
     /**
@@ -255,7 +255,7 @@ class ApplicationController extends Controller
 
         return redirect()
             ->route('applications.show', $application)
-            ->with('status', 'Job marked as finished. The employer will confirm payment.');
+            ->with('status', 'Job marked as finished. The Contract Entity will confirm the payment.');
     }
 
     /**
@@ -278,6 +278,6 @@ class ApplicationController extends Controller
 
         return redirect()
             ->route('applications.show', $application)
-            ->with('status', 'Payment confirmed. You can now rate the worker.');
+            ->with('status', 'Payment confirmed. You may now rate the Gig Worker.');
     }
 }

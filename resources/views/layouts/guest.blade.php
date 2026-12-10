@@ -8,18 +8,19 @@
     @include('partials.head-icons')
     <link rel="preload" href="{{ asset('fonts/plus-jakarta-sans-latin-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/gate.css') }}?v={{ filemtime(public_path('css/gate.css')) }}">
     <script src="{{ asset('js/app.js') }}?v={{ filemtime(public_path('js/app.js')) }}" defer></script>
+    <script src="{{ asset('js/gate.js') }}?v={{ filemtime(public_path('js/gate.js')) }}" defer></script>
 </head>
-<body class="auth-body">
-    <div class="auth-page">
-        <a href="{{ route('home') }}" class="auth-brand">
-            <x-logo />
-            <span class="brand-name">{{ config('app.name') }}</span>
-        </a>
-
-        <div class="auth-card">
-            @yield('content')
+{{-- Log in, Sign up and the password pages are a job ticket. The light follows the time of day in Malaysia. --}}
+<body class="auth-body" data-time="{{ \App\Support\DayPart::current() }}">
+    <main class="auth-page">
+        <div class="gate" data-gate data-show="@yield('show', 'plain')" data-home="{{ route('dashboard', absolute: false) }}">
+            <div class="gate-flip">
+                <div class="gate-shadow"></div>
+                @yield('content')
+            </div>
         </div>
-    </div>
+    </main>
 </body>
 </html>

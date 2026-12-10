@@ -38,7 +38,7 @@ class PageRenderTest extends TestCase
             $worker = User::where('email', $email)->firstOrFail();
             $this->actingAs($worker);
 
-            $this->get(route('worker.jobs.index'))->assertOk()->assertSee('Find your next gig');
+            $this->get(route('worker.jobs.index'))->assertOk()->assertSee('Find your next job');
             $this->get(route('worker.jobs.index', ['category' => 'event', 'sort' => 'pay_high']))->assertOk();
             $this->get(route('worker.applications.index'))->assertOk();
             $this->get(route('profile.edit'))->assertOk();
@@ -79,6 +79,22 @@ class PageRenderTest extends TestCase
                 $this->get(route('applications.show', $application))->assertOk();
             }
         }
+    }
+
+    public function test_demo_data_has_no_placeholder_text(): void
+    {
+        $this->assertSame(0, \App\Models\Job::where('description', 'like', 'Demo listing%')->count());
+        $this->assertSame(0, User::where('name', 'like', 'Demo %')->count());
+        $this->assertSame(0, Application::whereNull('message')->count(), 'Every seeded application has its own message.');
+
+        // The employer sees the worker's real bio and message on the tracker.
+        $worker = User::where('email', 'worker@example.com')->firstOrFail();
+        $contract = $worker->applications()->where('stage', 'accepted')->firstOrFail();
+
+        $this->actingAs($contract->job->employer)->get(route('applications.show', $contract))
+            ->assertOk()
+            ->assertSee('Final year student at UiTM Jasin.')
+            ->assertSee('I am a graphic design student');
     }
 
     public function test_history_rating_returns_to_history(): void

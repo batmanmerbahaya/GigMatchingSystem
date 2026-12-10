@@ -54,6 +54,14 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->role === UserRole::ContractEntity;
     }
 
+    /**
+     * The page this user starts on: Find Jobs for a Gig Worker, My Postings for a Contract Entity.
+     */
+    public function homeUrl(): string
+    {
+        return route($this->isContractEntity() ? 'employer.jobs.index' : 'worker.jobs.index');
+    }
+
     public function isDeleted(): bool
     {
         return $this->account_status === AccountStatus::Deleted;

@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Submission;
+use App\Support\MailText;
 use App\Support\WorkWording;
 use Illuminate\Notifications\Messages\MailMessage;
 
@@ -18,16 +19,16 @@ class NewSubmission extends GigNotification
         $words = WorkWording::for($application->job);
 
         return (new MailMessage)
-            ->subject($words->choose('New work submitted: ', 'Job marked as done: ').$title)
-            ->greeting('Hello '.$notifiable->name.',')
-            ->line($words->choose(
-                $application->worker->name.' submitted work for "'.$title.'".',
-                $application->worker->name.' marked "'.$title.'" as done.',
-            ))
+            ->subject($words->choose('New work submitted: ', 'Job marked as completed: ').$title)
+            ->greeting(MailText::line('Dear :name,', ['name' => $notifiable->name]))
+            ->line(MailText::line($words->choose(':worker has submitted work for ":title".', ':worker has marked ":title" as completed.'), [
+                'worker' => $application->worker->name,
+                'title' => $title,
+            ]))
             ->line($words->choose(
                 'Please approve it or request changes. If there is no response within '.$days.' days, it will be approved automatically.',
                 'Please confirm it or send it back. If there is no response within '.$days.' days, it will be confirmed automatically.',
             ))
-            ->action($words->choose('Review submission', 'Check the report'), route('applications.show', $application));
+            ->action($words->choose('Review submission', 'Review report'), route('applications.show', $application));
     }
 }

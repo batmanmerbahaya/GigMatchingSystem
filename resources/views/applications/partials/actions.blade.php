@@ -5,7 +5,7 @@
 
 @can('withdraw', $application)
     <div class="alert alert-info alert-with-action">
-        <span>Waiting for the employer to decide. You can withdraw until you are accepted.</span>
+        <span>Awaiting the Contract Entity's decision. You may withdraw until you are accepted.</span>
         <form method="POST" action="{{ route('worker.applications.withdraw', $application) }}"
               data-confirm="Withdraw this application? You cannot apply for the same job again."
               data-confirm-ok="Yes, withdraw" data-confirm-tone="danger">
@@ -19,7 +19,7 @@
 @if (! $isWorker && $application->isAt(ApplicationStage::Applied))
     <div class="alert alert-info alert-with-action">
         @if ($job->isOpen())
-            <span>This applicant is waiting for your decision.</span>
+            <span>This applicant is awaiting your decision.</span>
             <span class="inline-actions">
                 <form method="POST" action="{{ route('employer.applications.accept', $application) }}"
                       data-confirm="Accept {{ $application->worker->name }}? All other applicants will be rejected."
@@ -37,7 +37,7 @@
                 </form>
             </span>
         @else
-            <span>This listing is hidden, so its applicants cannot be accepted. You can close the job.</span>
+            <span>This listing is hidden, so its applicants cannot be accepted. You may close the job.</span>
         @endif
     </div>
 @endif
@@ -47,7 +47,7 @@
         <div class="alert alert-success alert-with-action">
             <span>{{ $words->finishPrompt() }}</span>
             <form method="POST" action="{{ route('worker.applications.finish', $application) }}"
-                  data-confirm="Finish this job? The employer will be asked to confirm payment."
+                  data-confirm="Finish this job? The Contract Entity will be asked to confirm payment."
                   data-confirm-ok="Yes, finish job">
                 @csrf
                 @method('PATCH')
@@ -64,7 +64,7 @@
 @if ($application->isAt(ApplicationStage::Completed))
     @can('confirmPayment', $application)
         <div class="alert alert-warning alert-with-action">
-            <span>The worker has finished. Pay them directly, then confirm the payment here.</span>
+            <span>The Gig Worker has finished the job. Please make the payment directly, then confirm it here.</span>
             <form method="POST" action="{{ route('employer.applications.confirm-payment', $application) }}"
                   data-confirm="Confirm that you have paid {{ $application->worker->name }}? The job will be closed."
                   data-confirm-ok="Yes, I have paid">
@@ -74,6 +74,6 @@
             </form>
         </div>
     @else
-        <p class="text-muted text-small">You finished the job. Waiting for the employer to confirm payment.</p>
+        <p class="text-muted text-small">You have finished the job. Awaiting payment confirmation from the Contract Entity.</p>
     @endcan
 @endif

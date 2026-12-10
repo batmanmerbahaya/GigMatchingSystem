@@ -14,5 +14,7 @@ use Illuminate\Support\Facades\Schedule;
 Schedule::command('gigs:auto-approve')->hourly();
 
 // Remind employers to confirm payment gigs.payment_reminder_days after the
-// worker finishes. Runs once a day so each job gets one reminder.
-Schedule::command('gigs:payment-reminders')->dailyAt('09:00');
+// worker finishes. Each job gets one reminder (payment_reminded_at), so it can
+// run every hour: a reminder that came due while the computer was off goes out
+// the next time the scheduler runs, but never at night.
+Schedule::command('gigs:payment-reminders')->hourly()->between('8:00', '21:00')->withoutOverlapping();

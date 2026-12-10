@@ -1,0 +1,870 @@
+/* ==========================================================================
+   The Log in / Sign up ticket (gate.js), and the torn piece that flies to the
+   green stub on the next page (landing.js).
+   Log in is printed on the front and Sign up on the back: the ticket turns
+   over and grows to fit. Without JavaScript they are two normal pages.
+   Loaded after app.css, on the guest pages and inside the app.
+   ========================================================================== */
+
+:root {
+    --stub-width: clamp(270px, 29vw, 350px);
+}
+
+/* The light follows the time of day in Malaysia. */
+.auth-body {
+    overflow-x: clip;
+    background: radial-gradient(900px 560px at 50% 0, #FFF3D2 0, rgba(255, 243, 210, 0) 70%), #F6F1E6;
+}
+
+.auth-body[data-time="evening"] {
+    background: radial-gradient(900px 560px at 50% 0, #FFDDB0 0, rgba(255, 221, 176, 0) 70%), #F8E7CF;
+}
+
+.auth-body[data-time="night"] {
+    background: url("../images/stars.svg") 0 0 / 720px 420px, linear-gradient(180deg, #121E39, #23375F);
+}
+
+.auth-page {
+    box-sizing: border-box;
+    min-height: 100vh;
+    padding: 36px 24px;
+}
+
+/* --------------------------------------------------------------------------
+   The ticket: a green stub and a white part, on two sides
+   -------------------------------------------------------------------------- */
+
+.gate {
+    position: relative;
+    flex: none;
+    width: min(100%, 940px);
+    perspective: 2400px;
+}
+
+.gate[data-show="signup"] {
+    width: min(100%, 1060px);
+}
+
+.gate-flip {
+    position: relative;
+    height: 100%;
+    transform-style: preserve-3d;
+}
+
+.gate-shadow {
+    position: absolute;
+    inset: 0;
+    border-radius: 26px;
+    box-shadow: 0 2px 4px rgba(31, 42, 42, .08), 0 26px 60px rgba(31, 42, 42, .17);
+    transition: inset .25s ease, box-shadow .25s ease;
+}
+
+[data-time="night"] .gate-shadow {
+    box-shadow: 0 30px 70px rgba(0, 0, 0, .4);
+}
+
+.gate-face {
+    position: absolute;
+    inset: 0;
+    visibility: hidden;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+
+.gate-face.is-active {
+    position: relative;
+    visibility: visible;
+}
+
+.gate-sheet {
+    display: grid;
+    grid-template-columns: var(--stub-width) minmax(0, 1fr);
+    height: 100%;
+}
+
+[data-side="right"] .gate-sheet {
+    grid-template-columns: minmax(0, 1fr) var(--stub-width);
+}
+
+/* Each piece has its own cut-out corners, so they can come apart. */
+.gate-stub,
+.gate-card {
+    --r: 15px;
+    --m: radial-gradient(circle var(--r) at var(--c1), transparent 96%, #000), radial-gradient(circle var(--r) at var(--c2), transparent 96%, #000), var(--edge, linear-gradient(#000, #000));
+    -webkit-mask: var(--m);
+    mask: var(--m);
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+    box-sizing: border-box;
+}
+
+.gate-stub {
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+    padding: 38px 34px 34px;
+    color: #F4FAF7;
+    background: url("../images/town-outline.svg") 42% bottom / 1000px auto no-repeat, linear-gradient(180deg, #128077, #0F6B64);
+}
+
+[data-side="left"] .gate-stub {
+    --c1: 100% 0;
+    --c2: 100% 100%;
+    margin-right: -1px;
+    border-radius: 26px 0 0 26px;
+}
+
+[data-side="right"] .gate-stub {
+    --c1: 0 0;
+    --c2: 0 100%;
+    order: 2;
+    margin-left: -1px;
+    border-radius: 0 26px 26px 0;
+    background-position: 58% bottom, 0 0;
+}
+
+.gate-card {
+    display: grid;
+    grid-template-columns: 100%;
+    align-content: center;
+    padding: 40px 44px 38px;
+    overflow: hidden;
+    overflow: clip;
+    background: var(--surface);
+}
+
+[data-side="left"] .gate-card {
+    --c1: 0 0;
+    --c2: 0 100%;
+    border-left: 2px dashed var(--line-strong);
+    border-radius: 0 26px 26px 0;
+}
+
+[data-side="right"] .gate-card {
+    --c1: 100% 0;
+    --c2: 100% 100%;
+    align-content: start;
+    padding: 32px 40px 26px;
+    border-right: 2px dashed var(--line-strong);
+    border-radius: 26px 0 0 26px;
+}
+
+.gate-fit {
+    min-width: 0;
+}
+
+.stub-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 15.5px;
+    font-weight: 800;
+    text-decoration: none;
+    color: inherit;
+}
+
+.stub-brand:focus-visible {
+    outline: 2px solid var(--amber-400);
+    outline-offset: 4px;
+    border-radius: 8px;
+}
+
+.stub-brand img {
+    width: 44px;
+    height: 44px;
+}
+
+.stub-words {
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+}
+
+.stub-spark {
+    width: 88px;
+    margin-top: 30px;
+}
+
+.stub-line {
+    margin: 0;
+    font-size: 29px;
+    font-weight: 800;
+    letter-spacing: -.025em;
+    line-height: 1.14;
+    text-wrap: balance;
+}
+
+[data-side="right"] .stub-words {
+    gap: 18px;
+}
+
+[data-side="right"] .stub-spark {
+    width: 68px;
+    height: 68px;
+    margin-top: 8px;
+}
+
+[data-side="right"] .stub-line {
+    min-height: 2.28em;
+    font-size: 25px;
+}
+
+/* The ticket fills itself in */
+.stub-print {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: auto 0 0;
+    padding-top: 18px;
+    border-top: 2px dashed rgba(255, 255, 255, .34);
+}
+
+.stub-print > div {
+    display: grid;
+    grid-template-columns: 58px minmax(0, 1fr);
+    align-items: baseline;
+}
+
+.stub-print dt {
+    font-size: 12.5px;
+    color: #BFE0DA;
+}
+
+.stub-print dd {
+    min-height: 1.3em;
+    margin: 0;
+    border-bottom: 1.5px dotted rgba(255, 255, 255, .3);
+    font-size: 16.5px;
+    font-weight: 700;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.stub-print .is-filled dd {
+    border-bottom-color: transparent;
+}
+
+/* While it turns over */
+.is-moving .gate-face,
+.is-moving .gate-face.is-active {
+    position: absolute;
+    inset: 0;
+}
+
+.is-moving .gate-flip {
+    will-change: transform;
+}
+
+.is-moving .gate-card {
+    justify-content: center;
+    grid-template-columns: max-content;
+}
+
+/* Torn */
+.is-torn .gate-stub {
+    position: relative;
+    z-index: 2;
+}
+
+.is-torn [data-side="left"] .gate-stub,
+.is-torn [data-side="right"] .gate-card {
+    --edge: radial-gradient(circle 4px at 100% 50%, transparent 92%, #000) 0 0 / 100% 14px repeat-y;
+}
+
+.is-torn [data-side="left"] .gate-card,
+.is-torn [data-side="right"] .gate-stub {
+    --edge: radial-gradient(circle 4px at 0 50%, transparent 92%, #000) 0 0 / 100% 14px repeat-y;
+}
+
+.is-torn .gate-card {
+    border-color: transparent;
+}
+
+.is-torn[data-show="login"] .gate-shadow {
+    left: var(--stub-width);
+}
+
+.is-torn[data-show="signup"] .gate-shadow {
+    right: var(--stub-width);
+}
+
+/* --------------------------------------------------------------------------
+   The boxes: a tick, an eye, and a message that unfolds
+   -------------------------------------------------------------------------- */
+
+.gate .alert {
+    margin: 0 0 1rem;
+}
+
+.field {
+    position: relative;
+    display: block;
+}
+
+.field .form-input {
+    padding-right: 42px;
+}
+
+.field:has(.eye) .form-input {
+    padding-right: 76px;
+}
+
+.tick,
+.eye {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    display: none;
+    place-items: center;
+    width: 44px;
+}
+
+.tick {
+    color: #15803D;
+    pointer-events: none;
+}
+
+.tick .i {
+    width: 18px;
+    height: 18px;
+    stroke-width: 2.6;
+}
+
+.field[data-state="ok"] .tick {
+    display: grid;
+    animation: gate-pop .22s cubic-bezier(.3, 1.5, .6, 1);
+}
+
+.field:has(.eye) .tick {
+    right: 34px;
+}
+
+.eye {
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    color: var(--ink-muted);
+    cursor: pointer;
+}
+
+.is-live .eye {
+    display: grid;
+}
+
+.eye .i {
+    grid-area: 1 / 1;
+    width: 20px;
+    height: 20px;
+}
+
+.eye[aria-pressed="false"] .i + .i,
+.eye[aria-pressed="true"] .i:first-child {
+    visibility: hidden;
+}
+
+.eye:hover {
+    color: var(--teal-700);
+}
+
+.eye:focus-visible {
+    outline: 2px solid var(--teal-600);
+    outline-offset: -4px;
+}
+
+/* Edge has an eye of its own. */
+.field input::-ms-reveal,
+.field input::-ms-clear {
+    display: none;
+}
+
+.note {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.4;
+}
+
+.note > span {
+    display: block;
+    padding-top: 6px;
+}
+
+.note-bad {
+    color: var(--bad-fg);
+}
+
+.note-caps > span {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 600;
+    color: var(--warn-fg);
+}
+
+.note-caps .i {
+    flex: none;
+    width: 16px;
+    height: 16px;
+}
+
+.is-folding {
+    overflow: hidden;
+    overflow: clip;
+}
+
+@keyframes gate-pop {
+    from { opacity: 0; transform: scale(.5); }
+}
+
+/* Password checklist */
+.rules {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin: -2px 0 .85rem;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+    color: var(--ink-muted);
+}
+
+.rules li {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    transition: color .2s;
+}
+
+.rules .i {
+    box-sizing: border-box;
+    width: 18px;
+    height: 18px;
+    padding: 3px;
+    border-radius: 50%;
+    stroke-width: 3.4;
+    color: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--line-strong);
+    transition: background .2s, color .2s;
+}
+
+.rules .is-ok {
+    font-weight: 600;
+    color: #166534;
+}
+
+.rules .is-ok .i {
+    background: #15803D;
+    color: #FFFFFF;
+    box-shadow: none;
+    animation: gate-pop .25s cubic-bezier(.3, 1.5, .6, 1);
+}
+
+/* --------------------------------------------------------------------------
+   Sign up: two short steps, in two columns
+   -------------------------------------------------------------------------- */
+
+[data-face="signup"] .auth-title {
+    margin-bottom: 2px;
+}
+
+[data-face="signup"] .auth-subtitle {
+    margin-bottom: 1rem;
+}
+
+[data-face="signup"] .auth-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    margin-top: 0;
+}
+
+.step {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 14px;
+}
+
+.step .form-group {
+    margin-bottom: .85rem;
+}
+
+.step .form-group.is-wide,
+.step .role-picker,
+.step .role-section {
+    grid-column: 1 / -1;
+}
+
+.step .role-picker {
+    margin-bottom: .9rem;
+}
+
+.step .role-option {
+    padding: 11px 14px;
+}
+
+.role-option:has(.role-radio:checked) {
+    border-color: var(--teal-600);
+    background-color: var(--teal-50);
+}
+
+.step .role-section:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 14px;
+}
+
+.step .role-section.is-folding {
+    align-content: start;
+}
+
+.role-section .radio-row {
+    padding-block: 9px;
+}
+
+.step-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 1rem;
+    font-size: 12.5px;
+    color: var(--ink-muted);
+}
+
+.step-head .bar {
+    width: 40px;
+    height: 5px;
+    border-radius: 5px;
+    background: var(--line);
+    transition: background .3s;
+}
+
+.step-head b {
+    margin-left: 6px;
+    font-weight: 700;
+}
+
+[data-step="1"] .bar:nth-child(1),
+[data-step="2"] .bar {
+    background: var(--teal-600);
+}
+
+.step-nav {
+    display: flex;
+    gap: 10px;
+    margin-top: .3rem;
+}
+
+.step-nav .btn:not(.step-back) {
+    flex: 1;
+}
+
+.step-back,
+.step-next {
+    display: none;
+}
+
+[data-face="signup"] .auth-switch {
+    margin-top: .8rem;
+}
+
+@media (scripting: enabled) {
+    [data-step="1"] .step-2,
+    [data-step="2"] .step-1,
+    [data-step="1"] .step-nav [type="submit"] {
+        display: none;
+    }
+
+    [data-step="1"] .step-next,
+    [data-step="2"] .step-back {
+        display: inline-flex;
+    }
+}
+
+/* Without JavaScript: both steps under each other, and nothing that needs a script. */
+@media (scripting: none) {
+    .step-head,
+    .stub-print,
+    .rules {
+        display: none;
+    }
+
+    .auth-form:has([value="contract_entity"]:checked) .role-section[hidden] {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 14px;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Landing: the torn piece on the next page. It flies to the green stub.
+   Log in on a computer is torn on its right and the stub on its left, so it
+   turns over on the way. Everywhere else the torn side matches: it flies flat.
+   -------------------------------------------------------------------------- */
+
+/* Drawn outside <body>, so they bring the page's lettering with them. */
+.landing,
+.ghost {
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+}
+
+.landing {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.landing .gate {
+    position: absolute;
+}
+
+.landing .gate-stub {
+    visibility: hidden;
+}
+
+/* Hidden until the piece lands. Not with visibility: its words would still show. */
+.is-landing-page [data-stub] {
+    opacity: 0;
+}
+
+.is-landing-page body {
+    overflow-x: clip;
+}
+
+.ghost {
+    position: fixed;
+    z-index: 210;
+    box-sizing: border-box;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.ghost-stub {
+    --edge: radial-gradient(circle 4px at 0 50%, transparent 92%, #000) 0 0 / 100% 14px repeat-y;
+    border-radius: 0 26px 26px 0;
+    color: #F4FAF7;
+    background: linear-gradient(120deg, #128077, #0F6B64);
+    -webkit-mask: var(--edge);
+    mask: var(--edge);
+}
+
+.ghost-stub.is-up {
+    --edge: radial-gradient(circle 4px at 50% 100%, transparent 92%, #000) 0 0 / 14px 100% repeat-x;
+    border-radius: 26px 26px 0 0;
+}
+
+.ghost-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+    box-sizing: border-box;
+    padding: 38px 34px 34px;
+}
+
+.ghost-stub .ghost-copy {
+    background: url("../images/town-outline.svg") 58% bottom / 1000px auto no-repeat;
+}
+
+.ghost-stub.is-up .ghost-copy {
+    background-size: 700px auto;
+}
+
+.ghost-stub .stub-spark {
+    visibility: hidden;
+}
+
+.ghost-spark {
+    position: absolute;
+}
+
+.ghost-turns {
+    overflow: visible;
+    perspective: 2200px;
+}
+
+.ghost-turn {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+}
+
+.ghost-face {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+
+.ghost-front {
+    --m: radial-gradient(circle 15px at 100% 0, transparent 96%, #000), radial-gradient(circle 15px at 100% 100%, transparent 96%, #000), radial-gradient(circle 4px at 100% 50%, transparent 92%, #000) 0 0 / 100% 14px repeat-y;
+    border-radius: 26px 0 0 26px;
+    color: #F4FAF7;
+    background: url("../images/town-outline.svg") 42% bottom / 1000px auto no-repeat, linear-gradient(180deg, #128077, #0F6B64);
+    -webkit-mask: var(--m);
+    mask: var(--m);
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+}
+
+.ghost-back {
+    visibility: hidden;
+    transform: rotateY(180deg);
+}
+
+.ghost-back .slip {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    margin: 0;
+    opacity: 1;
+}
+
+.ghost-back .slip-in {
+    flex: none;
+}
+
+/* --------------------------------------------------------------------------
+   Smaller screens, and people who turn animations off
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 1000px) {
+    .step,
+    .step .role-section:not([hidden]) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 860px) {
+    :root {
+        --stub-width: 148px; /* the stub is on top here, so this is its height */
+    }
+
+    .auth-page {
+        padding: 24px 16px;
+    }
+
+    .gate-sheet,
+    [data-side="right"] .gate-sheet {
+        grid-template: var(--stub-width) minmax(0, 1fr) / minmax(0, 1fr);
+    }
+
+    [data-face="signup"] {
+        --stub-width: 176px;
+    }
+
+    .gate-stub,
+    .gate-card {
+        --r: 13px;
+    }
+
+    .gate-stub,
+    [data-side] .gate-stub {
+        --c1: 0 100%;
+        --c2: 100% 100%;
+        order: 0;
+        gap: 14px;
+        margin: 0 0 -1px;
+        padding: 20px 24px;
+        border-radius: 26px 26px 0 0;
+        background-size: 700px auto, auto;
+    }
+
+    .gate-card,
+    [data-side] .gate-card {
+        --c1: 0 0;
+        --c2: 100% 0;
+        align-content: start;
+        padding: 28px 22px 26px;
+        border: 0;
+        border-top: 2px dashed var(--line-strong);
+        border-radius: 0 0 26px 26px;
+    }
+
+    .stub-spark,
+    [data-side="right"] .stub-spark {
+        display: none;
+    }
+
+    .stub-line {
+        font-size: 22px;
+    }
+
+    [data-side="right"] .stub-line {
+        min-height: 0;
+        font-size: 20px;
+    }
+
+    .stub-print {
+        flex-direction: row;
+        gap: 18px;
+        padding-top: 10px;
+    }
+
+    .stub-print > div {
+        display: block;
+        min-width: 0;
+    }
+
+    .stub-print > div:nth-child(1) {
+        flex: 0 1 auto;
+    }
+
+    .stub-print > div:nth-child(n + 3) {
+        display: none;
+    }
+
+    .stub-print dt {
+        display: none;
+    }
+
+    .stub-print dd {
+        overflow: hidden;
+        border: 0;
+        font-size: 14.5px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .is-torn [data-side] .gate-stub {
+        --edge: radial-gradient(circle 4px at 50% 100%, transparent 92%, #000) 0 0 / 14px 100% repeat-x;
+    }
+
+    .is-torn [data-side] .gate-card {
+        --edge: radial-gradient(circle 4px at 50% 0, transparent 92%, #000) 0 0 / 14px 100% repeat-x;
+        border-color: transparent;
+    }
+
+    .is-torn[data-show] .gate-shadow {
+        left: 0;
+        right: 0;
+        top: var(--stub-width);
+    }
+
+    .ghost-copy {
+        gap: 14px;
+        padding: 20px 24px;
+    }
+}
+
+@media (max-width: 420px) {
+    .step .role-picker {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tick,
+    .field[data-state="ok"] .tick,
+    .rules .i,
+    .rules .is-ok .i {
+        animation: none;
+    }
+}
