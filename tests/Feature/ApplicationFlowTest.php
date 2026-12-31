@@ -46,7 +46,9 @@ class ApplicationFlowTest extends TestCase
         Notification::assertSentTo($job->employer, NewApplication::class);
 
         // Not applied before.
-        $this->actingAs($worker)->post(route('worker.jobs.apply', $job))->assertForbidden();
+        $this->actingAs($worker)->post(route('worker.jobs.apply', $job))
+            ->assertRedirect(route('applications.show', $application))
+            ->assertSessionHas('error', 'You have already applied for this job.');
         $this->assertDatabaseCount('applications', 1);
     }
 
@@ -58,8 +60,11 @@ class ApplicationFlowTest extends TestCase
             ->assertRedirect(route('verification.notice'));
 
         $worker = User::factory()->gigWorker()->create();
-        $this->actingAs($worker)->post(route('worker.jobs.apply', Job::factory()->hidden()->create()))->assertForbidden();
-        $this->actingAs($worker)->post(route('worker.jobs.apply', Job::factory()->closed()->create()))->assertForbidden();
+        foreach ([Job::factory()->hidden()->create(), Job::factory()->closed()->create()] as $job) {
+            $this->actingAs($worker)->post(route('worker.jobs.apply', $job))
+                ->assertRedirect(route('worker.jobs.index'))
+                ->assertSessionHas('error', 'This job is no longer open.');
+        }
 
         $this->assertDatabaseCount('applications', 0);
     }

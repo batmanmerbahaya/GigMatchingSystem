@@ -5,7 +5,12 @@
 
 @section('content')
     <div class="stack">
-        @if ($job->isHidden())
+        @if ($job->hasEnded() && in_array($job->status, [\App\Enums\JobStatus::Open, \App\Enums\JobStatus::Hidden], true))
+            <div class="alert alert-warning" role="status">
+                The end date of this job has passed and no applicant was accepted. It no longer appears in search
+                and closes automatically. Post a new job if you still need a Gig Worker.
+            </div>
+        @elseif ($job->isHidden())
             <div class="alert alert-warning" role="status">
                 This listing was hidden after several reports. It no longer appears in search,
                 and its applicants cannot be accepted. You can close it and post a new one.

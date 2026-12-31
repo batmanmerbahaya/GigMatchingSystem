@@ -94,7 +94,7 @@
         <input id="end_date" name="end_date" type="date" min="{{ now()->toDateString() }}"
                class="form-input @error('end_date') is-invalid @enderror"
                value="{{ old('end_date', $job?->end_date?->toDateString()) }}" required>
-        <p class="form-hint">A job can last at most {{ $maxDays }} days, counting the start and end dates.</p>
+        <p class="form-hint">A job can last at most {{ $maxDays }} days, counting the start and end dates. It closes automatically after the end date if no applicant is accepted.</p>
         @error('end_date')
             <p class="form-error">{{ $message }}</p>
         @enderror

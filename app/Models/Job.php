@@ -83,16 +83,29 @@ class Job extends Model
     }
 
     /**
-     * Scope: jobs that appear in search. Hidden and closed jobs never do.
+     * Scope: jobs that appear in search. Hidden and closed jobs never do, and
+     * neither does a job past its end date, even before gigs:close-ended closes it.
      */
     public function scopeOpen(Builder $query): Builder
     {
-        return $query->where('status', JobStatus::Open->value);
+        return $query->where('status', JobStatus::Open->value)
+            ->whereDate('end_date', '>=', today());
     }
 
+    /**
+     * Still takes applications: the status is open and the end date has not passed.
+     */
     public function isOpen(): bool
     {
-        return $this->status === JobStatus::Open;
+        return $this->status === JobStatus::Open && ! $this->hasEnded();
+    }
+
+    /**
+     * True from 12.00 am on the day after the end date.
+     */
+    public function hasEnded(): bool
+    {
+        return $this->end_date->lt(today());
     }
 
     public function isHidden(): bool
@@ -124,8 +137,8 @@ class Job extends Model
 
     /**
      * Close the listing and cancel every application still at Applied.
-     * Used by Close Job (UC11) and Delete Account (UC20). The caller sends
-     * the cancellation emails after the transaction commits.
+     * Used by Close Job (UC11), the scheduled gigs:close-ended and Delete
+     * Account (UC20). The caller sends the cancellation emails after the transaction commits.
      *
      * @return Collection<int, Application> the cancelled applications
      */

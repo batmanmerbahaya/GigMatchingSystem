@@ -2,7 +2,7 @@
 
 @section('title', 'History')
 @section('page-title', 'History')
-@section('page-subtitle', 'Jobs you have closed or finished with payment confirmed.')
+@section('page-subtitle', 'Jobs that were closed, passed their end date or finished with payment confirmed.')
 
 @section('content')
     <div class="section-header">
@@ -13,7 +13,7 @@
         <div class="empty-state">
             <span class="tile t-all" aria-hidden="true"><x-icon name="history" /></span>
             <h3 class="empty-state-title">No closed jobs yet</h3>
-            <p class="empty-state-text">Jobs appear here after you close them or confirm payment.</p>
+            <p class="empty-state-text">Jobs appear here after you close them, their end date passes with nobody accepted or you confirm payment.</p>
         </div>
     @else
         <div class="table-wrap">

@@ -10,6 +10,10 @@ use Illuminate\Support\Facades\Schedule;
 | Task Scheduler at "php artisan schedule:run" every minute.
 */
 
+// Close jobs whose end date has passed with nobody accepted. Search, Apply and
+// Accept check the date themselves, so a late run never leaves an old job open.
+Schedule::command('gigs:close-ended')->hourly()->withoutOverlapping();
+
 // Approve submissions that had no response within gigs.auto_approve_days.
 Schedule::command('gigs:auto-approve')->hourly();
 

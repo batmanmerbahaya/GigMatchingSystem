@@ -3,7 +3,6 @@
 namespace App\Support;
 
 use App\Enums\ApplicationStage;
-use App\Enums\JobStatus;
 use App\Enums\SubmissionStatus;
 use App\Models\Application;
 use App\Models\Job;
@@ -89,7 +88,7 @@ final class UpNext
         $jobs = $employer->jobs()
             ->where(fn ($query) => $query
                 ->whereHas('contract', fn ($contract) => $contract->whereIn('stage', [ApplicationStage::Accepted, ApplicationStage::Completed, ApplicationStage::Confirmed]))
-                ->orWhere('status', JobStatus::Open->value))
+                ->orWhere(fn ($open) => $open->open()))
             ->with([
                 'contract.worker',
                 'contract.reviews',

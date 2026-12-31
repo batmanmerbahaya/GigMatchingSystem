@@ -36,6 +36,8 @@
                     <button type="submit" class="btn btn-outline btn-sm">Reject</button>
                 </form>
             </span>
+        @elseif ($job->hasEnded())
+            <span>The end date of this job has passed, so its applicants can no longer be accepted. The job closes automatically.</span>
         @else
             <span>This listing is hidden, so its applicants cannot be accepted. You may close the job.</span>
         @endif
