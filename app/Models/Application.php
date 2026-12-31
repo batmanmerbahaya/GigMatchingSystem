@@ -154,6 +154,33 @@ class Application extends Model
     }
 
     /**
+     * Both parties may review each other once the job is Completed, and also
+     * when it was cancelled after acceptance (CAN-05).
+     */
+    public function canBeReviewed(): bool
+    {
+        return $this->isAt(ApplicationStage::Completed) || $this->wasCancelledAfterAcceptance();
+    }
+
+    /**
+     * When the first review appears if the other party writes none. Null while
+     * there is no review.
+     */
+    public function reviewsAppearAt(): ?CarbonInterface
+    {
+        return $this->reviews->min('created_at')?->copy()->addDays((int) config('gigs.review_hidden_days'));
+    }
+
+    /**
+     * The reviews of a job appear together: once both are written, or some
+     * days after the first (FBK-13).
+     */
+    public function reviewsAreVisible(): bool
+    {
+        return $this->reviews->count() > 1 || ($this->reviewsAppearAt()?->isPast() ?? false);
+    }
+
+    /**
      * The comment thread is open until the job is Completed.
      */
     public function threadIsOpen(): bool

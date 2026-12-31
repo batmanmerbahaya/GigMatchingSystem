@@ -112,6 +112,7 @@ Route::middleware('auth')->group(function () {
         ->name('comments.store');
     Route::post('/applications/{application}/reviews', [FeedbackController::class, 'store'])        // UC19
         ->name('reviews.store');
+    Route::get('/users/{user}/reviews', [FeedbackController::class, 'index'])->name('reviews.index'); // UC02, UC12
     Route::get('/files/{file}', [WorkController::class, 'download'])->name('files.download');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');                // UC15

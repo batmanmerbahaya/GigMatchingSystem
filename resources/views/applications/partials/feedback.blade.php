@@ -1,26 +1,42 @@
-{{-- UC19 Give Feedback: optional, once the job is Completed, one rating per party. --}}
+{{--
+    UC19 Give Feedback: optional, once the job is Completed or was cancelled after acceptance, one
+    rating per party. Both stay hidden until both are written or some days have passed (FBK-13).
+--}}
+@php
+    $other = $otherParty->displayName();
+    $visible = $application->reviewsAreVisible();
+    $appearsAt = $application->reviewsAppearAt()?->format('j M Y, g:i A');
+@endphp
+
 <section class="panel" id="feedback">
     <div class="panel-header">
         <div>
             <h2 class="panel-title">Feedback</h2>
-            <p class="panel-subtitle">Rating is optional. Each party may rate the other once.</p>
+            <p class="panel-subtitle">
+                Rating is optional and cannot be changed later. Both reviews stay hidden until both parties have written one,
+                or until {{ config('gigs.review_hidden_days') }} days after the first. Other users can then read them.
+                @if ($application->wasCancelledAfterAcceptance())
+                    The job was cancelled, so the stars are not counted in the average.
+                @endif
+            </p>
         </div>
     </div>
     <div class="panel-body stack">
+        @if ($theirReview && ! $visible)
+            <div class="alert alert-info">{{ $other }} has written a review. It appears on {{ $appearsAt }}, or as soon as you have written yours.</div>
+        @endif
+
         @if ($myReview)
-            <div class="review-card">
-                <p class="review-heading">Your rating of {{ $otherParty->displayName() }}</p>
-                <x-stars :rating="$myReview->rating" />
-                @if (filled($myReview->review_text))
-                    <p class="detail-text text-prewrap">{{ $myReview->review_text }}</p>
-                @endif
-            </div>
+            @include('reviews.partials.review', ['review' => $myReview, 'heading' => "Your rating of {$other}"])
+            @unless ($visible)
+                <p class="text-muted text-small">Only you can read this until {{ $appearsAt }}, or until {{ $other }} has written a review.</p>
+            @endunless
         @else
             @can('review', $application)
                 <form method="POST" action="{{ route('reviews.store', $application) }}">
                     @csrf
                     <div class="form-group">
-                        <span class="form-label">Rate {{ $otherParty->displayName() }}</span>
+                        <span class="form-label">Rate {{ $other }}</span>
                         @include('applications.partials.rate-input', ['idPrefix' => 'rating'])
                         @error('rating')
                             <p class="form-error">{{ $message }}</p>
@@ -39,16 +55,10 @@
             @endcan
         @endif
 
-        @if ($theirReview)
-            <div class="review-card">
-                <p class="review-heading">{{ $otherParty->displayName() }} rated you</p>
-                <x-stars :rating="$theirReview->rating" />
-                @if (filled($theirReview->review_text))
-                    <p class="detail-text text-prewrap">{{ $theirReview->review_text }}</p>
-                @endif
-            </div>
-        @else
-            <p class="text-muted text-small">{{ $otherParty->displayName() }} has not rated you yet.</p>
+        @if ($theirReview && $visible)
+            @include('reviews.partials.review', ['review' => $theirReview, 'heading' => "{$other} rated you"])
+        @elseif (! $theirReview)
+            <p class="text-muted text-small">{{ $other }} {{ $visible ? 'has not given their side.' : 'has not rated you yet.' }}</p>
         @endif
     </div>
 </section>

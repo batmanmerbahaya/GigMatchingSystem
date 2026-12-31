@@ -28,6 +28,13 @@ return [
     // The home page invites a user to review a Completed job for this many days.
     'review_invite_days' => 7,
 
+    // Reviews of a job stay hidden until both are written, or for this many
+    // days after the first one.
+    'review_hidden_days' => 7,
+
+    // The average is shown from this many ratings. Before that a user is New.
+    'review_min_ratings' => 3,
+
     // A listing is hidden once this many distinct users report it. Section 8.
     'report_threshold' => (int) env('GIG_REPORT_THRESHOLD', 3),
 

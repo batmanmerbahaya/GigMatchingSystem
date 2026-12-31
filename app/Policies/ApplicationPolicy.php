@@ -99,12 +99,13 @@ class ApplicationPolicy
     }
 
     /**
-     * UC19 Give Feedback: once the job is Completed, once per party.
+     * UC19 Give Feedback: once the job is Completed, or was cancelled after
+     * acceptance, once per party.
      */
     public function review(User $user, Application $application): bool
     {
         return $application->isParty($user)
-            && $application->isAt(ApplicationStage::Completed)
+            && $application->canBeReviewed()
             && ! $application->reviews()->where('reviewer_id', $user->id)->exists();
     }
 

@@ -25,8 +25,6 @@ class ProfileController extends Controller
         return view('profile.edit', [
             'user' => $user,
             'entityTypes' => EntityType::cases(),
-            'averageRating' => $user->averageRating(),
-            'completedJobs' => $user->completedJobCount(),
             'hasUnfinishedWork' => $user->hasUnfinishedWork(),
         ]);
     }

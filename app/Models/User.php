@@ -114,23 +114,28 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * Average rating received, calculated when needed (spec section 9).
+     * The average rating and the number of reviews others can read, calculated
+     * when needed. The average is null before enough ratings. Reviews of
+     * cancelled jobs can be read, but their stars are not in the average.
+     *
+     * @return array{average: ?float, count: int}
      */
-    public function averageRating(): ?float
+    public function reviewSummary(): array
     {
-        $average = $this->reviewsReceived()->avg('rating');
+        $completed = ApplicationStage::Completed->value;
 
-        return $average === null ? null : round((float) $average, 1);
-    }
+        $row = $this->reviewsReceived()->visible()
+            ->join('applications', 'applications.id', '=', 'reviews.application_id')
+            ->toBase()
+            ->selectRaw('count(*) as total')
+            ->selectRaw('count(case when applications.stage = ? then 1 end) as rated', [$completed])
+            ->selectRaw('avg(case when applications.stage = ? then reviews.rating end) as average', [$completed])
+            ->first();
 
-    /**
-     * Number of jobs this user was a party of that are Completed.
-     */
-    public function completedJobCount(): int
-    {
-        return $this->applicationsAsParty()
-            ->whereIn('stage', ApplicationStage::finishedStages())
-            ->count();
+        return [
+            'average' => $row->rated >= config('gigs.review_min_ratings') ? round((float) $row->average, 1) : null,
+            'count' => (int) $row->total,
+        ];
     }
 
     /**

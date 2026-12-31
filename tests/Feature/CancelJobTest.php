@@ -14,7 +14,7 @@ use Tests\TestCase;
 
 /**
  * Cancel job (CAN-01, CAN-03) and Post this job again (CAN-04). The reason is
- * in ReasonTest. The reviews (CAN-05) are not built yet.
+ * in ReasonTest and the reviews (CAN-05) are in ReviewTest.
  */
 class CancelJobTest extends TestCase
 {

@@ -102,7 +102,7 @@
             @include('applications.partials.thread')
         @endif
 
-        @if ($application->isAt(ApplicationStage::Completed))
+        @if ($application->canBeReviewed())
             @include('applications.partials.feedback')
         @endif
     </div>

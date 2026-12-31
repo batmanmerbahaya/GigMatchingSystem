@@ -89,10 +89,8 @@ class CommentAndFeedbackTest extends TestCase
         // The other party can still rate afterwards.
         $this->actingAs($employer)->post(route('reviews.store', $application), ['rating' => 2])->assertSessionHasNoErrors();
 
-        $this->assertSame(4.0, $employer->averageRating());
-        $this->assertSame(2.0, $worker->averageRating());
-        $this->assertSame(1, $worker->completedJobCount());
-        $this->assertSame(1, $employer->completedJobCount());
+        $this->assertDatabaseHas('reviews', ['reviewee_id' => $employer->id, 'rating' => 4]);
+        $this->assertDatabaseHas('reviews', ['reviewee_id' => $worker->id, 'rating' => 2]);
     }
 
     public function test_rating_must_be_between_one_and_five(): void

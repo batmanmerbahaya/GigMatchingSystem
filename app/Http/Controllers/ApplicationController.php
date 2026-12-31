@@ -87,10 +87,7 @@ class ApplicationController extends Controller
         return view('applications.history', [
             'applications' => $applications,
             'show' => $show,
-            'doneCount' => $user->applications()->whereIn('stage', $finished)->count(),
             'endedCount' => $user->applications()->whereIn('stage', $ended)->count(),
-            'averageRating' => $user->averageRating(),
-            'reviewCount' => $user->reviewsReceived()->count(),
         ]);
     }
 

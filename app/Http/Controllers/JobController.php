@@ -11,6 +11,7 @@ use App\Http\Requests\CloseJobRequest;
 use App\Http\Requests\JobSearchRequest;
 use App\Http\Requests\StoreJobRequest;
 use App\Http\Requests\UpdateJobRequest;
+use App\Models\Application;
 use App\Models\Job;
 use App\Models\Location;
 use App\Models\User;
@@ -292,13 +293,33 @@ class JobController extends Controller
      */
     public function history(Request $request): View
     {
-        $jobs = $request->user()->jobs()
-            ->where('status', JobStatus::Closed->value)
-            ->with('location', 'contract.worker', 'cancelledContract.worker')
-            ->latest('updated_at')
-            ->paginate(10);
+        $show = in_array($request->query('show'), ['done', 'ended'], true) ? $request->query('show') : 'all';
+        $closed = $request->user()->jobs()->where('status', JobStatus::Closed->value);
 
-        return view('jobs.history', ['jobs' => $jobs]);
+        // The day the job was Completed or cancelled. A job without a Gig Worker does not change after it is closed.
+        $overAt = Application::query()
+            ->selectRaw('MAX(COALESCE(ended_at, completed_at))')
+            ->whereColumn('job_id', 'jobs.id')
+            ->whereNotNull('accepted_at')
+            ->toBase();
+
+        $jobs = (clone $closed)
+            ->when($show === 'done', fn ($query) => $query->whereHas('contract'))
+            ->when($show === 'ended', fn ($query) => $query->whereDoesntHave('contract'))
+            ->select('jobs.*')
+            ->selectRaw("COALESCE(({$overAt->toSql()}), jobs.updated_at) AS over_at", $overAt->getBindings())
+            ->withCasts(['over_at' => 'datetime'])
+            ->with('location', 'contract.worker', 'contract.reviews', 'cancelledContract.worker', 'cancelledContract.reviews')
+            ->orderByDesc('over_at')
+            ->orderByDesc('jobs.id')
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('jobs.history', [
+            'jobs' => $jobs,
+            'show' => $show,
+            'endedCount' => $closed->whereDoesntHave('contract')->count(),
+        ]);
     }
 
     /**
