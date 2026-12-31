@@ -3,19 +3,23 @@
 namespace Database\Seeders;
 
 use App\Enums\ApplicationStage;
+use App\Enums\ApprovalMethod;
 use App\Enums\JobCategory;
+use App\Enums\JobStatus;
 use App\Enums\PayType;
 use App\Enums\Reason;
 use App\Models\Application;
 use App\Models\Comment;
 use App\Models\Job;
 use App\Models\Location;
+use App\Models\Review;
 use App\Models\Submission;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Locations plus demo data for local development.
@@ -25,6 +29,9 @@ use Illuminate\Support\Facades\Hash;
  *   employer2@example.com  Aisyah Rahman, Contract Entity (individual)
  *   worker@example.com     Nurul Aina, Gig Worker
  *   worker2@example.com    Hafiz Kamal, Gig Worker
+ *
+ * Every date is counted from the day of seeding. Every record follows the
+ * same rules as the app, so nothing here could not have been made by hand.
  */
 class DatabaseSeeder extends Seeder
 {
@@ -122,6 +129,31 @@ class DatabaseSeeder extends Seeder
             ]);
         }
 
+        // Reasons: one applicant withdrew and one was rejected. Both jobs stay open.
+        $jobs['Packer for online kopi orders']->forceFill(['created_at' => now()->subDays(4)])->save();
+        Application::factory()->for($jobs['Packer for online kopi orders'])->for($worker, 'worker')->create([
+            'message' => 'I packed orders for an online shop last semester and can lift the boxes without a problem.',
+            'stage' => ApplicationStage::Withdrawn,
+            'ended_at' => now()->subDays(2),
+            'end_reason' => Reason::TooFar,
+        ]);
+        $jobs['Wedding card and signage design']->forceFill(['created_at' => now()->subDays(4)])->save();
+        Application::factory()->for($jobs['Wedding card and signage design'])->for($worker2, 'worker')->create([
+            'message' => 'I have not designed a wedding card before, but I can use Canva and I learn quickly.',
+            'stage' => ApplicationStage::Rejected,
+            'ended_at' => now()->subDays(2),
+            'end_reason' => Reason::ExperienceNotSuitable,
+        ]);
+
+        // Accepted and not started yet, so the Contract Entity can still cancel it.
+        $moving = $this->job($employer2, 'Helper for moving house', JobCategory::Other, 'Seremban', 130, PayType::Fixed, 4, 1,
+            "My parents are moving to a new house in Seremban and need one strong helper for the day.\n\n"
+            ."You will carry boxes and light furniture to the lorry and into the new house, about 3 km away. We start at 8 AM and should be done by 3 PM. The lorry and driver are arranged.\n\n"
+            .'Lunch and drinks are provided. Please wear closed shoes.', postedDaysAgo: 4);
+        Application::factory()->accepted()->for($moving)->for($worker2, 'worker')->create([
+            'message' => 'I pack and lift boxes at a warehouse on weekends, so this is work I am used to. I can be there at 8 AM.',
+        ]);
+
         // In progress: one Finish job click was answered Not finished, and the worker has clicked again.
         $poster = $this->job($employer, 'Poster design for kopitiam promotion', JobCategory::DesignDigital, 'Jasin', 180, PayType::Fixed, -2, 7,
             "We need an A3 poster for our new breakfast set promotion, to put up at the shop and post on Facebook.\n\n"
@@ -130,17 +162,15 @@ class DatabaseSeeder extends Seeder
         $contract = Application::factory()->accepted()->for($poster)->for($worker, 'worker')->create([
             'message' => 'I am a graphic design student and have made posters for my college club and a local bakery. I can send the first draft within two days.',
         ]);
-        Submission::factory()->for($contract)->create([
-            'note' => 'First draft of the poster, A3 size. Let me know what you would like to change.',
-            'submitted_at' => now()->subDay(),
-        ]);
-        $feedback = new Comment(['body' => 'Please make the price bigger and use our logo colours.']);
-        $feedback->return_reason = Reason::NotAsDescribed;
-        $feedback->application_id = $contract->id;
-        $feedback->user_id = $employer->id;
-        $feedback->save();
-        Submission::factory()->for($contract)->create(['note' => 'Second draft with the bigger prices and your logo colours.']);
-        $contract->forceFill(['worker_finished_at' => now()])->save();
+        $this->submit($contract, 'poster-draft-1.png', 'First draft of the poster, A3 size. Let me know what you would like to change.', now()->subDay());
+        $answer = new Comment(['body' => 'Please make the price bigger and use our logo colours.']);
+        $answer->return_reason = Reason::NotAsDescribed;
+        $answer->application_id = $contract->id;
+        $answer->user_id = $employer->id;
+        $answer->created_at = now()->subHours(12);
+        $answer->save();
+        $this->submit($contract, 'poster-draft-2.png', 'Second draft with the bigger prices and your logo colours.', now()->subHour());
+        $contract->forceFill(['worker_finished_at' => now()->subHour()])->save();
 
         // Completed and ready for feedback from both sides. The job was on the
         // last full weekend, so it is already over on whichever day this runs.
@@ -151,7 +181,7 @@ class DatabaseSeeder extends Seeder
             "My family is holding an engagement weekend at my aunt's house in Melaka Tengah, and I need someone to run the coffee corner on Saturday and Sunday.\n\n"
             ."You will make espresso drinks for about 60 guests and keep the counter clean. We rent the machine and buy the beans. Work is from 9 AM to 5 PM.\n\n"
             .'You should already know how to pull a shot and steam milk.', postedDaysAgo: 7 - $startsIn);
-        $done = Application::factory()->completed()->for($barista)->for($worker, 'worker')->create([
+        Application::factory()->completed()->for($barista)->for($worker, 'worker')->create([
             'message' => 'I worked as a barista at a cafe in Ayer Keroh for six months and can make all the usual espresso drinks. I am free both days.',
             'applied_at' => $saturday->copy()->subDays(5)->setTime(10, 0),
             'accepted_at' => $saturday->copy()->subDays(4)->setTime(9, 0),
@@ -159,10 +189,6 @@ class DatabaseSeeder extends Seeder
             'employer_finished_at' => $sunday->copy()->setTime(18, 0),
             'completed_at' => $sunday->copy()->setTime(18, 0),
             'approved_at' => $sunday->copy()->setTime(18, 0),
-        ]);
-        Submission::factory()->for($done)->create([
-            'note' => 'Served coffee from 9 AM to 5 PM on both days. The machine is cleaned and the leftover beans are in the kitchen.',
-            'submitted_at' => $done->worker_finished_at,
         ]);
 
         // A closed job whose pending applicant was cancelled.
@@ -176,6 +202,127 @@ class DatabaseSeeder extends Seeder
             'ended_at' => now(),
             'end_reason' => Reason::JobClosed,
         ]);
+
+        $this->pastJobs($employer, $employer2, $worker, $worker2);
+    }
+
+    /**
+     * Finished jobs with reviews, for History, the Reviews pages and the
+     * averages. Nurul Aina and Kopitiam Jasin have three ratings each, so their
+     * average is shown. The other two have fewer and are shown as New.
+     */
+    private function pastJobs(User $kopitiam, User $aisyah, User $nurul, User $hafiz): void
+    {
+        $opening = $this->completedJob($kopitiam, $nurul, 'Crew for new branch opening', JobCategory::Event, 'Jasin', 110, PayType::Daily, 75, 2,
+            "We are opening a second shop in Jasin and need crew for the first two days.\n\nYou will greet customers, hand out free kopi and keep the tables clean. Work is from 8 AM to 4 PM with lunch provided.",
+            'I have been event crew at my campus and I am comfortable talking to customers. I am free on both days.');
+        $this->review($opening, $kopitiam, 5, 'Friendly with customers and always on time. We would hire Nurul again.', 1);
+        $this->review($opening, $nurul, 5, 'Clear instructions and a kind team. Paid on the same day.', 2);
+
+        $birthday = $this->completedJob($aisyah, $nurul, 'Helper for birthday party', JobCategory::Event, 'Melaka Tengah', 100, PayType::Fixed, 50, 1,
+            "I need one helper for my niece's birthday party at home, for about 30 children.\n\nYou will help with the decorations, serve food and clean up. The party is from 2 PM to 6 PM.",
+            'I have two younger brothers and have helped at many family parties. I can come early for the decorations.');
+        $this->review($birthday, $aisyah, 4, 'Very good with the children. The decorations took a little longer than planned.', 1);
+        $this->review($birthday, $nurul, 5, 'Everything was ready when I arrived, and Aisyah explained what to do.', 1);
+
+        $stock = $this->completedJob($kopitiam, $hafiz, 'Stock room packing', JobCategory::Retail, 'Jasin', 85, PayType::Daily, 40, 3,
+            "Our stock room needs to be sorted and packed before a delivery.\n\nYou will count the stock, pack it into boxes and label each box. Work is from 9 AM to 5 PM.",
+            'I have done warehouse packing for a year and can lift heavy boxes.');
+        $this->review($stock, $kopitiam, 4, 'Works fast and labels the boxes clearly.', 2);
+        $this->review($stock, $hafiz, 4, 'Good boss. The stock room is hot, so bring water.', 3);
+
+        $menu = $this->completedJob($kopitiam, $nurul, 'Drinks menu board design', JobCategory::DesignDigital, 'Jasin', 150, PayType::Fixed, 30, 5,
+            "We need a new design for the drinks menu board behind our counter.\n\nIt has four drinks with prices and must be easy to read from the door. Please send the final file as PNG.",
+            'I design posters for my college club and can send a draft within two days.');
+        $this->submit($menu, 'menu-board.png', 'Final menu board, ready to print.', $menu->worker_finished_at->copy()->subHour());
+        $this->review($menu, $kopitiam, 5, 'Beautiful design. Customers can read it from the door.', 1);
+        $this->review($menu, $nurul, 4, 'Good to work with, but the prices changed twice.', 2);
+
+        // Aisyah did not respond, so this job was completed automatically. Only
+        // one review was written, and it appeared after 7 days.
+        $delivery = $this->completedJob($aisyah, $hafiz, 'Weekend dinner box delivery', JobCategory::Delivery, 'Petaling', 13, PayType::Hourly, 25, 2,
+            "I need a rider for dinner box orders on one weekend, from 6 PM to 10 PM.\n\nYou need your own motorcycle and a valid licence. Most customers are within 5 km.",
+            'I have my own motorcycle and have delivered food for two years.', automatic: true);
+        $this->review($delivery, $hafiz, 3, 'The orders were ready on time, but I had to wait a week for the job to be completed.', 2);
+
+        // Cancelled after acceptance. It can be reviewed, but the stars are not in the average.
+        $kenduri = $this->job($kopitiam, 'Serving crew for kenduri', JobCategory::FoodAndBeverage, 'Alor Gajah', 95, PayType::Daily, -14, 1,
+            "We are catering a kenduri in Alor Gajah for about 300 guests and need one more person to serve food.\n\nWork is from 10 AM to 4 PM. Lunch is provided.", postedDaysAgo: 22);
+        $kenduri->forceFill(['status' => JobStatus::Closed])->save();
+        $cancelled = Application::factory()->for($kenduri)->for($hafiz, 'worker')->create([
+            'message' => 'I have served food at three kenduri this year and have my own transport.',
+            'stage' => ApplicationStage::Cancelled,
+            'applied_at' => now()->subDays(20),
+            'accepted_at' => now()->subDays(19),
+            'ended_at' => now()->subDays(16),
+            'end_reason' => Reason::WorkerCannotCome,
+        ]);
+        $this->review($cancelled, $kopitiam, 2, 'Told us only two days before the event, so we had to find someone else quickly.', 2);
+
+        // One review is written and still hidden, until Hafiz writes one or 7 days have passed.
+        $garden = $this->completedJob($aisyah, $hafiz, 'Garden clearing', JobCategory::Cleaning, 'Melaka Tengah', 120, PayType::Fixed, 3, 1,
+            "The garden at my family house is overgrown and needs a full clearing.\n\nYou will cut the grass, trim the hedge and pack the leaves into bags. Tools are provided.",
+            'I help my uncle with his garden every month, so I know how to use a grass cutter.');
+        $this->review($garden, $aisyah, 5, 'The garden looks new again. Careful with the plants too.', 1);
+    }
+
+    /**
+     * A job that ended some days ago. Both parties clicked Finish job on the
+     * last day, or only the Gig Worker did and it was completed automatically.
+     */
+    private function completedJob(User $owner, User $worker, string $title, JobCategory $category, string $district, float $pay, PayType $payType, int $endedDaysAgo, int $days, string $description, string $message, bool $automatic = false): Application
+    {
+        $startsIn = 1 - $endedDaysAgo - $days;
+        $start = today()->addDays($startsIn);
+        $end = today()->subDays($endedDaysAgo);
+        $completed = $automatic
+            ? $end->copy()->addDays((int) config('gigs.auto_complete_days'))->setTime(18, 0)
+            : $end->copy()->setTime(18, 0);
+
+        $job = $this->job($owner, $title, $category, $district, $pay, $payType, $startsIn, $days, $description, postedDaysAgo: 7 - $startsIn);
+
+        return Application::factory()->completed()->for($job)->for($worker, 'worker')->create([
+            'message' => $message,
+            'applied_at' => $start->copy()->subDays(5)->setTime(10, 0),
+            'accepted_at' => $start->copy()->subDays(4)->setTime(9, 0),
+            'worker_finished_at' => $end->copy()->setTime(17, 30),
+            'employer_finished_at' => $automatic ? null : $completed,
+            'completed_at' => $completed,
+            'approved_at' => $completed,
+            'approval_method' => $automatic ? ApprovalMethod::Automatic : ApprovalMethod::Manual,
+        ]);
+    }
+
+    /**
+     * A review written some days after the job was completed or cancelled.
+     */
+    private function review(Application $application, User $reviewer, int $rating, string $text, int $daysLater): void
+    {
+        $review = new Review(['rating' => $rating, 'review_text' => $text]);
+        $review->application_id = $application->id;
+        $review->reviewer_id = $reviewer->id;
+        $review->reviewee_id = $application->otherParty($reviewer)->id;
+        $review->created_at = ($application->completed_at ?? $application->ended_at)->copy()->addDays($daysLater);
+        $review->save();
+    }
+
+    /**
+     * One submission with a sample file from database/seeders/files, copied to
+     * the private disk like a real upload.
+     */
+    private function submit(Application $application, string $file, string $note, Carbon $at): void
+    {
+        $contents = file_get_contents(__DIR__.'/files/'.$file);
+        $path = "submissions/{$application->id}/demo-{$file}";
+        Storage::disk('local')->put($path, $contents);
+
+        Submission::factory()->for($application)->create(['note' => $note, 'submitted_at' => $at])
+            ->files()->create([
+                'original_name' => $file,
+                'stored_path' => $path,
+                'file_type' => 'image/png',
+                'file_size' => strlen($contents),
+            ]);
     }
 
     private function job(User $owner, string $title, JobCategory $category, string $district, float $pay, PayType $payType, int $startsIn, int $days, string $description, int $postedDaysAgo = 0): Job
