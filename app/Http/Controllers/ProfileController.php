@@ -2,18 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\AccountStatus;
-use App\Enums\ApplicationStage;
 use App\Enums\EntityType;
-use App\Enums\JobStatus;
+use App\Exceptions\MoveNotPossible;
 use App\Http\Requests\ProfileUpdateRequest;
-use App\Notifications\ApplicationCancelled;
-use App\Support\Notifier;
+use App\Support\JobTracker;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Throwable;
 
@@ -92,55 +88,10 @@ class ProfileController extends Controller
             'password' => ['required', 'current_password'],
         ]);
 
-        $user = $request->user();
-
-        if ($user->hasUnfinishedWork()) {
-            return back()->withErrors([
-                'password' => 'You cannot delete your account while you have accepted work that is not yet confirmed.',
-            ], 'userDeletion');
-        }
-
-        $cancelledByJobClosing = DB::transaction(function () use ($user) {
-            $cancelled = collect();
-
-            // A Contract Entity's open and hidden jobs are closed.
-            $jobs = $user->jobs()->whereIn('status', [JobStatus::Open, JobStatus::Hidden])->get();
-
-            foreach ($jobs as $job) {
-                $cancelled = $cancelled->merge($job->closeListing());
-            }
-
-            // A Gig Worker's pending applications are cancelled.
-            $pending = $user->applications()->where('stage', ApplicationStage::Applied->value)->get();
-
-            foreach ($pending as $application) {
-                $application->moveTo(ApplicationStage::Cancelled);
-            }
-
-            $oldEmail = $user->email;
-
-            $user->forceFill([
-                'name' => 'Deleted account',
-                'email' => 'deleted-'.$user->id.'-'.Str::lower(Str::random(10)).'@deleted.invalid',
-                'password' => null,
-                'phone_number' => null,
-                'email_verified_at' => null,
-                'remember_token' => null,
-                'account_status' => AccountStatus::Deleted,
-                'deleted_at' => now(),
-            ])->save();
-
-            $user->gigWorker()->update(['bio' => null]);
-            $user->contractEntity()->update(['organisation_name' => null]);
-
-            DB::table('sessions')->where('user_id', $user->id)->delete();
-            DB::table('password_reset_tokens')->where('email', $oldEmail)->delete();
-
-            return $cancelled;
-        });
-
-        foreach ($cancelledByJobClosing as $application) {
-            Notifier::send($application->worker, new ApplicationCancelled($application, ApplicationCancelled::ACCOUNT_DELETED));
+        try {
+            JobTracker::deleteAccount($request->user());
+        } catch (MoveNotPossible $refused) {
+            return back()->withErrors(['password' => $refused->getMessage()], 'userDeletion');
         }
 
         Auth::logout();

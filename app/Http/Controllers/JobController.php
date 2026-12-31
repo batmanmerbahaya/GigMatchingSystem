@@ -13,16 +13,14 @@ use App\Http\Requests\UpdateJobRequest;
 use App\Models\Job;
 use App\Models\Location;
 use App\Models\User;
-use App\Notifications\ApplicationCancelled;
 use App\Support\ComingUp;
-use App\Support\Notifier;
+use App\Support\JobTracker;
 use App\Support\UpNext;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
@@ -275,15 +273,11 @@ class JobController extends Controller
     {
         Gate::authorize('close', $job);
 
-        $cancelled = DB::transaction(fn () => $job->closeListing());
-
-        foreach ($cancelled as $application) {
-            Notifier::send($application->worker, new ApplicationCancelled($application));
-        }
+        $cancelled = JobTracker::close($job);
 
         return redirect()
             ->route('employer.jobs.show', $job)
-            ->with('status', 'Job closed.'.($cancelled->isNotEmpty() ? ' Pending applicants have been notified.' : ''));
+            ->with('status', 'Job closed.'.($cancelled > 0 ? ' Pending applicants have been notified.' : ''));
     }
 
     /**

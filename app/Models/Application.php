@@ -13,7 +13,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\DB;
 
 /**
  * APPLICATION. The accepted application acts as the contract between the
@@ -123,22 +122,5 @@ class Application extends Model
     public function otherParty(User $user): User
     {
         return $user->id === $this->user_id ? $this->job->employer : $this->worker;
-    }
-
-    /**
-     * Approve a submission, manually or by the scheduled task. Approval
-     * moves the job to Completed, and the completion time is when the
-     * approved work was submitted, not when it was approved.
-     */
-    public function approveWork(Submission $submission, ApprovalMethod $method): void
-    {
-        DB::transaction(function () use ($submission, $method) {
-            $submission->status = SubmissionStatus::Approved;
-            $submission->save();
-
-            $this->approved_at = now();
-            $this->approval_method = $method;
-            $this->moveTo(ApplicationStage::Completed, $submission->submitted_at);
-        });
     }
 }

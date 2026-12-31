@@ -15,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * USER. Column mapping to the ERD: id = user_id, name = full_name,
@@ -160,5 +162,32 @@ class User extends Authenticatable implements MustVerifyEmail
     public function routeNotificationForMail(): ?string
     {
         return $this->isDeleted() ? null : $this->email;
+    }
+
+    /**
+     * Remove everything personal but keep the row, so the other party keeps
+     * their records (UC20, spec section 10). JobTracker::deleteAccount calls
+     * this after closing the user's jobs and applications.
+     */
+    public function anonymise(): void
+    {
+        $oldEmail = $this->email;
+
+        $this->forceFill([
+            'name' => 'Deleted account',
+            'email' => 'deleted-'.$this->id.'-'.Str::lower(Str::random(10)).'@deleted.invalid',
+            'password' => null,
+            'phone_number' => null,
+            'email_verified_at' => null,
+            'remember_token' => null,
+            'account_status' => AccountStatus::Deleted,
+            'deleted_at' => now(),
+        ])->save();
+
+        $this->gigWorker()->update(['bio' => null]);
+        $this->contractEntity()->update(['organisation_name' => null]);
+
+        DB::table('sessions')->where('user_id', $this->id)->delete();
+        DB::table('password_reset_tokens')->where('email', $oldEmail)->delete();
     }
 }

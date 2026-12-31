@@ -5,10 +5,9 @@ namespace App\Console\Commands;
 use App\Enums\ApplicationStage;
 use App\Enums\ApprovalMethod;
 use App\Enums\SubmissionStatus;
+use App\Exceptions\MoveNotPossible;
 use App\Models\Submission;
-use App\Notifications\JobCompleted;
-use App\Notifications\SubmissionApproved;
-use App\Support\Notifier;
+use App\Support\JobTracker;
 use Illuminate\Console\Command;
 
 /**
@@ -31,19 +30,21 @@ class AutoApproveSubmissions extends Command
             ->where('status', SubmissionStatus::Pending->value)
             ->where('submitted_at', '<=', now()->subDays($days))
             ->whereHas('application', fn ($query) => $query->where('stage', ApplicationStage::Accepted->value))
-            ->with('application.job.employer', 'application.worker')
+            ->with('application')
             ->get();
 
+        $approved = 0;
+
         foreach ($submissions as $submission) {
-            $application = $submission->application;
-
-            $application->approveWork($submission, ApprovalMethod::Automatic);
-
-            Notifier::send($application->worker, new SubmissionApproved($submission, ApprovalMethod::Automatic));
-            Notifier::send($application->job->employer, new JobCompleted($application));
+            try {
+                JobTracker::approve($submission, ApprovalMethod::Automatic);
+                $approved++;
+            } catch (MoveNotPossible) {
+                // The Contract Entity responded a moment ago.
+            }
         }
 
-        $this->info("Automatically approved {$submissions->count()} submission(s) older than {$days} days.");
+        $this->info("Automatically approved {$approved} submission(s) older than {$days} days.");
 
         return self::SUCCESS;
     }

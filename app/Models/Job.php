@@ -136,9 +136,9 @@ class Job extends Model
     }
 
     /**
-     * Close the listing and cancel every application still at Applied.
-     * Used by Close Job (UC11), the scheduled gigs:close-ended and Delete
-     * Account (UC20). The caller sends the cancellation emails after the transaction commits.
+     * Close the listing and cancel every application still at Applied. Pages
+     * and tasks go through JobTracker, which locks the job first and sends the
+     * emails afterwards.
      *
      * @return Collection<int, Application> the cancelled applications
      */

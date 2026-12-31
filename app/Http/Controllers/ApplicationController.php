@@ -4,15 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Enums\ApplicationStage;
 use App\Enums\JobStatus;
+use App\Exceptions\MoveNotPossible;
 use App\Http\Requests\ApplyJobRequest;
 use App\Models\Application;
 use App\Models\Job;
-use App\Notifications\ApplicationAccepted;
-use App\Notifications\ApplicationRejected;
-use App\Notifications\NewApplication;
 use App\Notifications\PaymentConfirmed;
+use App\Support\JobTracker;
 use App\Support\Notifier;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -91,37 +89,15 @@ class ApplicationController extends Controller
     }
 
     /**
-     * UC03 Apply Job. The job row is locked so an application cannot slip
-     * in while the employer is accepting someone else.
+     * UC03 Apply Job.
      */
     public function store(ApplyJobRequest $request, Job $job): RedirectResponse
     {
         try {
-            $application = DB::transaction(function () use ($request, $job) {
-                $locked = Job::query()->whereKey($job->id)->lockForUpdate()->firstOrFail();
-
-                if (! $locked->isOpen()) {
-                    return null;
-                }
-
-                $application = new Application($request->safe()->only('message'));
-                $application->job_id = $locked->id;
-                $application->user_id = $request->user()->id;
-                $application->stage = ApplicationStage::Applied;
-                $application->applied_at = now();
-                $application->save();
-
-                return $application;
-            });
-        } catch (UniqueConstraintViolationException) {
-            return back()->with('error', 'You have already applied for this job.');
+            $application = JobTracker::apply($request->user(), $job, $request->validated('message'));
+        } catch (MoveNotPossible $refused) {
+            return redirect()->route('worker.jobs.index')->with('error', $refused->getMessage());
         }
-
-        if ($application === null) {
-            return redirect()->route('worker.jobs.index')->with('error', 'This job is no longer open.');
-        }
-
-        Notifier::send($job->employer, new NewApplication($application));
 
         return redirect()
             ->route('applications.show', $application)
@@ -173,7 +149,7 @@ class ApplicationController extends Controller
     {
         Gate::authorize('withdraw', $application);
 
-        $application->moveTo(ApplicationStage::Withdrawn);
+        JobTracker::withdraw($application);
 
         return redirect()
             ->route('worker.applications.index')
@@ -188,37 +164,7 @@ class ApplicationController extends Controller
     {
         Gate::authorize('accept', $application);
 
-        $rejected = DB::transaction(function () use ($application) {
-            $job = Job::query()->whereKey($application->job_id)->lockForUpdate()->firstOrFail();
-            $application->refresh();
-
-            if (! $job->isOpen() || ! $application->isAt(ApplicationStage::Applied)) {
-                return null;
-            }
-
-            $application->moveTo(ApplicationStage::Accepted);
-
-            $job->status = JobStatus::InProgress;
-            $job->save();
-
-            $others = $job->applications()->where('stage', ApplicationStage::Applied->value)->get();
-
-            foreach ($others as $other) {
-                $other->moveTo(ApplicationStage::Rejected);
-            }
-
-            return $others;
-        });
-
-        if ($rejected === null) {
-            return back()->with('error', 'This applicant can no longer be accepted.');
-        }
-
-        Notifier::send($application->worker, new ApplicationAccepted($application));
-
-        foreach ($rejected as $other) {
-            Notifier::send($other->worker, new ApplicationRejected($other, anotherApplicantAccepted: true));
-        }
+        JobTracker::accept($application);
 
         return redirect()
             ->route('applications.show', $application)
@@ -232,9 +178,7 @@ class ApplicationController extends Controller
     {
         Gate::authorize('reject', $application);
 
-        $application->moveTo(ApplicationStage::Rejected);
-
-        Notifier::send($application->worker, new ApplicationRejected($application));
+        JobTracker::reject($application);
 
         return redirect()
             ->route('employer.jobs.show', $application->job_id)
