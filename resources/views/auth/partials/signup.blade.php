@@ -20,7 +20,7 @@
     </x-slot:print>
 
     <h1 class="auth-title">Create your account</h1>
-    <p class="auth-subtitle">Each account has one role. You cannot change it later.</p>
+    <p class="auth-subtitle">Your role, name and email cannot be changed later.</p>
 
     <form method="POST" action="{{ route('register') }}" class="auth-form" data-gate-form data-busy-label="Creating your account…" data-step="{{ $step }}">
         @csrf
@@ -54,6 +54,7 @@
                     </div>
                 </div>
                 <x-gate-field id="organisation_name" name="organisation_name" label="Organisation name" beside="(for a business)" check="organisation"
+                              hint="The account type and organisation name cannot be changed later."
                               :value="$old('organisation_name')" :error="$error('organisation_name')" maxlength="150" autocomplete="organization" />
             </div>
 

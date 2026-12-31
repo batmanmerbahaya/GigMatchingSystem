@@ -120,7 +120,8 @@ class JobController extends Controller
     }
 
     /**
-     * The jobs this worker already has, so a card can say "No schedule conflict".
+     * The jobs this worker already has, so that Find Jobs can say whether
+     * the dates of another one overlap. It is only information (SRC-12, SRC-15).
      *
      * @return Collection<int, Job>
      */
@@ -130,7 +131,8 @@ class JobController extends Controller
             ->whereHas('applications', fn (Builder $query) => $query
                 ->where('user_id', $worker->id)
                 ->whereIn('stage', ApplicationStage::unfinishedStages()))
-            ->get(['id', 'start_date', 'end_date']);
+            ->orderBy('start_date')
+            ->get(['id', 'title', 'start_date', 'end_date']);
     }
 
     /**
@@ -165,15 +167,21 @@ class JobController extends Controller
      * UC02 View Job Details, with Apply (UC03).
      * Phone numbers are never shown here.
      */
-    public function show(Request $request, Job $job): View
+    public function show(Request $request, Job $job): View|RedirectResponse
     {
-        Gate::authorize('view', $job);
+        $user = $request->user();
+
+        // An old list or link to a job that was taken or closed in the meantime (SRC-16).
+        if ($user->cannot('view', $job)) {
+            return redirect()->route('worker.jobs.index')->with('error', 'This job is no longer open.');
+        }
 
         $job->load('location', 'employer.contractEntity');
 
         return view('jobs.show', [
             'job' => $job,
-            'application' => $job->applications()->where('user_id', $request->user()->id)->first(),
+            'application' => $job->applications()->where('user_id', $user->id)->first(),
+            'clashes' => $this->acceptedJobs($user)->filter(fn (Job $taken) => $taken->overlaps($job)),
         ]);
     }
 

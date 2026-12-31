@@ -2739,6 +2739,21 @@ input[type="radio"] {
     gap: 16px;
 }
 
+.locked-details {
+    display: grid;
+    margin: 0;
+    row-gap: 14px;
+}
+
+#profile-information {
+    scroll-margin-top: 88px;
+}
+
+.locked-details dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
 .profile-summary {
     display: flex;
     flex-wrap: wrap;

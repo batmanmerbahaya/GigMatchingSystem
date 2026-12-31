@@ -102,6 +102,7 @@ The job tracker rules from spec section 4 are in `app/Policies/ApplicationPolicy
 - **Private files.** Uploads are stored in `storage/app/private` and only the two parties of a job can download them.
 - **Validation.** Every form goes through a Form Request. Eloquent bindings prevent SQL injection and Blade escaping prevents stored XSS.
 - **Headers and sessions.** A strict Content-Security-Policy with no inline scripts or styles, CSRF tokens on every form, bcrypt password hashing and rate limits on login, registration, posting and applying.
+- **Fixed details.** The role, name, email, account type and organisation name are set at registration and cannot be changed. The profile page is read only until Edit profile is clicked, and then only the phone number and the bio can be changed.
 - **Personal data.** Phone numbers are shown only after acceptance. Deleting an account anonymises the name, email, phone and profile but keeps job records for the other party.
 
 ## Interface

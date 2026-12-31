@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\EntityType;
 use App\Exceptions\MoveNotPossible;
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Support\JobTracker;
@@ -11,12 +10,12 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
-use Throwable;
 
 class ProfileController extends Controller
 {
     /**
-     * UC15 Manage Profile.
+     * UC15 Manage Profile. The page is for viewing until Edit profile is
+     * clicked. A refused save opens the form again with its errors.
      */
     public function edit(Request $request): View
     {
@@ -24,7 +23,8 @@ class ProfileController extends Controller
 
         return view('profile.edit', [
             'user' => $user,
-            'entityTypes' => EntityType::cases(),
+            'editing' => $request->boolean('edit')
+                || $request->session()->get('errors')?->hasAny(['phone_number', 'bio']),
             'hasUnfinishedWork' => $user->hasUnfinishedWork(),
         ]);
     }
@@ -34,40 +34,13 @@ class ProfileController extends Controller
         $user = $request->user();
         $data = $request->validated();
 
-        $user->fill([
-            'name' => $data['name'],
-            'email' => $data['email'],
-            'phone_number' => $data['phone_number'],
-        ]);
-
-        $emailChanged = $user->isDirty('email');
-
-        if ($emailChanged) {
-            $user->email_verified_at = null;
-        }
-
         DB::transaction(function () use ($user, $data) {
-            $user->save();
+            $user->update(['phone_number' => $data['phone_number']]);
 
             if ($user->isGigWorker()) {
                 $user->gigWorker()->updateOrCreate([], ['bio' => $data['bio'] ?? null]);
-            } else {
-                $isBusiness = $data['entity_type'] === EntityType::Business->value;
-
-                $user->contractEntity()->updateOrCreate([], [
-                    'entity_type' => $data['entity_type'],
-                    'organisation_name' => $isBusiness ? $data['organisation_name'] : null,
-                ]);
             }
         });
-
-        if ($emailChanged) {
-            try {
-                $user->sendEmailVerificationNotification();
-            } catch (Throwable $exception) {
-                report($exception);
-            }
-        }
 
         return redirect()->route('profile.edit')->with('status', 'profile-updated');
     }

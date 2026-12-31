@@ -1207,6 +1207,10 @@ button.fd-seg[aria-expanded="true"] {
     color: var(--teal-700);
 }
 
+.gc-free.is-busy {
+    color: var(--warn-fg);
+}
+
 .gc-free .i {
     width: 16px;
     height: 16px;

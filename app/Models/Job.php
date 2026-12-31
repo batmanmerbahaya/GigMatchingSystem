@@ -123,6 +123,14 @@ class Job extends Model
         return $this->end_date->lt(today());
     }
 
+    /**
+     * True if the two jobs share at least one day.
+     */
+    public function overlaps(self $other): bool
+    {
+        return $this->start_date->lte($other->end_date) && $other->start_date->lte($this->end_date);
+    }
+
     public function payLabel(): string
     {
         return config('gigs.currency').' '.number_format((float) $this->pay_rate, 2).' '.$this->pay_type->suffix();

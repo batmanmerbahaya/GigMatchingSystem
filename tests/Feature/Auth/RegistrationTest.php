@@ -16,7 +16,10 @@ class RegistrationTest extends TestCase
 
     public function test_registration_screen_can_be_rendered(): void
     {
-        $this->get('/register')->assertOk();
+        // PRO-06
+        $this->get('/register')->assertOk()
+            ->assertSee('Your role, name and email cannot be changed later.')
+            ->assertSee('The account type and organisation name cannot be changed later.');
     }
 
     public function test_a_gig_worker_can_register_and_use_the_account_before_verifying(): void

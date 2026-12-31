@@ -55,6 +55,15 @@
             <div class="alert alert-warning">Verify your email address to apply for this job.</div>
         @else
             <h3 class="detail-section-title">Interested in this job?</h3>
+            @if ($clashes->isNotEmpty())
+                <div class="alert alert-warning">
+                    <span>
+                        You already have a job on these dates:
+                        {{ $clashes->map(fn ($taken) => $taken->title.' ('.$taken->dateRangeLabel().')')->join(', ', ' and ') }}.
+                        You may still apply.
+                    </span>
+                </div>
+            @endif
             <form method="POST" action="{{ route('worker.jobs.apply', $job) }}"
                   data-confirm="Apply for this job? You may withdraw until the Contract Entity accepts you."
                   data-confirm-ok="Yes, apply">

@@ -16,48 +16,75 @@
             </div>
         </div>
 
-        {{-- UC15 Manage Profile --}}
+        {{-- UC15 Manage Profile. The details from registration are fixed (PRO-05). --}}
         <div class="panel">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title">Account details</h2>
+                    <p class="panel-subtitle">These details were given at registration and cannot be changed.</p>
+                </div>
+            </div>
+            <dl class="panel-body form-grid locked-details">
+                <div>
+                    <dt class="form-label">Full name</dt>
+                    <dd>{{ $user->name }}</dd>
+                </div>
+                <div>
+                    <dt class="form-label">Email</dt>
+                    <dd>{{ $user->email }} <span class="form-hint">({{ $user->hasVerifiedEmail() ? 'verified' : 'not verified yet' }})</span></dd>
+                </div>
+                @if ($user->isContractEntity())
+                    <div>
+                        <dt class="form-label">Account type</dt>
+                        <dd>{{ $user->contractEntity?->entity_type?->label() }}</dd>
+                    </div>
+                    @if (filled($user->contractEntity?->organisation_name))
+                        <div>
+                            <dt class="form-label">Organisation name</dt>
+                            <dd>{{ $user->contractEntity->organisation_name }}</dd>
+                        </div>
+                    @endif
+                @endif
+            </dl>
+        </div>
+
+        {{-- Read only until Edit profile is clicked (PRO-07). --}}
+        <div class="panel" id="profile-information">
             <div class="panel-header">
                 <div>
                     <h2 class="panel-title">Profile information</h2>
                     <p class="panel-subtitle">Your phone number is only shown to the other party after a Gig Worker is accepted.</p>
                 </div>
             </div>
+            @if (! $editing)
+            <div class="panel-body">
+                <dl class="locked-details">
+                    <div>
+                        <dt class="form-label">Phone number</dt>
+                        <dd>{{ $user->phone_number ?: 'Not given' }}</dd>
+                    </div>
+                    @if ($user->isGigWorker())
+                        <div>
+                            <dt class="form-label">Bio <span class="form-hint">(shown to Contract Entities when you apply)</span></dt>
+                            <dd class="text-prewrap">{{ $user->gigWorker?->bio ?: 'Not written yet' }}</dd>
+                        </div>
+                    @endif
+                </dl>
+                <div class="form-actions">
+                    <a href="{{ route('profile.edit', ['edit' => 1]) }}#profile-information" class="btn btn-primary">Edit profile</a>
+                </div>
+            </div>
+            @else
             <form method="POST" action="{{ route('profile.update') }}" class="panel-body">
                 @csrf
                 @method('PATCH')
 
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label for="name" class="form-label">Full name</label>
-                        <input id="name" name="name" type="text" class="form-input @error('name') is-invalid @enderror"
-                               value="{{ old('name', $user->name) }}" required autocomplete="name">
-                        @error('name')
-                            <p class="form-error">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <div class="form-group">
-                        <label for="phone_number" class="form-label">Phone number</label>
-                        <input id="phone_number" name="phone_number" type="tel" maxlength="20"
-                               class="form-input @error('phone_number') is-invalid @enderror"
-                               value="{{ old('phone_number', $user->phone_number) }}" required autocomplete="tel">
-                        @error('phone_number')
-                            <p class="form-error">{{ $message }}</p>
-                        @enderror
-                    </div>
-                </div>
-
                 <div class="form-group">
-                    <label for="email" class="form-label">Email</label>
-                    <input id="email" name="email" type="email" class="form-input @error('email') is-invalid @enderror"
-                           value="{{ old('email', $user->email) }}" required autocomplete="username">
-                    <p class="form-hint">
-                        {{ $user->hasVerifiedEmail() ? 'Verified.' : 'Not verified yet.' }}
-                        Changing your email means you need to verify the new address.
-                    </p>
-                    @error('email')
+                    <label for="phone_number" class="form-label">Phone number</label>
+                    <input id="phone_number" name="phone_number" type="tel" maxlength="20"
+                           class="form-input @error('phone_number') is-invalid @enderror"
+                           value="{{ old('phone_number', $user->phone_number) }}" required autocomplete="tel">
+                    @error('phone_number')
                         <p class="form-error">{{ $message }}</p>
                     @enderror
                 </div>
@@ -71,37 +98,14 @@
                             <p class="form-error">{{ $message }}</p>
                         @enderror
                     </div>
-                @else
-                    <div class="form-grid">
-                        <div class="form-group">
-                            <label for="entity_type" class="form-label">Account type</label>
-                            <select id="entity_type" name="entity_type" class="form-select @error('entity_type') is-invalid @enderror">
-                                @foreach ($entityTypes as $type)
-                                    <option value="{{ $type->value }}" @selected(old('entity_type', $user->contractEntity?->entity_type?->value) === $type->value)>
-                                        {{ $type->label() }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            @error('entity_type')
-                                <p class="form-error">{{ $message }}</p>
-                            @enderror
-                        </div>
-                        <div class="form-group">
-                            <label for="organisation_name" class="form-label">Organisation name <span class="form-hint">(businesses)</span></label>
-                            <input id="organisation_name" name="organisation_name" type="text" maxlength="150"
-                                   class="form-input @error('organisation_name') is-invalid @enderror"
-                                   value="{{ old('organisation_name', $user->contractEntity?->organisation_name) }}">
-                            @error('organisation_name')
-                                <p class="form-error">{{ $message }}</p>
-                            @enderror
-                        </div>
-                    </div>
                 @endif
 
                 <div class="form-actions">
+                    <a href="{{ route('profile.edit') }}" class="btn btn-outline">Cancel</a>
                     <button type="submit" class="btn btn-primary">Save profile</button>
                 </div>
             </form>
+            @endif
         </div>
 
         {{-- Update password --}}

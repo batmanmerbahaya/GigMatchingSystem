@@ -26,38 +26,70 @@ class ProfileTest extends TestCase
         $this->actingAs(User::factory()->contractEntity()->create())->get('/profile')->assertOk();
     }
 
-    public function test_worker_can_update_profile_and_bio(): void
+    public function test_worker_can_update_the_phone_number_and_bio(): void
     {
         $user = User::factory()->create();
 
         $this->actingAs($user)
-            ->patch('/profile', [
-                'name' => 'New Name',
-                'email' => 'new@example.com',
-                'phone_number' => '019-8887777',
-                'bio' => 'I can cook.',
-            ])
+            ->patch('/profile', ['phone_number' => '019-8887777', 'bio' => 'I can cook.'])
             ->assertSessionHasNoErrors()
             ->assertRedirect('/profile');
 
         $user->refresh();
-        $this->assertSame('New Name', $user->name);
         $this->assertSame('019-8887777', $user->phone_number);
         $this->assertSame('I can cook.', $user->gigWorker->bio);
-        $this->assertNull($user->email_verified_at, 'A new email must be verified again.');
+        $this->patch('/profile', ['phone_number' => 'abc'])->assertSessionHasErrors('phone_number');
     }
 
-    public function test_email_verification_is_kept_when_the_email_does_not_change(): void
+    /** PRO-07 */
+    public function test_the_profile_is_read_only_until_edit_profile_is_clicked(): void
     {
-        $user = User::factory()->create();
+        $worker = User::factory()->create(['phone_number' => '013-9876543']);
+        $worker->gigWorker()->updateOrCreate([], ['bio' => 'I can cook.']);
 
-        $this->actingAs($user)->patch('/profile', [
-            'name' => 'Test User',
-            'email' => $user->email,
-            'phone_number' => $user->phone_number,
-        ])->assertSessionHasNoErrors();
+        foreach ([$worker, User::factory()->contractEntity()->create(['phone_number' => '013-9876543'])] as $user) {
+            $this->actingAs($user)->get('/profile')
+                ->assertSee('Edit profile')->assertSee('013-9876543')
+                ->assertDontSee('Save profile')->assertDontSee('name="phone_number"', false)->assertDontSee('name="bio"', false);
+            $this->get('/profile?edit=1')
+                ->assertSee('Save profile')->assertSee('Cancel')->assertSee('name="phone_number"', false)
+                ->assertDontSee('Edit profile');
+        }
 
-        $this->assertNotNull($user->refresh()->email_verified_at);
+        // A refused save opens the form again, with what was typed.
+        $this->actingAs($worker)->from('/profile')->followingRedirects()
+            ->patch('/profile', ['phone_number' => 'abc', 'bio' => 'I can bake.'])
+            ->assertSee('Save profile')->assertSee('value="abc"', false)->assertSee('I can bake.');
+
+        // A saved profile is read only again.
+        $this->followingRedirects()->patch('/profile', ['phone_number' => '019-8887777', 'bio' => 'I can bake.'])
+            ->assertSee('Profile saved.')->assertSee('Edit profile')->assertSee('019-8887777')->assertSee('I can bake.');
+    }
+
+    /** PRO-05 */
+    public function test_the_details_from_registration_cannot_be_changed(): void
+    {
+        Notification::fake();
+        $locked = ['name' => 'New Name', 'email' => 'new@example.com', 'role' => 'gig_worker', 'entity_type' => 'individual', 'organisation_name' => 'New Shop'];
+        $employer = User::factory()->contractEntity()->create();
+        $employer->contractEntity->update(['entity_type' => 'business', 'organisation_name' => 'Kedai Runcit Ali']);
+
+        foreach ([User::factory()->create(), $employer] as $user) {
+            $before = $user->refresh()->only('name', 'email', 'role', 'email_verified_at');
+
+            $page = $this->actingAs($user)->get('/profile?edit=1')->assertSee($user->name)->assertSee($user->email);
+            foreach (array_keys($locked) as $field) {
+                $page->assertDontSee('name="'.$field.'"', false);
+            }
+
+            $this->patch('/profile', $locked + ['phone_number' => '019-8887777'])->assertSessionHasNoErrors();
+            $this->assertEquals($before, $user->refresh()->only('name', 'email', 'role', 'email_verified_at'));
+            $this->assertSame('019-8887777', $user->phone_number);
+        }
+
+        $this->get('/profile')->assertSee('Business')->assertSee('Kedai Runcit Ali');
+        $this->assertDatabaseHas('contract_entities', ['user_id' => $employer->id, 'entity_type' => 'business', 'organisation_name' => 'Kedai Runcit Ali']);
+        Notification::assertNothingSent();
     }
 
     public function test_delete_account_anonymises_the_user_and_keeps_records(): void

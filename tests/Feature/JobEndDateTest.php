@@ -69,7 +69,7 @@ class JobEndDateTest extends TestCase
         $worker = User::factory()->gigWorker()->create();
 
         $this->actingAs($worker)->get(route('worker.jobs.index'))->assertDontSee('Booth helper');
-        $this->actingAs($worker)->get(route('worker.jobs.show', $job))->assertForbidden();
+        $this->actingAs($worker)->get(route('worker.jobs.show', $job))->assertRedirect(route('worker.jobs.index'));
         $this->actingAs($job->employer)->patch(route('employer.applications.accept', $application))->assertForbidden();
         $this->actingAs($job->employer)->get(route('employer.jobs.edit', $job))->assertForbidden();
         $this->actingAs($job->employer)->get(route('employer.jobs.show', $job))->assertOk()->assertSee('closes automatically');

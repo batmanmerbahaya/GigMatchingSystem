@@ -10,8 +10,8 @@
         $days === 1 => 'Starts tomorrow',
         default => "Starts in {$days} days",
     };
-    // Free: none of the jobs this worker already has falls on these days.
-    $free = ! $stage && $busy->every(fn ($taken) => $taken->end_date->lt($job->start_date) || $taken->start_date->gt($job->end_date));
+    // Does a job this worker already has fall on these days?
+    $clash = $busy->contains(fn ($taken) => $taken->overlaps($job));
     $amount = \Illuminate\Support\Str::replaceEnd('.00', '', number_format((float) $job->pay_rate, 2));
     $unit = ['hourly' => 'per hour', 'daily' => 'per day', 'fixed' => 'fixed pay'][$job->pay_type->value] ?? $job->pay_type->suffix();
 @endphp
@@ -35,7 +35,9 @@
         </ul>
         <div class="gc-info">
             <span class="gc-soon">{{ $starts }}</span>
-            @if ($free)
+            @if (! $stage && $clash)
+                <span class="gc-free is-busy"><x-icon name="alert" />You already have a job on these dates</span>
+            @elseif (! $stage)
                 <span class="gc-free"><x-icon name="check" />No schedule conflict</span>
             @endif
         </div>

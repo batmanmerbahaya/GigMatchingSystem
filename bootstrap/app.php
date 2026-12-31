@@ -28,7 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
 
-        // A verify link from an email that has expired, was replaced by a newer one, or was opened
+        // A verify link from an email that has expired or was opened
         // while logged in as another account: say what happened instead of a bare 403 page.
         $exceptions->render(function (InvalidSignatureException|AccessDeniedHttpException $e, Request $request) {
             if (! $request->routeIs('verification.verify') || ! $request->user()) {
@@ -37,7 +37,6 @@ return Application::configure(basePath: dirname(__DIR__))
 
             $message = match (true) {
                 $e instanceof InvalidSignatureException => 'That verification link has expired or is incomplete. Select Resend link to receive a new one.',
-                (string) $request->route('id') === (string) $request->user()->getKey() => 'That verification link is for an email address you have since changed. Select Resend link to receive a new one.',
                 default => 'That verification link belongs to another account. Log out, then open the link again and log in with the account it was sent to.',
             };
 

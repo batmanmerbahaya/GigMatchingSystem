@@ -204,16 +204,6 @@ class EmailTest extends TestCase
         $this->assertFalse($owner->fresh()->hasVerifiedEmail());
     }
 
-    public function test_an_old_verify_link_after_changing_email_explains_itself(): void
-    {
-        $user = User::factory()->unverified()->create();
-        $url = URL::temporarySignedRoute('verification.verify', now()->addHour(), ['id' => $user->id, 'hash' => sha1($user->email)]);
-        $user->forceFill(['email' => 'changed@example.com'])->save();
-
-        $this->actingAs($user)->get($url)->assertRedirect($user->homeUrl())->assertSessionHas('error', fn (string $message) => str_contains($message, 'you have since changed'));
-        $this->assertFalse($user->fresh()->hasVerifiedEmail());
-    }
-
     public function test_too_many_tries_explains_itself(): void
     {
         $user = User::factory()->unverified()->create();

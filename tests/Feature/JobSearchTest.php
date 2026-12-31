@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\JobCategory;
 use App\Enums\PayType;
+use App\Models\Application;
 use App\Models\Job;
 use App\Models\Location;
 use App\Models\User;
@@ -153,12 +154,47 @@ class JobSearchTest extends TestCase
             ->assertDontSee('017-1112222');
     }
 
-    public function test_workers_cannot_view_taken_or_closed_jobs_they_did_not_apply_to(): void
+    /** SRC-16 */
+    public function test_a_job_that_is_no_longer_open_leads_back_to_find_jobs_with_a_message(): void
     {
         $taken = Job::factory()->inProgress()->create();
         $closed = Job::factory()->closed()->create();
 
-        $this->actingAs($this->worker)->get(route('worker.jobs.show', $taken))->assertForbidden();
-        $this->actingAs($this->worker)->get(route('worker.jobs.show', $closed))->assertForbidden();
+        foreach ([$taken, $closed] as $job) {
+            $this->actingAs($this->worker)->get(route('worker.jobs.show', $job))->assertRedirect(route('worker.jobs.index'));
+            $this->get(route('worker.jobs.index'))->assertOk()->assertSee('This job is no longer open.')->assertDontSee($job->title);
+        }
+
+        // Somebody who applied can still open it.
+        $application = Application::factory()->for($closed)->for($this->worker, 'worker')->create();
+        $this->get(route('worker.jobs.show', $closed))->assertOk()->assertSee(route('applications.show', $application));
+
+        $this->actingAs($closed->employer)->get(route('worker.jobs.show', $closed))->assertForbidden();
+    }
+
+    /** SRC-12, SRC-15 */
+    public function test_a_warning_is_shown_when_the_dates_overlap_an_accepted_job(): void
+    {
+        $dates = fn (int $from, int $to) => ['start_date' => today()->addDays($from), 'end_date' => today()->addDays($to)];
+        $mine = Job::factory()->inProgress()->create(['title' => 'Booth helper'] + $dates(5, 8));
+        Application::factory()->accepted()->for($mine)->for($this->worker, 'worker')->create();
+        // Only applied for, so it does not count.
+        Application::factory()->for(Job::factory()->create($dates(20, 22)))->for($this->worker, 'worker')->create();
+        $this->actingAs($this->worker);
+
+        foreach ([[3, 5, true], [8, 10, true], [6, 7, true], [2, 12, true], [1, 4, false], [9, 10, false], [20, 22, false]] as [$from, $to, $clash]) {
+            $job = Job::factory()->create($dates($from, $to));
+            $page = $this->get(route('worker.jobs.show', $job))->assertOk()->assertSee('Apply for this job');
+            $clash
+                ? $page->assertSeeInOrder(['You already have a job on these dates', 'Booth helper', 'You may still apply.'])
+                : $page->assertDontSee('You already have a job on these dates');
+            $list = $this->get(route('worker.jobs.index', ['q' => $job->title]));
+            $clash ? $list->assertSee('You already have a job on these dates') : $list->assertSee('No schedule conflict');
+            $last = $clash ? $job : $last;
+        }
+
+        // It is only a warning.
+        $this->post(route('worker.jobs.apply', $last))->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('applications', ['job_id' => $last->id, 'user_id' => $this->worker->id]);
     }
 }
