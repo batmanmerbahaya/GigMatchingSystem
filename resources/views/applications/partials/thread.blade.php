@@ -47,7 +47,7 @@
                                 <option value="">The job in general</option>
                                 @foreach ($application->submissions as $submission)
                                     <option value="{{ $submission->id }}" @selected((int) old('submission_id') === $submission->id)>
-                                        Finish job note {{ $submissionNumbers[$submission->id] }}
+                                        Submission {{ $submissionNumbers[$submission->id] }}
                                     </option>
                                 @endforeach
                             </select>

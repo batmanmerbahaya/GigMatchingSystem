@@ -60,6 +60,26 @@ class ApplicationPolicy
     }
 
     /**
+     * Submit files (UC06): the Gig Worker, from the start date until they
+     * click Finish job, and again after Not finished.
+     */
+    public function submitFiles(User $user, Application $application): bool
+    {
+        return $this->isWorker($user, $application) && $this->finish($user, $application);
+    }
+
+    /**
+     * Not finished (UC13): the Contract Entity's answer to the Gig Worker's
+     * Finish job click.
+     */
+    public function notFinished(User $user, Application $application): bool
+    {
+        return $this->isOwner($user, $application)
+            && $application->isAt(ApplicationStage::Accepted)
+            && $application->worker_finished_at !== null;
+    }
+
+    /**
      * Cancel job: the Contract Entity, before the start date only. From the
      * start date an accepted job ends through Finish job.
      */

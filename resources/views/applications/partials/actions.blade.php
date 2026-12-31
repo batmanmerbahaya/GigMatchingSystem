@@ -53,8 +53,10 @@
         </div>
     @elseif ($isWorker && $application->wasNotFinished())
         <div class="alert alert-warning alert-with-action" role="status">
-            <span>{{ $otherParty->displayName() }} has answered Not finished{{ ($why = $application->submissions->first()->returnReasonText()) ? ": {$why}" : '' }}. Review the note, complete the remaining work, then click Finish job again.</span>
-            <a href="#thread" class="btn btn-outline btn-sm">View note</a>
+            <span>{{ $otherParty->displayName() }} has answered Not finished{{ ($why = $application->notFinishedNotes->first()->returnReasonText()) ? ": {$why}" : '' }}. Complete the remaining work, then click Finish job again.</span>
+            @if (filled($application->notFinishedNotes->first()->body))
+                <a href="#thread" class="btn btn-outline btn-sm">View note</a>
+            @endif
         </div>
     @elseif (! $job->hasStarted())
         <div class="alert alert-info alert-with-action">

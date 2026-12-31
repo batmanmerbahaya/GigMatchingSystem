@@ -5,10 +5,8 @@ namespace Tests\Feature;
 use App\Enums\ApplicationStage;
 use App\Enums\ApprovalMethod;
 use App\Enums\JobStatus;
-use App\Enums\SubmissionStatus;
 use App\Models\Application;
 use App\Models\Job;
-use App\Models\Submission;
 use App\Models\User;
 use App\Notifications\FinishJobClicked;
 use App\Notifications\FinishReminder;
@@ -16,15 +14,13 @@ use App\Notifications\JobCompleted;
 use App\Notifications\NotFinished;
 use App\Support\UpNext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
  * Finish job and Not finished (UC06, UC13): both parties click, the
- * reminder and the automatic completion, and the note and files. The rule IDs are in "System rules".
+ * reminder and the automatic completion. The rule IDs are in "System rules".
  */
 class FinishJobTest extends TestCase
 {
@@ -35,12 +31,11 @@ class FinishJobTest extends TestCase
         parent::setUp();
 
         Notification::fake();
-        Storage::fake('local');
     }
 
-    private function workerClicks(Application $application, array $data = [])
+    private function workerClicks(Application $application)
     {
-        return $this->actingAs($application->worker)->post(route('worker.applications.finish', $application), $data);
+        return $this->actingAs($application->worker)->post(route('worker.applications.finish', $application));
     }
 
     private function employerClicks(Application $application)
@@ -51,7 +46,7 @@ class FinishJobTest extends TestCase
     private function notFinished(Application $application, string $note = 'The chairs are still outside.')
     {
         return $this->actingAs($application->job->employer)
-            ->patch(route('employer.submissions.not-finished', $application->submissions()->latest('id')->first()), ['reason' => 'work_not_done', 'comment' => $note]);
+            ->patch(route('employer.applications.not-finished', $application), ['reason' => 'work_not_done', 'comment' => $note]);
     }
 
     /** DON-01, DON-10, DON-16 */
@@ -77,7 +72,6 @@ class FinishJobTest extends TestCase
             $this->assertTrue($application->completed_at->equalTo(now()), 'Completed when the second party clicked.');
             $this->assertSame(ApprovalMethod::Manual, $application->approval_method);
             $this->assertSame(JobStatus::Closed, $application->job->refresh()->status);
-            $this->assertSame(SubmissionStatus::Approved, $application->submissions->first()->status);
 
             Notification::assertSentTo($application->worker, JobCompleted::class);
             Notification::assertSentTo($application->job->employer, JobCompleted::class);
@@ -104,12 +98,11 @@ class FinishJobTest extends TestCase
     public function test_only_the_two_parties_can_finish_an_accepted_job(): void
     {
         $application = Application::factory()->started()->workerFinished()->create();
-        $submission = $application->submissions->first();
 
         $this->actingAs(User::factory()->gigWorker()->create())->post(route('worker.applications.finish', $application))->assertForbidden();
         $this->actingAs(User::factory()->contractEntity()->create())->patch(route('employer.applications.finish', $application))->assertForbidden();
-        $this->patch(route('employer.submissions.not-finished', $submission), ['reason' => 'work_not_done', 'comment' => 'x'])->assertForbidden();
-        $this->actingAs($application->worker)->patch(route('employer.submissions.not-finished', $submission), ['reason' => 'work_not_done', 'comment' => 'x'])->assertForbidden();
+        $this->patch(route('employer.applications.not-finished', $application), ['reason' => 'work_not_done', 'comment' => 'x'])->assertForbidden();
+        $this->actingAs($application->worker)->patch(route('employer.applications.not-finished', $application), ['reason' => 'work_not_done', 'comment' => 'x'])->assertForbidden();
 
         // Somebody who only applied has nothing to finish.
         $applied = Application::factory()->for(Job::factory()->started())->create();
@@ -160,7 +153,8 @@ class FinishJobTest extends TestCase
         }
 
         Notification::assertSentToTimes($application->worker, NotFinished::class, 3);
-        $this->assertSame(3, $application->submissions()->where('status', SubmissionStatus::ChangesRequested->value)->count());
+        $this->assertSame(3, $application->notFinishedNotes()->count());
+        $this->assertDatabaseCount('submissions', 0);
         $this->actingAs($application->worker)->get(route('worker.applications.index'))->assertSee('has answered Not finished');
 
         // An old page cannot answer a second time.
@@ -172,16 +166,31 @@ class FinishJobTest extends TestCase
     }
 
     /** COM-07 */
-    public function test_the_note_is_required_for_not_finished_and_optional_for_finish_job(): void
+    public function test_not_finished_needs_a_note_only_for_other(): void
     {
-        $application = Application::factory()->started()->create();
+        $application = Application::factory()->started()->workerFinished()->create();
 
-        $this->workerClicks($application)->assertSessionHasNoErrors();
-        $this->assertNull($application->submissions()->first()->note);
+        $url = route('employer.applications.not-finished', $application);
 
-        $this->notFinished($application, '')->assertSessionHasErrors('comment');
+        $this->actingAs($application->job->employer)->patch($url, ['reason' => 'other', 'comment' => ' '])
+            ->assertSessionHasErrors(['comment' => 'Please write what remains to be done when you choose Other.']);
         $this->assertNotNull($application->refresh()->worker_finished_at);
-        $this->get(route('applications.show', $application))->assertOk()->assertSee('No note was added.');
+
+        $this->patch($url, ['reason' => 'partly_done', 'comment' => ''])->assertSessionHasNoErrors();
+        $this->assertNull($application->refresh()->worker_finished_at);
+
+        Notification::assertSentTo($application->worker, function (NotFinished $mail) use ($application) {
+            $html = (string) $mail->toMail($application->worker)->render();
+            $this->assertStringContainsString('Only part of the work was done', $html);
+            $this->assertStringNotContainsString('Note:', $html);
+
+            return true;
+        });
+
+        $this->actingAs($application->worker)->get(route('applications.show', $application))->assertOk()
+            ->assertSee('has answered Not finished: Only part of the work was done')
+            ->assertDontSee('View note')
+            ->assertDontSee('class="c-body', false);
     }
 
     /** DON-06, DON-13 */
@@ -312,48 +321,6 @@ class FinishJobTest extends TestCase
 
         $this->actingAs($application->job->employer)->patch("/employer/applications/{$application->id}/confirm-payment")->assertNotFound();
         $this->get(route('applications.show', $application))->assertOk()->assertDontSee('payment')->assertDontSee('Rated');
-    }
-
-    public function test_the_worker_can_add_a_note_and_private_files(): void
-    {
-        $application = Application::factory()->started()->create();
-
-        $this->workerClicks($application, [
-            'note' => 'Poster attached.',
-            'files' => [
-                UploadedFile::fake()->create('poster.pdf', 500, 'application/pdf'),
-                UploadedFile::fake()->create('preview.png', 50, 'image/png'),
-            ],
-        ])->assertSessionHasNoErrors()->assertRedirect(route('applications.show', $application));
-
-        $submission = Submission::firstOrFail();
-        $this->assertSame('Poster attached.', $submission->note);
-        $this->assertSame(SubmissionStatus::Pending, $submission->status);
-        $this->assertCount(2, $submission->files);
-
-        // Stored on the private disk; only the path is in the database.
-        foreach ($submission->files as $file) {
-            Storage::disk('local')->assertExists($file->stored_path);
-        }
-
-        $file = route('files.download', $submission->files->first());
-        $this->actingAs($application->worker)->get($file)->assertOk();
-        $this->actingAs($application->job->employer)->get($file)->assertOk();
-        $this->actingAs(User::factory()->gigWorker()->create())->get($file)->assertForbidden();
-        $this->actingAs(User::factory()->contractEntity()->create())->get($file)->assertForbidden();
-    }
-
-    public function test_file_count_size_and_type_are_validated(): void
-    {
-        $application = Application::factory()->started()->create();
-
-        $six = array_map(fn ($i) => UploadedFile::fake()->create("f{$i}.pdf", 10, 'application/pdf'), range(1, 6));
-        $this->workerClicks($application, ['files' => $six])->assertSessionHasErrors('files');
-        $this->workerClicks($application, ['files' => [UploadedFile::fake()->create('big.pdf', 10241, 'application/pdf')]])->assertSessionHasErrors('files.0');
-        $this->workerClicks($application, ['files' => [UploadedFile::fake()->create('tool.exe', 10, 'application/x-msdownload')]])->assertSessionHasErrors('files.0');
-
-        $this->assertDatabaseCount('submissions', 0);
-        $this->assertNull($application->refresh()->worker_finished_at);
     }
 
     public function test_the_tracker_shows_when_the_job_is_completed_automatically(): void

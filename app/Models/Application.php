@@ -5,7 +5,6 @@ namespace App\Models;
 use App\Enums\ApplicationStage;
 use App\Enums\ApprovalMethod;
 use App\Enums\Reason;
-use App\Enums\SubmissionStatus;
 use Carbon\CarbonInterface;
 use Database\Factories\ApplicationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -68,6 +67,14 @@ class Application extends Model
     public function comments(): HasMany
     {
         return $this->hasMany(Comment::class);
+    }
+
+    /**
+     * The Contract Entity's Not finished answers, newest first.
+     */
+    public function notFinishedNotes(): HasMany
+    {
+        return $this->comments()->whereNotNull('return_reason')->latest('id');
     }
 
     public function reviews(): HasMany
@@ -183,12 +190,13 @@ class Application extends Model
 
     /**
      * The last answer was Not finished and the Gig Worker has not clicked
-     * Finish job again. Needs the submissions, newest first.
+     * Finish job again.
      */
     public function wasNotFinished(): bool
     {
         return $this->isAt(ApplicationStage::Accepted)
-            && $this->submissions->first()?->status === SubmissionStatus::ChangesRequested;
+            && $this->worker_finished_at === null
+            && $this->notFinishedNotes->isNotEmpty();
     }
 
     /**

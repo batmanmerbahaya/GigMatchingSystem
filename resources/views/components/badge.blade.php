@@ -1,4 +1,4 @@
-{{-- Status badge for any enum with a label(): job status, tracker stage, submission status.
+{{-- Status badge for any enum with a label(): job status, tracker stage.
      label overrides the words (for example in-person wording) but keeps the colour. --}}
 @props(['status', 'label' => null])
 

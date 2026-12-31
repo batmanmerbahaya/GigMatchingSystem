@@ -48,7 +48,10 @@ Route::middleware(['auth', 'role:gig_worker'])
         Route::get('/applications', [ApplicationController::class, 'index'])->name('applications.index'); // UC05
         Route::patch('/applications/{application}/withdraw', [ApplicationController::class, 'withdraw'])  // UC04
             ->name('applications.withdraw');
-        Route::post('/applications/{application}/finish', [WorkController::class, 'finishAsWorker'])    // UC06
+        Route::post('/applications/{application}/files', [WorkController::class, 'submitFiles'])        // UC06
+            ->middleware('throttle:10,1')
+            ->name('applications.files');
+        Route::post('/applications/{application}/finish', [WorkController::class, 'finishAsWorker'])
             ->middleware('throttle:10,1')
             ->name('applications.finish');
 
@@ -89,8 +92,8 @@ Route::middleware(['auth', 'role:contract_entity'])
             ->name('applications.cancel');
         Route::patch('/applications/{application}/finish', [WorkController::class, 'finishAsEmployer']) // UC13
             ->name('applications.finish');
-        Route::patch('/submissions/{submission}/not-finished', [WorkController::class, 'notFinished'])
-            ->name('submissions.not-finished');
+        Route::patch('/applications/{application}/not-finished', [WorkController::class, 'notFinished'])
+            ->name('applications.not-finished');
 
         Route::get('/history', [JobController::class, 'history'])->name('history');                    // UC16
     });

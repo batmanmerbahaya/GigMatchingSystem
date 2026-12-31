@@ -6,7 +6,6 @@ use App\Enums\ApplicationStage;
 use App\Enums\JobCategory;
 use App\Enums\PayType;
 use App\Enums\Reason;
-use App\Enums\SubmissionStatus;
 use App\Models\Application;
 use App\Models\Comment;
 use App\Models\Job;
@@ -133,11 +132,10 @@ class DatabaseSeeder extends Seeder
         ]);
         $first = Submission::factory()->for($contract)->create([
             'note' => 'First draft of the poster, A3 size. Let me know what you would like to change.',
-            'status' => SubmissionStatus::ChangesRequested,
-            'return_reason' => Reason::NotAsDescribed,
             'submitted_at' => now()->subDay(),
         ]);
         $feedback = new Comment(['body' => 'Please make the price bigger and use our logo colours.', 'submission_id' => $first->id]);
+        $feedback->return_reason = Reason::NotAsDescribed;
         $feedback->application_id = $contract->id;
         $feedback->user_id = $employer->id;
         $feedback->save();
@@ -173,7 +171,6 @@ class DatabaseSeeder extends Seeder
         ]);
         Submission::factory()->for($done)->create([
             'note' => 'Served coffee from 9 AM to 5 PM on both days. The machine is cleaned and the leftover beans are in the kitchen.',
-            'status' => SubmissionStatus::Approved,
             'submitted_at' => $done->worker_finished_at,
         ]);
 

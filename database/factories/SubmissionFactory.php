@@ -2,7 +2,6 @@
 
 namespace Database\Factories;
 
-use App\Enums\SubmissionStatus;
 use App\Models\Application;
 use App\Models\Submission;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -18,13 +17,12 @@ class SubmissionFactory extends Factory
     public function definition(): array
     {
         return [
-            'application_id' => Application::factory()->started()->state(['worker_finished_at' => now()]),
+            'application_id' => Application::factory()->started(),
             'note' => fake()->randomElement([
-                'All done as we agreed. Let me know if anything needs changing.',
-                'Finished today. Everything on the list is done.',
+                'Photos of the finished work, as we agreed.',
+                'First draft. I will send the final version tomorrow.',
                 'Here is the work. Tell me if you would like any changes.',
             ]),
-            'status' => SubmissionStatus::Pending,
             'submitted_at' => now(),
         ];
     }

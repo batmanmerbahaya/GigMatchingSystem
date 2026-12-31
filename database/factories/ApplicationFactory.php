@@ -7,7 +7,6 @@ use App\Enums\ApprovalMethod;
 use App\Enums\JobStatus;
 use App\Models\Application;
 use App\Models\Job;
-use App\Models\Submission;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -63,12 +62,7 @@ class ApplicationFactory extends Factory
      */
     public function workerFinished(?CarbonInterface $at = null): static
     {
-        $at ??= now();
-
-        return $this->state(fn (array $attributes) => ['worker_finished_at' => $at])
-            ->afterCreating(function (Application $application) use ($at) {
-                Submission::factory()->for($application)->create(['submitted_at' => $at]);
-            });
+        return $this->state(fn (array $attributes) => ['worker_finished_at' => $at ?? now()]);
     }
 
     /**

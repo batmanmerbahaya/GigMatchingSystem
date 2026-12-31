@@ -2,10 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\FinishJobRequest;
 use App\Http\Requests\NotFinishedRequest;
+use App\Http\Requests\SubmitFilesRequest;
 use App\Models\Application;
-use App\Models\Submission;
 use App\Models\SubmissionFile;
 use App\Support\JobTracker;
 use Illuminate\Http\RedirectResponse;
@@ -14,20 +13,32 @@ use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Finish job and Not finished. The role of each route and the check that the
+ * Submit files, Finish job and Not finished. The role of each route and the check that the
  * user is a party say who is acting; JobTracker checks the rest. Files are
  * stored on the private "local" disk; only their path is in the database.
  */
 class WorkController extends Controller
 {
     /**
-     * UC06 Finish job, by the Gig Worker.
+     * UC06 Submit Files: a draft or the finished work.
      */
-    public function finishAsWorker(FinishJobRequest $request, Application $application): RedirectResponse
+    public function submitFiles(SubmitFilesRequest $request, Application $application): RedirectResponse
     {
-        $completed = JobTracker::finishAsWorker($application, $request->validated('note'), $request->file('files', []));
+        JobTracker::submitFiles($application, $request->file('files'), $request->validated('note'));
 
-        return $this->finished($application, $completed, 'Contract Entity');
+        return redirect()
+            ->to(route('applications.show', $application).'#files')
+            ->with('status', 'Files submitted. Click Finish job once the job is over.');
+    }
+
+    /**
+     * Finish job, by the Gig Worker.
+     */
+    public function finishAsWorker(Application $application): RedirectResponse
+    {
+        Gate::authorize('view', $application);
+
+        return $this->finished($application, JobTracker::finishAsWorker($application), 'Contract Entity');
     }
 
     /**
@@ -43,12 +54,12 @@ class WorkController extends Controller
     /**
      * UC13 Not finished. The Gig Worker continues and clicks Finish job again.
      */
-    public function notFinished(NotFinishedRequest $request, Submission $submission): RedirectResponse
+    public function notFinished(NotFinishedRequest $request, Application $application): RedirectResponse
     {
-        JobTracker::notFinished($submission, $request->reason(), $request->validated('comment'));
+        JobTracker::notFinished($application, $request->reason(), $request->validated('comment'));
 
         return redirect()
-            ->route('applications.show', $submission->application)
+            ->route('applications.show', $application)
             ->with('status', 'Marked as Not finished. The Gig Worker has been notified by email.');
     }
 

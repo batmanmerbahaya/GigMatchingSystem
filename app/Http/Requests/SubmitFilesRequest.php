@@ -5,13 +5,13 @@ namespace App\Http\Requests;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * UC06 Finish job, by the Gig Worker: an optional note and up to 5 optional
- * files of 10 MB each, of type PDF, Word, image or ZIP.
+ * UC06 Submit Files: 1 to 5 files of 10 MB each, of type PDF, Word, image or
+ * ZIP, and an optional note.
  *
- * Only who the user is is checked here. JobTracker checks the rest, so that a
- * second click gets a message instead of a 403 page.
+ * Only who the user is is checked here. JobTracker checks the rest, so that an
+ * old page gets a message instead of a 403 page.
  */
-class FinishJobRequest extends FormRequest
+class SubmitFilesRequest extends FormRequest
 {
     public function authorize(): bool
     {
@@ -27,7 +27,7 @@ class FinishJobRequest extends FormRequest
 
         return [
             'note' => ['nullable', 'string', 'max:2000'],
-            'files' => ['nullable', 'array', 'max:'.$limits['max_files']],
+            'files' => ['required', 'array', 'max:'.$limits['max_files']],
             'files.*' => ['file', 'max:'.$limits['max_file_kb'], 'mimes:'.implode(',', $limits['extensions'])],
         ];
     }
@@ -40,6 +40,7 @@ class FinishJobRequest extends FormRequest
         $limits = config('gigs.submissions');
 
         return [
+            'files.required' => 'Please choose at least one file.',
             'files.max' => 'You may upload a maximum of '.$limits['max_files'].' files.',
             'files.*.max' => 'Each file must be '.($limits['max_file_kb'] / 1024).' MB or smaller.',
             'files.*.mimes' => 'Files must be PDF, Word, image or ZIP.',

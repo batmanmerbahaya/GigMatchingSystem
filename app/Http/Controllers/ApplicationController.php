@@ -35,7 +35,7 @@ class ApplicationController extends Controller
             ->with([
                 'job.location',
                 'job.employer.contractEntity',
-                'submissions' => fn ($query) => $query->orderByDesc('submitted_at')->orderByDesc('id'),
+                'notFinishedNotes',
             ])
             ->orderByDesc('applied_at')
             ->paginate(10);

@@ -2,8 +2,6 @@
 
 namespace App\Models;
 
-use App\Enums\Reason;
-use App\Enums\SubmissionStatus;
 use Database\Factories\SubmissionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
@@ -13,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A Gig Worker's Finish job click, with the optional note and files.
+ * Files a Gig Worker submitted, with an optional note: a draft or finished work.
  */
 #[Fillable(['note'])]
 #[WithoutTimestamps]
@@ -28,8 +26,6 @@ class Submission extends Model
     protected function casts(): array
     {
         return [
-            'status' => SubmissionStatus::class,
-            'return_reason' => Reason::class,
             'submitted_at' => 'datetime',
         ];
     }
@@ -47,19 +43,5 @@ class Submission extends Model
     public function comments(): HasMany
     {
         return $this->hasMany(Comment::class);
-    }
-
-    /**
-     * The reason chosen with Not finished. Null for Other, because the
-     * Contract Entity's note is then the reason.
-     */
-    public function returnReasonText(): ?string
-    {
-        return $this->return_reason === Reason::Other ? null : $this->return_reason?->text();
-    }
-
-    public function isPending(): bool
-    {
-        return $this->status === SubmissionStatus::Pending;
     }
 }

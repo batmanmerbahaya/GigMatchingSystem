@@ -6,9 +6,9 @@ use App\Enums\JobCategory;
 use App\Models\Job;
 
 /**
- * Hints for the note and files a Gig Worker can add with Finish job.
+ * Hints for Submit files.
  *
- * Finish job and Not finished are the same for every category. Online jobs
+ * Submit files, Finish job and Not finished are the same for every category. Online jobs
  * (Design & Digital, Data Entry & Admin) usually have files to hand in, and
  * in-person jobs such as event crew or delivery have at most a photo.
  */
@@ -33,6 +33,15 @@ final class WorkWording
     public function filesLabel(): string
     {
         return $this->inPerson ? 'Photos or files' : 'Files';
+    }
+
+    /**
+     * Online work normally ends with a file, so the Gig Worker is told before
+     * finishing without one.
+     */
+    public function finishWarning(bool $hasFiles): string
+    {
+        return $this->inPerson || $hasFiles ? '' : 'You have not submitted any files. ';
     }
 
     public function filesHint(): string

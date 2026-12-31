@@ -31,7 +31,7 @@ return [
     // A listing is hidden once this many distinct users report it. Section 8.
     'report_threshold' => (int) env('GIG_REPORT_THRESHOLD', 3),
 
-    // Files added with Finish job. Section 5.
+    // Files sent with Submit files. Section 5.
     'submissions' => [
         'max_files' => 5,
         'max_file_kb' => 10240,

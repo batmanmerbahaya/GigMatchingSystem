@@ -6,7 +6,6 @@ use App\Enums\ApplicationStage;
 use App\Enums\ApprovalMethod;
 use App\Enums\JobStatus;
 use App\Enums\Reason;
-use App\Enums\SubmissionStatus;
 use App\Exceptions\MoveNotPossible;
 use App\Models\Application;
 use App\Models\Comment;
@@ -16,6 +15,7 @@ use App\Models\User;
 use App\Notifications\ApplicationAccepted;
 use App\Notifications\ApplicationCancelled;
 use App\Notifications\ApplicationRejected;
+use App\Notifications\FilesSubmitted;
 use App\Notifications\FinishJobClicked;
 use App\Notifications\JobCompleted;
 use App\Notifications\NewApplication;
@@ -126,21 +126,23 @@ final class JobTracker
     }
 
     /**
-     * UC06 Finish job, by the Gig Worker, with an optional note and files. If
-     * the Contract Entity has clicked already, the job is Completed. The files
+     * UC06 Submit Files, by the Gig Worker: a draft or the finished work. It
+     * does not move the job and asks nothing of the Contract Entity. The files
      * go to the private "local" disk; only their path is saved in the database.
      *
      * @param  array<int, UploadedFile>  $files
-     * @return bool whether the job is now Completed
      */
-    public static function finishAsWorker(Application $application, ?string $note, array $files = []): bool
+    public static function submitFiles(Application $application, array $files, ?string $note = null): void
     {
-        $finished = self::onApplication($application, function (Application $application, Job $job) use ($note, $files) {
-            self::check($application->worker, 'finish', $application, self::whyNotFinish($application, $application->worker));
+        $submission = self::onApplication($application, function (Application $application) use ($files, $note) {
+            self::check($application->worker, 'submitFiles', $application, match (true) {
+                $application->isAt(ApplicationStage::Completed) => 'This job is already Completed.',
+                $application->worker_finished_at !== null => 'You have clicked Finish job, so files can no longer be submitted.',
+                default => 'Files can be submitted from the start date of the job.',
+            });
 
             $submission = new Submission(['note' => $note]);
             $submission->application_id = $application->id;
-            $submission->status = SubmissionStatus::Pending;
             $submission->submitted_at = now();
             $submission->save();
 
@@ -158,6 +160,23 @@ final class JobTracker
                     'file_size' => $file->getSize(),
                 ]);
             }
+
+            return $submission->setRelation('application', $application);
+        });
+
+        Notifier::send($submission->application->job->employer, new FilesSubmitted($submission));
+    }
+
+    /**
+     * Finish job, by the Gig Worker. If the Contract Entity has clicked
+     * already, the job is Completed.
+     *
+     * @return bool whether the job is now Completed
+     */
+    public static function finishAsWorker(Application $application): bool
+    {
+        $finished = self::onApplication($application, function (Application $application, Job $job) {
+            self::check($application->worker, 'finish', $application, self::whyNotFinish($application, $application->worker));
 
             $application->worker_finished_at = now();
             $application->save();
@@ -190,34 +209,28 @@ final class JobTracker
 
     /**
      * UC13 Not finished. This counts as the Contract Entity's response: the
-     * Gig Worker's click is taken away and the days stop. The note is saved to
-     * the thread, linked to the submission, so the worker knows what is missing.
-     * For Other, that note is also the reason.
+     * Gig Worker's click is taken away and the days stop. The reason and the
+     * note are saved as one comment, so the worker knows what is missing. The
+     * note is optional, except for Other, where it is the reason.
      */
-    public static function notFinished(Submission $submission, Reason $reason, string $note): void
+    public static function notFinished(Application $application, Reason $reason, ?string $note = null): void
     {
-        $comment = self::onApplication($submission->application, function (Application $application, Job $job) use ($submission, $reason, $note) {
-            $submission = Submission::query()->whereKey($submission->id)->lockForUpdate()->firstOrFail();
-            $submission->setRelation('application', $application);
-
-            self::check($job->employer, 'notFinished', $submission, $application->isAt(ApplicationStage::Completed)
+        $comment = self::onApplication($application, function (Application $application, Job $job) use ($reason, $note) {
+            self::check($job->employer, 'notFinished', $application, $application->isAt(ApplicationStage::Completed)
                 ? 'This job is already Completed.'
                 : 'You have already responded to this.');
-
-            $submission->status = SubmissionStatus::ChangesRequested;
-            $submission->return_reason = $reason;
-            $submission->save();
 
             $application->worker_finished_at = null;
             $application->finish_reminded_at = null;
             $application->save();
 
-            $comment = new Comment(['body' => $note, 'submission_id' => $submission->id]);
+            $comment = new Comment(['body' => $note ?? '']);
+            $comment->return_reason = $reason;
             $comment->application_id = $application->id;
             $comment->user_id = $job->user_id;
             $comment->save();
 
-            return $comment->setRelation('application', $application)->setRelation('submission', $submission);
+            return $comment->setRelation('application', $application);
         });
 
         Notifier::send($comment->application->worker, new NotFinished($comment->application, $comment));
@@ -330,8 +343,6 @@ final class JobTracker
      */
     private static function complete(Application $application, Job $job, ApprovalMethod $method): Application
     {
-        $application->submissions()->where('status', SubmissionStatus::Pending->value)->update(['status' => SubmissionStatus::Approved->value]);
-
         $application->approved_at = now();
         $application->approval_method = $method;
         $application->moveTo(ApplicationStage::Completed);
@@ -401,7 +412,7 @@ final class JobTracker
     /**
      * The policy's rule, asked again now that the record is locked.
      */
-    private static function check(User $user, string $ability, Job|Application|Submission $record, string $refusal): void
+    private static function check(User $user, string $ability, Job|Application $record, string $refusal): void
     {
         if (Gate::forUser($user)->denies($ability, $record)) {
             throw new MoveNotPossible($refusal);

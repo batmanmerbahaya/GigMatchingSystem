@@ -929,16 +929,14 @@ img {
 
 /* Green: good to go */
 .badge-open,
-.badge-accepted,
-.badge-approved {
+.badge-accepted {
     background-color: var(--ok-bg);
     color: var(--ok-fg);
 }
 
 /* Blue: waiting or under way */
 .badge-in_progress,
-.badge-applied,
-.badge-pending {
+.badge-applied {
     background-color: var(--wait-bg);
     color: var(--wait-fg);
 }
@@ -950,8 +948,7 @@ img {
 }
 
 /* Orange: needs attention */
-.badge-hidden,
-.badge-changes_requested {
+.badge-hidden {
     background-color: var(--warn-bg);
     color: var(--warn-fg);
 }

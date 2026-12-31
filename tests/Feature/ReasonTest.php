@@ -159,8 +159,7 @@ class ReasonTest extends TestCase
     public function test_not_finished_needs_a_reason_and_for_other_the_note_is_the_reason(): void
     {
         $application = Application::factory()->started()->workerFinished()->create();
-        $submission = $application->submissions()->first();
-        $url = route('employer.submissions.not-finished', $submission);
+        $url = route('employer.applications.not-finished', $application);
 
         $this->actingAs($application->job->employer);
         $this->patch($url, ['comment' => 'The last page is blank.'])->assertSessionHasErrors('reason');
@@ -169,16 +168,16 @@ class ReasonTest extends TestCase
         $this->patch($url, ['reason' => 'files_missing', 'comment' => 'The last page is blank.'])->assertSessionHasNoErrors();
 
         $reason = Reason::FilesMissing->label();
-        $this->assertSame(Reason::FilesMissing, $submission->refresh()->return_reason);
+        $this->assertSame(Reason::FilesMissing, $application->notFinishedNotes()->first()->return_reason);
         $this->assertEmailSays($application->worker, NotFinished::class, 'Reason: '.$reason, 'Note: The last page is blank.');
         $this->actingAs($application->worker)->get(route('applications.show', $application))->assertSee($reason);
 
         // Second round, with Other.
         $this->post(route('worker.applications.finish', $application));
-        $second = $application->submissions()->latest('id')->first();
         $this->actingAs($application->job->employer)
-            ->patch(route('employer.submissions.not-finished', $second), ['reason' => 'other', 'comment' => 'Wrong logo.'])->assertSessionHasNoErrors();
-        $this->assertSame(Reason::Other, $second->refresh()->return_reason);
+            ->patch($url, ['reason' => 'other', 'comment' => 'Wrong logo.'])->assertSessionHasNoErrors();
+        $second = $application->notFinishedNotes()->first();
+        $this->assertSame(Reason::Other, $second->return_reason);
         $this->assertNull($second->returnReasonText());
     }
 

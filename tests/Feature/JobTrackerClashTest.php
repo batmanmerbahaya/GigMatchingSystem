@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Enums\ApplicationStage;
 use App\Enums\ApprovalMethod;
 use App\Enums\JobStatus;
-use App\Enums\SubmissionStatus;
 use App\Models\Application;
 use App\Notifications\ApplicationCancelled;
 use App\Notifications\FinishJobClicked;
@@ -13,10 +12,12 @@ use App\Notifications\JobCompleted;
 use Closure;
 use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
@@ -61,7 +62,6 @@ class JobTrackerClashTest extends TestCase
 
     private function completedByTheTask(Application $application): void
     {
-        DB::table('submissions')->where('application_id', $application->id)->update(['status' => SubmissionStatus::Approved->value]);
         DB::table('applications')->where('id', $application->id)->update([
             'stage' => ApplicationStage::Completed->value,
             'completed_at' => now(),
@@ -170,7 +170,7 @@ class JobTrackerClashTest extends TestCase
         $this->justAfterChecking('view', fn () => $this->completedByTheTask($application));
 
         $this->actingAs($application->job->employer)
-            ->patch(route('employer.submissions.not-finished', $application->submissions->first()), ['reason' => 'work_not_done', 'comment' => 'Please fix the logo.'])
+            ->patch(route('employer.applications.not-finished', $application), ['reason' => 'work_not_done', 'comment' => 'Please fix the logo.'])
             ->assertSessionHas('error', 'This job is already Completed.');
 
         $this->assertSame(ApplicationStage::Completed, $application->refresh()->stage);
@@ -218,12 +218,27 @@ class JobTrackerClashTest extends TestCase
     {
         $application = Application::factory()->started()->create();
 
-        $this->actingAs($application->worker)->post(route('worker.applications.finish', $application), ['note' => 'All done.']);
-        $this->actingAs($application->worker)->post(route('worker.applications.finish', $application), ['note' => 'All done.'])
+        $this->actingAs($application->worker)->post(route('worker.applications.finish', $application));
+        $this->actingAs($application->worker)->post(route('worker.applications.finish', $application))
             ->assertSessionHas('error', 'You have already clicked Finish job.');
 
-        $this->assertDatabaseCount('submissions', 1);
+        $this->assertNotNull($application->refresh()->worker_finished_at);
         Notification::assertSentToTimes($application->job->employer, FinishJobClicked::class, 1);
+    }
+
+    public function test_files_are_refused_when_the_task_just_completed_the_job(): void
+    {
+        Storage::fake('local');
+        $application = Application::factory()->started()->employerFinished()->create();
+        $this->justAfterChecking('view', fn () => $this->completedByTheTask($application));
+
+        $this->actingAs($application->worker)
+            ->post(route('worker.applications.files', $application), ['files' => [UploadedFile::fake()->create('poster.pdf', 10, 'application/pdf')]])
+            ->assertSessionHas('error', 'This job is already Completed.');
+
+        $this->assertDatabaseCount('submissions', 0);
+        $this->assertSame([], Storage::disk('local')->allFiles());
+        Notification::assertNothingSent();
     }
 
     public function test_cancelling_clicked_twice_sends_one_email(): void

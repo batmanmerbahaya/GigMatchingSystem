@@ -19,11 +19,15 @@ class FinishJobMigrationTest extends TestCase
 
     private const FILE = 'migrations/2026_12_31_000001_replace_payment_with_finish_job.php';
 
+    private const NEXT = 'migrations/2027_01_01_000001_separate_files_from_finish_job.php';
+
     public function test_old_jobs_keep_their_place_in_the_new_stages(): void
     {
         $ids = Application::factory()->count(5)->accepted()->create()->pluck('id');
         [$working, $pending, $toPay, $confirmed, $rated] = $ids->all();
         $migration = require database_path(self::FILE);
+        $next = require database_path(self::NEXT);
+        $next->down();
         $migration->down();
 
         $at = now()->subDays(6)->startOfSecond()->toDateTimeString();
@@ -48,5 +52,39 @@ class FinishJobMigrationTest extends TestCase
         $this->assertSame(2, DB::table('submissions')->count());
         $this->assertFalse(Schema::hasColumns('applications', ['confirmed_at']));
         $this->assertFalse(Schema::hasColumn('submissions', 'approval_reminded_at'));
+        $next->up();
+    }
+
+    /**
+     * Before Submit files, every click was a submission and Not finished was its status.
+     */
+    public function test_old_clicks_become_files_and_old_answers_keep_their_reason(): void
+    {
+        $application = Application::factory()->started()->workerFinished()->create();
+        $employer = $application->job->user_id;
+        $next = require database_path(self::NEXT);
+        $next->down();
+        $this->assertSame(['pending'], DB::table('submissions')->pluck('status')->all());
+        DB::table('submissions')->delete();
+
+        $submit = fn (array $values) => DB::table('submissions')->insertGetId($values + ['application_id' => $application->id, 'note' => null, 'return_reason' => null, 'submitted_at' => now()]);
+        $comment = fn (int $submission, int $author, string $body) => DB::table('comments')->insertGetId(['application_id' => $application->id, 'submission_id' => $submission, 'user_id' => $author, 'body' => $body]);
+
+        $draft = $submit(['note' => 'Draft', 'status' => 'changes_requested']);
+        $noReason = $comment($draft, $employer, 'Bigger prices, please.');
+        $later = $comment($draft, $employer, 'And the logo.');
+        $click = $submit(['status' => 'changes_requested', 'return_reason' => 'files_missing']);
+        $withReason = $comment($click, $employer, 'There is no file.');
+        $onlyFile = $submit(['status' => 'pending']);
+        DB::table('submission_files')->insert(['submission_id' => $onlyFile, 'original_name' => 'a.pdf', 'stored_path' => 'x/a.pdf', 'file_type' => 'application/pdf', 'file_size' => 1]);
+
+        $next->up();
+
+        // The click without a note or file is gone, but not the answer to it.
+        $this->assertSame([$draft, $onlyFile], DB::table('submissions')->orderBy('id')->pluck('id')->all());
+        $this->assertSame([$noReason => 'other', $later => null, $withReason => 'files_missing'], DB::table('comments')->orderBy('id')->pluck('return_reason', 'id')->all());
+        $this->assertNull(DB::table('comments')->find($withReason)->submission_id);
+        $this->assertNotNull($application->refresh()->worker_finished_at);
+        $this->assertFalse(Schema::hasColumn('submissions', 'status'));
     }
 }

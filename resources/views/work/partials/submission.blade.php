@@ -1,19 +1,12 @@
-{{-- One Finish job click by the Gig Worker, with its note and files. --}}
+{{-- One Submit files click by the Gig Worker, with its files and note. --}}
 <article class="submission-card">
     <header class="submission-header">
-        <h3 class="submission-title">Finish job note {{ $number }}</h3>
-        <x-badge :status="$submission->status" />
+        <h3 class="submission-title">Submission {{ $number }}</h3>
         <span class="text-muted text-small">{{ $submission->submitted_at->format('j M Y, g:i A') }}</span>
     </header>
 
-    @if ($reason = $submission->returnReasonText())
-        <p class="detail-text"><strong>Reason for Not finished:</strong> {{ $reason }}</p>
-    @endif
-
     @if (filled($submission->note))
         <p class="detail-text text-prewrap">{{ $submission->note }}</p>
-    @else
-        <p class="text-muted">No note was added.</p>
     @endif
 
     @if ($submission->files->isNotEmpty())

@@ -8,7 +8,7 @@
         use App\Enums\ApplicationStage;
         $worker = $application->worker;
         $employer = $job->employer;
-        // Hints for the note and files, by category.
+        // Hints for Submit files, by category.
         $words = \App\Support\WorkWording::for($job);
     @endphp
 
@@ -97,6 +97,7 @@
         @endunless
 
         @if ($application->isContract())
+            @include('work.partials.files')
             @include('work.partials.section')
             @include('applications.partials.thread')
         @endif

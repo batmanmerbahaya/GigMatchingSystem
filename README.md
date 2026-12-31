@@ -27,7 +27,7 @@ Every seeded job, application message, submission note and bio is written as a r
 
 ## Setup this machine still needs
 
-1. **Upload limits.** Finish job allows 5 files of 10 MB each. In `C:\Program Files\php-8.5.8\php.ini`, set the lines below, then restart `php artisan serve`.
+1. **Upload limits.** Submit files allows 5 files of 10 MB each. In `C:\Program Files\php-8.5.8\php.ini`, set the lines below, then restart `php artisan serve`.
 
    ```ini
    upload_max_filesize = 10M
@@ -74,7 +74,7 @@ Laravel's database queue also wants a table called `jobs`, so the queue stays on
 | UC03 | Apply Job | ApplicationController@store |
 | UC04 | Withdraw Application | ApplicationController@withdraw |
 | UC05 | View Application | ApplicationController@index and @show |
-| UC06 | Finish job, by the Gig Worker | WorkController@finishAsWorker |
+| UC06 | Submit files and Finish job, by the Gig Worker | WorkController@submitFiles and @finishAsWorker |
 | UC07 | Report Listing | ReportController@store |
 | UC08 | Post Job, also Post this job again | JobController@create, @repost and @store |
 | UC09 | View Posted Job | JobController@postings and @manage |
@@ -124,7 +124,8 @@ The job tracker rules from spec section 4 are in `app/Policies/ApplicationPolicy
 - **Find Jobs.** The search is four tickets, What, Where, When and Pay, with a green Search stub. Where, When and Pay open panels that never move the page; they show how many jobs your choices would find before you apply them. Pay starts with Any, Per hour, Per day or Fixed, because those amounts can't be compared, then a two-handle slider with a dot for every matching gig (`JobController::payRange`). Results, chips, sorting and pages update in place, nine jobs a page. Sorting is a row of four choices on computers and tablets, and a small ticket on phones whose list slides up from the bottom; until a pay type is chosen, the list says that per hour, per day and fixed pay are mixed. Each job is a ticket with its pay on a side stub; clicking it rips the stub off and the stub opens into the job's details, which stay frozen under the top bar while you scroll (on phones they fill the screen, and Back closes them). Without JavaScript the plain filter boxes, links and pages still work.
 - **Top bar and account menu.** Your name opens your account menu, a paper ticket: your details, Manage your profile, and Log out as the strip you tear off. On phones and tablets there is no menu button: your avatar sits on the far right, and the pages are in a bar frozen to the bottom of the screen. It steps aside while you type and under full-screen panels, and pages leave room for it.
 - **Comment threads.** Each comment has a Reply button. A reply is stored with `parent_id` and shown under the comment it answers, indented. After three levels replies line up and say who they answer. New comments still go at the bottom, and the old rules stay: no editing or deleting, and the thread is read-only once the job is Completed.
-- **Same buttons for every category.** Finish job and Not finished are the same for every job. Only the hints for the note and files differ between online jobs (Design & Digital, Data Entry & Admin) and in-person jobs. They live in `app/Support/WorkWording.php`.
+- **Submit files and Finish job.** Submit files sends a draft or finished work, any number of times, and needs no response. Finish job is only a click that says the job is over; it asks the other party to respond and starts the seven days.
+- **Same buttons for every category.** Submit files, Finish job and Not finished are the same for every job. Only the hints for Submit files and the warning before finishing without files differ between online jobs (Design & Digital, Data Entry & Admin) and in-person jobs. They live in `app/Support/WorkWording.php`.
 - **Wording.** Formal throughout: no contractions or exclamations, and sentences name the roles (Contract Entity, Gig Worker). Statuses use Pending decision, In progress, Awaiting response and Not finished. Emails open with "Dear name,". Page text is in the Blade views, server messages in the controllers, step wording in `app/Support/UpNext.php` and `ComingUp.php`.
 - **Loading and confirmations.** Skeleton screens in the shape of each page show while pages load. Forms with `data-confirm` open a styled dialog, and short messages appear as a toast.
 - **Motion.** Everything that moves is skipped when the device asks for less motion, and nothing that moves is needed to use the app.
@@ -135,4 +136,4 @@ The job tracker rules from spec section 4 are in `app/Policies/ApplicationPolicy
 php artisan test
 ```
 
-The tests cover registration, roles, posting and editing rules, search facets, every tracker transition, file validation and privacy, reports, feedback and account deletion. `FinishJobTest` covers Finish job, Not finished, the reminder and the automatic completion, and `FinishJobMigrationTest` covers jobs that were under way before them. `PageRenderTest` loads the demo data and opens every page for both roles. `TicketInterfaceTest` covers the stub, Coming up, the time of day, the search count and the Log in / Sign up ticket. `JobEndDateTest` covers closing after the end date. `CancelJobTest` covers Cancel job and Post this job again. `ReasonTest` covers the reasons for Withdraw, Reject, Close job, Cancel job and Not finished. `JobTrackerClashTest` covers two people acting on the same job at the same moment. `EmailTest` covers plain text in emails, sending failures and the links in the emails.
+The tests cover registration, roles, posting and editing rules, search facets, every tracker transition, file validation and privacy, reports, feedback and account deletion. `SubmitFilesTest` covers Submit files. `FinishJobTest` covers Finish job, Not finished, the reminder and the automatic completion, and `FinishJobMigrationTest` covers jobs that were under way before them. `PageRenderTest` loads the demo data and opens every page for both roles. `TicketInterfaceTest` covers the stub, Coming up, the time of day, the search count and the Log in / Sign up ticket. `JobEndDateTest` covers closing after the end date. `CancelJobTest` covers Cancel job and Post this job again. `ReasonTest` covers the reasons for Withdraw, Reject, Close job, Cancel job and Not finished. `JobTrackerClashTest` covers two people acting on the same job at the same moment. `EmailTest` covers plain text in emails, sending failures and the links in the emails.

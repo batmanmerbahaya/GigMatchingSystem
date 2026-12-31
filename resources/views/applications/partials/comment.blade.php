@@ -20,8 +20,11 @@
                 <b>{{ $isMine ? 'You' : $author->displayName() }}</b>
                 <span>{{ $author->role->label() }}</span>
                 <span class="c-time">{{ $comment->created_at->format('j M Y, g:i A') }}</span>
+                @if ($comment->return_reason)
+                    <span class="c-tag">Not finished{{ ($why = $comment->returnReasonText()) ? ": {$why}" : '' }}</span>
+                @endif
                 @if ($comment->submission_id && $depth === 0)
-                    <span class="c-tag">Finish job note {{ $submissionNumbers[$comment->submission_id] ?? '' }}</span>
+                    <span class="c-tag">Submission {{ $submissionNumbers[$comment->submission_id] ?? '' }}</span>
                 @endif
             </div>
 
@@ -29,7 +32,10 @@
                 <span class="c-replyto"><x-icon name="reply" />Replying to {{ $whoFor($parent) }}</span>
             @endif
 
-            <p class="c-body text-prewrap">{{ $comment->body }}</p>
+            {{-- Not finished may come without a note. --}}
+            @if (filled($comment->body))
+                <p class="c-body text-prewrap">{{ $comment->body }}</p>
+            @endif
 
             @if ($canComment)
                 <details class="reply-details" data-reply @if ($replyOpen) open @endif>

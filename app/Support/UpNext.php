@@ -42,7 +42,7 @@ final class UpNext
                 ->orWhere(fn ($completed) => self::toReview($completed, $worker)))
             ->with([
                 'job.employer.contractEntity',
-                'submissions' => fn ($query) => $query->orderByDesc('submitted_at')->orderByDesc('id'),
+                'notFinishedNotes',
             ])
             ->orderByDesc('applied_at')
             ->orderByDesc('id')
@@ -85,7 +85,7 @@ final class UpNext
             $application->isAt(ApplicationStage::Applied) => "Awaiting a decision from {$employer}.",
             $application->awaitsResponseFrom($worker) => "{$employer} has clicked Finish job. Please respond in the job tracker.",
             $application->awaitsOtherParty($worker) => "You clicked Finish job. Awaiting a response from {$employer}.",
-            $application->wasNotFinished() => "{$employer} has answered Not finished. Review the note, then click Finish job again.",
+            $application->wasNotFinished() => "{$employer} has answered Not finished. Complete the remaining work, then click Finish job again.",
             ! $application->job->hasStarted() => 'You have been accepted. The job starts on '.$application->job->start_date->format('j M Y').'.',
             default => 'Click Finish job in the job tracker once the job is over.',
         };

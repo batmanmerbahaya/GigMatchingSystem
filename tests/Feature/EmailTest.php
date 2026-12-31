@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Application;
 use App\Models\Job;
-use App\Models\Submission;
 use App\Models\User;
 use App\Notifications\ApplicationAccepted;
 use App\Notifications\JobCompleted;
@@ -101,8 +100,8 @@ class EmailTest extends TestCase
         $worker = $application->worker;
         $employer = $application->job->employer;
 
-        $this->actingAs($worker)->post(route('worker.applications.finish', $application), ['note' => 'Done.']);
-        $this->actingAs($employer)->patch(route('employer.submissions.not-finished', Submission::firstOrFail()), ['reason' => 'work_not_done', 'comment' => self::TRICK]);
+        $this->actingAs($worker)->post(route('worker.applications.finish', $application));
+        $this->actingAs($employer)->patch(route('employer.applications.not-finished', $application), ['reason' => 'work_not_done', 'comment' => self::TRICK]);
         $this->actingAs($employer)->patch(route('employer.applications.finish', $application));
         $this->actingAs($worker)->post(route('worker.applications.finish', $application));
 
