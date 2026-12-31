@@ -97,6 +97,15 @@ class Application extends Model
     }
 
     /**
+     * The Contract Entity cancelled the job after accepting this Gig Worker,
+     * instead of closing it before anyone was accepted.
+     */
+    public function wasCancelledAfterAcceptance(): bool
+    {
+        return $this->isAt(ApplicationStage::Cancelled) && $this->accepted_at !== null;
+    }
+
+    /**
      * The comment thread is open until the job is Completed.
      */
     public function threadIsOpen(): bool

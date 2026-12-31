@@ -38,7 +38,7 @@
                 The Contract Entity chose not to proceed with this application.
                 @break
             @case(\App\Enums\ApplicationStage::Cancelled)
-                The job was closed or an account was deleted.
+                {{ $application->wasCancelledAfterAcceptance() ? 'The Contract Entity cancelled the job before its start date.' : 'The job was closed or an account was deleted.' }}
                 @break
         @endswitch
     </p>

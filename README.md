@@ -76,10 +76,10 @@ Laravel's database queue also wants a table called `jobs`, so the queue stays on
 | UC05 | View Application | ApplicationController@index and @show |
 | UC06 | Finish job, by the Gig Worker | WorkController@finishAsWorker |
 | UC07 | Report Listing | ReportController@store |
-| UC08 | Post Job | JobController@create and @store |
+| UC08 | Post Job, also Post this job again | JobController@create, @repost and @store |
 | UC09 | View Posted Job | JobController@postings and @manage |
 | UC10 | Edit Posted Job | JobController@edit and @update |
-| UC11 | Close Job | JobController@close |
+| UC11 | Close Job, also Cancel job for an accepted job | JobController@close and ApplicationController@cancel |
 | UC12 | Review Applicants | ApplicationController@accept and @reject |
 | UC13 | Finish job and Not finished, by the Contract Entity | WorkController@finishAsEmployer and @notFinished |
 | UC14 | Confirm Payment | Removed on 31 December 2026 |
@@ -90,7 +90,7 @@ Laravel's database queue also wants a table called `jobs`, so the queue stays on
 | UC19 | Give Feedback | FeedbackController@store |
 | UC20 | Delete Account | ProfileController@destroy |
 
-The job tracker rules from spec section 4 are in `app/Policies/ApplicationPolicy.php`. From the start date both parties can click Finish job, and the job is Completed and closed once both have. If the other party does not respond, the job is Completed automatically. Nobody is stopped from posting or applying in the meantime. Every move is made by `app/Support/JobTracker.php`, which locks the job, checks the rule again, saves and then sends the emails, so two people acting at the same moment cannot break a job. Give Feedback is outside it, because it does not move the job. Scheduled tasks are `gigs:close-ended` (closes jobs whose end date has passed with nobody accepted), `gigs:finish-reminders` and `gigs:auto-complete`.
+The job tracker rules from spec section 4 are in `app/Policies/ApplicationPolicy.php`. From the start date both parties can click Finish job, and the job is Completed and closed once both have. If the other party does not respond, the job is Completed automatically. Nobody is stopped from posting or applying in the meantime. Before the start date the Contract Entity can cancel an accepted job instead, which closes it and hides the phone numbers again. The next listing can be started with Post this job again, which copies the details and leaves the dates empty. Every move is made by `app/Support/JobTracker.php`, which locks the job, checks the rule again, saves and then sends the emails, so two people acting at the same moment cannot break a job. Give Feedback is outside it, because it does not move the job. Scheduled tasks are `gigs:close-ended` (closes jobs whose end date has passed with nobody accepted), `gigs:finish-reminders` and `gigs:auto-complete`.
 
 **Emails.** Every email is listed in `app/Notifications`. Names, job titles, messages and comments in them go through `App\Support\MailText`, so whatever people type is shown as plain text and never becomes a link or a picture. If an email can't be sent, the action still goes ahead and the failure is written to the log (`App\Support\Notifier`); Forgot password and Resend link say "try again in a few minutes" instead. Forgot password gives the same answer whether or not an account uses the email.
 
@@ -135,4 +135,4 @@ The job tracker rules from spec section 4 are in `app/Policies/ApplicationPolicy
 php artisan test
 ```
 
-The tests cover registration, roles, posting and editing rules, search facets, every tracker transition, file validation and privacy, reports, feedback and account deletion. `FinishJobTest` covers Finish job, Not finished, the reminder and the automatic completion, and `FinishJobMigrationTest` covers jobs that were under way before them. `PageRenderTest` loads the demo data and opens every page for both roles. `TicketInterfaceTest` covers the stub, Coming up, the time of day, the search count and the Log in / Sign up ticket. `JobEndDateTest` covers closing after the end date. `JobTrackerClashTest` covers two people acting on the same job at the same moment. `EmailTest` covers plain text in emails, sending failures and the links in the emails.
+The tests cover registration, roles, posting and editing rules, search facets, every tracker transition, file validation and privacy, reports, feedback and account deletion. `FinishJobTest` covers Finish job, Not finished, the reminder and the automatic completion, and `FinishJobMigrationTest` covers jobs that were under way before them. `PageRenderTest` loads the demo data and opens every page for both roles. `TicketInterfaceTest` covers the stub, Coming up, the time of day, the search count and the Log in / Sign up ticket. `JobEndDateTest` covers closing after the end date. `CancelJobTest` covers Cancel job and Post this job again. `JobTrackerClashTest` covers two people acting on the same job at the same moment. `EmailTest` covers plain text in emails, sending failures and the links in the emails.

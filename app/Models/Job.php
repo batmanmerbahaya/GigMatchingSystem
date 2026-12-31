@@ -83,6 +83,16 @@ class Job extends Model
     }
 
     /**
+     * The Gig Worker who was accepted before the job was cancelled.
+     */
+    public function cancelledContract(): HasOne
+    {
+        return $this->hasOne(Application::class)
+            ->where('stage', ApplicationStage::Cancelled->value)
+            ->whereNotNull('accepted_at');
+    }
+
+    /**
      * Scope: jobs that appear in search. Hidden and closed jobs never do, and
      * neither does a job past its end date, even before gigs:close-ended closes it.
      */

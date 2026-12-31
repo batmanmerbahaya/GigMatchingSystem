@@ -7,6 +7,7 @@ use App\Enums\ApprovalMethod;
 use App\Enums\JobStatus;
 use App\Enums\SubmissionStatus;
 use App\Models\Application;
+use App\Notifications\ApplicationCancelled;
 use App\Notifications\FinishJobClicked;
 use App\Notifications\JobCompleted;
 use Closure;
@@ -223,5 +224,17 @@ class JobTrackerClashTest extends TestCase
 
         $this->assertDatabaseCount('submissions', 1);
         Notification::assertSentToTimes($application->job->employer, FinishJobClicked::class, 1);
+    }
+
+    public function test_cancelling_clicked_twice_sends_one_email(): void
+    {
+        $application = Application::factory()->accepted()->create();
+        $employer = $application->job->employer;
+
+        $this->actingAs($employer)->patch(route('employer.applications.cancel', $application))->assertSessionMissing('error');
+        $this->actingAs($employer)->patch(route('employer.applications.cancel', $application))
+            ->assertSessionHas('error', 'This job can no longer be cancelled.');
+
+        Notification::assertSentToTimes($application->worker, ApplicationCancelled::class, 1);
     }
 }

@@ -60,6 +60,17 @@ class ApplicationPolicy
     }
 
     /**
+     * Cancel job: the Contract Entity, before the start date only. From the
+     * start date an accepted job ends through Finish job.
+     */
+    public function cancel(User $user, Application $application): bool
+    {
+        return $this->isOwner($user, $application)
+            && $application->isAt(ApplicationStage::Accepted)
+            && ! $application->job->hasStarted();
+    }
+
+    /**
      * UC18 Post Comment: thread is open from Accepted until Completed.
      */
     public function comment(User $user, Application $application): bool

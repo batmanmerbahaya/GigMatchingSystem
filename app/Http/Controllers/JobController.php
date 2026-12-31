@@ -206,6 +206,18 @@ class JobController extends Controller
     }
 
     /**
+     * Post this job again: the Post Job form with the details of one of the
+     * owner's jobs. The dates are left empty and the old job does not change.
+     */
+    public function repost(Job $job): View
+    {
+        Gate::authorize('manage', $job);
+        Gate::authorize('create', Job::class);
+
+        return view('jobs.create', ['job' => $job->replicate(['start_date', 'end_date'])] + $this->formOptions());
+    }
+
+    /**
      * UC08 Post Job.
      */
     public function store(StoreJobRequest $request): RedirectResponse
@@ -283,7 +295,7 @@ class JobController extends Controller
     {
         $jobs = $request->user()->jobs()
             ->where('status', JobStatus::Closed->value)
-            ->with('location', 'contract.worker')
+            ->with('location', 'contract.worker', 'cancelledContract.worker')
             ->latest('updated_at')
             ->paginate(10);
 

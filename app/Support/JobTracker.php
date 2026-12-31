@@ -238,6 +238,28 @@ final class JobTracker
     }
 
     /**
+     * Cancel job, by the Contract Entity, before the start date. The job is
+     * closed and the phone numbers are hidden again.
+     */
+    public static function cancel(Application $application): void
+    {
+        $cancelled = self::onApplication($application, function (Application $application, Job $job) {
+            self::check($job->employer, 'cancel', $application, $application->isAt(ApplicationStage::Accepted)
+                ? 'A job can be cancelled only before its start date. Please use Finish job.'
+                : 'This job can no longer be cancelled.');
+
+            $application->moveTo(ApplicationStage::Cancelled);
+
+            $job->status = JobStatus::Closed;
+            $job->save();
+
+            return $application;
+        });
+
+        self::tellCancelled(collect([$cancelled]), ApplicationCancelled::JOB_CANCELLED);
+    }
+
+    /**
      * UC11 Close Job, by its owner.
      *
      * @return int the number of pending applications that were cancelled

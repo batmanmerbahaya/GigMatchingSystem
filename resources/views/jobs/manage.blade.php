@@ -49,6 +49,7 @@
                             <button type="submit" class="btn btn-danger">Close job</button>
                         </form>
                     @endcan
+                    <a href="{{ route('employer.jobs.repost', $job) }}" class="btn btn-outline" data-skeleton="form">Post this job again</a>
                 </div>
             </div>
         </div>
@@ -59,7 +60,10 @@
                     You accepted <strong>{{ $contract->worker->name }}</strong>.
                     Stage: <x-badge :status="$contract->stage" />
                 </span>
-                <a href="{{ route('applications.show', $contract) }}" class="btn btn-primary btn-sm" data-skeleton="detail">Open job tracker</a>
+                <span class="inline-actions">
+                    @include('applications.partials.cancel-job', ['application' => $contract])
+                    <a href="{{ route('applications.show', $contract) }}" class="btn btn-primary btn-sm" data-skeleton="detail">Open job tracker</a>
+                </span>
             </div>
         @endif
 
@@ -127,7 +131,7 @@
                                                 <button type="submit" class="btn btn-outline btn-sm">Reject</button>
                                             </form>
                                         @endcan
-                                        @if ($application->isContract())
+                                        @if ($application->isContract() || $application->wasCancelledAfterAcceptance())
                                             <a href="{{ route('applications.show', $application) }}" class="btn btn-outline btn-sm">Tracker</a>
                                         @endif
                                     </td>

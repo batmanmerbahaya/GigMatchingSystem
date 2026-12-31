@@ -30,6 +30,7 @@
                 </thead>
                 <tbody>
                     @foreach ($jobs as $job)
+                        @php $hired = $job->contract ?? $job->cancelledContract; @endphp
                         <tr>
                             <td>
                                 <div class="title-cell">
@@ -42,17 +43,17 @@
                             </td>
                             <td>{{ $job->dateRangeLabel() }}</td>
                             <td><x-pay :job="$job" /></td>
-                            <td>{{ $job->contract?->worker->name ?? 'No Gig Worker hired' }}</td>
+                            <td>{{ $hired?->worker->name ?? 'No Gig Worker hired' }}</td>
                             <td>
-                                @if ($job->contract)
-                                    <x-badge :status="$job->contract->stage" />
+                                @if ($hired)
+                                    <x-badge :status="$hired->stage" />
                                 @else
                                     <x-badge :status="$job->status" />
                                 @endif
                             </td>
                             <td class="table-actions">
-                                @if ($job->contract)
-                                    <a href="{{ route('applications.show', $job->contract) }}" class="btn btn-soft btn-sm" data-skeleton="detail">Job tracker</a>
+                                @if ($hired)
+                                    <a href="{{ route('applications.show', $hired) }}" class="btn btn-soft btn-sm" data-skeleton="detail">Job tracker</a>
                                 @endif
                                 <a href="{{ route('employer.jobs.show', $job) }}" class="btn btn-outline btn-sm" data-skeleton="detail">Details</a>
                             </td>

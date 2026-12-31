@@ -89,7 +89,11 @@
             </div>
         </div>
         @unless ($application->isContract())
-            <p class="text-muted text-small">Phone numbers are shown to both parties once the Gig Worker is accepted.</p>
+            <p class="text-muted text-small">
+                {{ $application->wasCancelledAfterAcceptance()
+                    ? 'Phone numbers are hidden because the job was cancelled.'
+                    : 'Phone numbers are shown to both parties once the Gig Worker is accepted.' }}
+            </p>
         @endunless
 
         @if ($application->isContract())

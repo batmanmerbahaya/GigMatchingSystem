@@ -84,7 +84,7 @@
                         <span class="h-sub">{{ $employerName }} &middot; {{ $job->location->label() }}</span>
                         <span class="h-note">
                             @if (isset($notes[$application->stage->value]))
-                                <x-icon name="info" />{{ $notes[$application->stage->value] }}
+                                <x-icon name="info" />{{ $application->wasCancelledAfterAcceptance() ? 'The Contract Entity cancelled the job before its start date.' : $notes[$application->stage->value] }}
                             @else
                                 @if ($myReview)
                                     You rated {{ $employerName }} <x-stars :rating="$myReview->rating" />

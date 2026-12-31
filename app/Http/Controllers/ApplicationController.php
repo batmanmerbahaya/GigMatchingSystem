@@ -187,4 +187,19 @@ class ApplicationController extends Controller
             ->route('employer.jobs.show', $application->job_id)
             ->with('status', 'Applicant rejected.');
     }
+
+    /**
+     * Cancel job: the Contract Entity ends an accepted job before its start
+     * date. JobTracker checks the date, so an old page gets a message.
+     */
+    public function cancel(Application $application): RedirectResponse
+    {
+        Gate::authorize('view', $application);
+
+        JobTracker::cancel($application);
+
+        return redirect()
+            ->route('employer.jobs.show', $application->job_id)
+            ->with('status', 'Job cancelled. The Gig Worker has been notified by email. You may post this job again.');
+    }
 }

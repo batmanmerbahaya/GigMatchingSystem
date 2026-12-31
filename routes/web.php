@@ -76,12 +76,17 @@ Route::middleware(['auth', 'role:contract_entity'])
         Route::put('/jobs/{job}', [JobController::class, 'update'])
             ->middleware('throttle:20,1')
             ->name('jobs.update');
+        Route::get('/jobs/{job}/post-again', [JobController::class, 'repost'])                          // UC08
+            ->middleware('verified')
+            ->name('jobs.repost');
         Route::patch('/jobs/{job}/close', [JobController::class, 'close'])->name('jobs.close');         // UC11
 
         Route::patch('/applications/{application}/accept', [ApplicationController::class, 'accept'])    // UC12
             ->name('applications.accept');
         Route::patch('/applications/{application}/reject', [ApplicationController::class, 'reject'])
             ->name('applications.reject');
+        Route::patch('/applications/{application}/cancel', [ApplicationController::class, 'cancel'])
+            ->name('applications.cancel');
         Route::patch('/applications/{application}/finish', [WorkController::class, 'finishAsEmployer']) // UC13
             ->name('applications.finish');
         Route::patch('/submissions/{submission}/not-finished', [WorkController::class, 'notFinished'])

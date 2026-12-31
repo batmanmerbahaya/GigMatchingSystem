@@ -69,6 +69,16 @@
             <a href="#thread" class="btn btn-outline btn-sm">View note</a>
         </div>
     @elseif (! $job->hasStarted())
-        <p class="text-muted text-small">The job starts on {{ $job->start_date->format('j M Y') }}. Both parties can click Finish job from that day.</p>
+        <div class="alert alert-info alert-with-action">
+            <span>
+                The job starts on {{ $job->start_date->format('j M Y') }}. Both parties can click Finish job from that day.
+                @if ($isWorker)
+                    If you cannot come, please contact the Contract Entity, who can cancel the job before then.
+                @else
+                    You may cancel the job before then.
+                @endif
+            </span>
+            @include('applications.partials.cancel-job')
+        </div>
     @endif
 @endif
