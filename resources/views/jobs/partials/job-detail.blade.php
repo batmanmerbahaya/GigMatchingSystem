@@ -91,7 +91,7 @@
                             <div class="form-group">
                                 <label for="reason" class="form-label">Reason</label>
                                 <select id="reason" name="reason" class="form-select @error('reason') is-invalid @enderror"
-                                        data-report-reason required>
+                                        data-reason required>
                                     <option value="" disabled @selected(! old('reason'))>Choose a reason</option>
                                     @foreach ($reasons as $reason)
                                         <option value="{{ $reason->value }}" @selected(old('reason') === $reason->value)>{{ $reason->label() }}</option>
@@ -103,7 +103,7 @@
                             </div>
                             <div class="form-group">
                                 <label for="note" class="form-label">Note <span class="form-hint">(required for Other)</span></label>
-                                <textarea id="note" name="note" rows="3" maxlength="1000" data-report-note
+                                <textarea id="note" name="note" rows="3" maxlength="1000" data-reason-note
                                           class="form-textarea @error('note') is-invalid @enderror">{{ old('note') }}</textarea>
                                 @error('note')
                                     <p class="form-error">{{ $message }}</p>

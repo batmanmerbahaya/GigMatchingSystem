@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Enums\ApplicationStage;
 use App\Enums\JobCategory;
 use App\Enums\PayType;
+use App\Enums\Reason;
 use App\Enums\SubmissionStatus;
 use App\Models\Application;
 use App\Models\Comment;
@@ -133,6 +134,7 @@ class DatabaseSeeder extends Seeder
         $first = Submission::factory()->for($contract)->create([
             'note' => 'First draft of the poster, A3 size. Let me know what you would like to change.',
             'status' => SubmissionStatus::ChangesRequested,
+            'return_reason' => Reason::NotAsDescribed,
             'submitted_at' => now()->subDay(),
         ]);
         $feedback = new Comment(['body' => 'Please make the price bigger and use our logo colours.', 'submission_id' => $first->id]);
@@ -179,11 +181,12 @@ class DatabaseSeeder extends Seeder
         $closed = $this->job($employer, 'Flyer distribution', JobCategory::Other, 'Jasin', 60, PayType::Daily, 2, 1,
             "Hand out 1,000 flyers for our kopitiam around Jasin town, the bus station and the UiTM area.\n\n"
             .'Work is from 9 AM to 3 PM. Flyers and a cap are provided.', postedDaysAgo: 4);
-        $closed->closeListing();
+        $closed->closeListing(Reason::NoLongerNeeded);
         Application::factory()->for($closed)->for($worker2, 'worker')->create([
             'message' => 'I live in Jasin and can cover the town centre and the UiTM area on my motorcycle.',
             'stage' => ApplicationStage::Cancelled,
             'ended_at' => now(),
+            'end_reason' => Reason::JobClosed,
         ]);
     }
 

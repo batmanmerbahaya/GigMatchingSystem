@@ -6,6 +6,10 @@
         <span class="text-muted text-small">{{ $submission->submitted_at->format('j M Y, g:i A') }}</span>
     </header>
 
+    @if ($reason = $submission->returnReasonText())
+        <p class="detail-text"><strong>Reason for Not finished:</strong> {{ $reason }}</p>
+    @endif
+
     @if (filled($submission->note))
         <p class="detail-text text-prewrap">{{ $submission->note }}</p>
     @else

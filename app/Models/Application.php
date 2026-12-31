@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ApplicationStage;
 use App\Enums\ApprovalMethod;
+use App\Enums\Reason;
 use App\Enums\SubmissionStatus;
 use Carbon\CarbonInterface;
 use Database\Factories\ApplicationFactory;
@@ -34,6 +35,7 @@ class Application extends Model
         return [
             'stage' => ApplicationStage::class,
             'approval_method' => ApprovalMethod::class,
+            'end_reason' => Reason::class,
             'applied_at' => 'datetime',
             'accepted_at' => 'datetime',
             'worker_finished_at' => 'datetime',
@@ -81,6 +83,45 @@ class Application extends Model
         $this->stage = $stage;
         $this->setAttribute($stage->timestampColumn(), now());
         $this->save();
+    }
+
+    /**
+     * End the application early and save why. The note is the user's own words for Other.
+     */
+    public function endAs(ApplicationStage $stage, Reason $reason, ?string $note = null): void
+    {
+        $this->end_reason = $reason;
+        $this->end_note = $note;
+        $this->moveTo($stage);
+    }
+
+    /**
+     * The reason the other party or the user chose, in words. For a closed job
+     * it is saved once, with the job. Null if nobody was asked, and for
+     * applications that ended before reasons existed.
+     */
+    public function endReasonText(): ?string
+    {
+        return $this->end_reason === Reason::JobClosed
+            ? $this->job->closeReasonText()
+            : $this->end_reason?->text($this->end_note);
+    }
+
+    /**
+     * What ended the application, as seen by either party. Withdrawn is not here.
+     */
+    public function whatEndedIt(): string
+    {
+        return match (true) {
+            $this->isAt(ApplicationStage::Rejected) => $this->end_reason === Reason::AnotherAccepted
+                ? 'The Contract Entity accepted another applicant.'
+                : 'The Contract Entity chose not to proceed with this application.',
+            $this->wasCancelledAfterAcceptance() => 'The Contract Entity cancelled the job before its start date.',
+            $this->end_reason === Reason::JobClosed => 'The Contract Entity closed the job.',
+            $this->end_reason === Reason::EndDatePassed => 'The end date passed and no applicant was accepted.',
+            $this->end_reason === Reason::AccountDeleted => 'An account was deleted.',
+            default => 'The job was closed or an account was deleted.',
+        };
     }
 
     public function isAt(ApplicationStage ...$stages): bool

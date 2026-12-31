@@ -45,7 +45,7 @@ class WorkController extends Controller
      */
     public function notFinished(NotFinishedRequest $request, Submission $submission): RedirectResponse
     {
-        JobTracker::notFinished($submission, $request->validated('comment'));
+        JobTracker::notFinished($submission, $request->reason(), $request->validated('comment'));
 
         return redirect()
             ->route('applications.show', $submission->application)

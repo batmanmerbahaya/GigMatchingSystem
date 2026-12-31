@@ -34,12 +34,11 @@
             @case(\App\Enums\ApplicationStage::Withdrawn)
                 The Gig Worker withdrew the application.
                 @break
-            @case(\App\Enums\ApplicationStage::Rejected)
-                The Contract Entity chose not to proceed with this application.
-                @break
-            @case(\App\Enums\ApplicationStage::Cancelled)
-                {{ $application->wasCancelledAfterAcceptance() ? 'The Contract Entity cancelled the job before its start date.' : 'The job was closed or an account was deleted.' }}
-                @break
+            @default
+                {{ $application->whatEndedIt() }}
         @endswitch
     </p>
+    @if ($reason = $application->endReasonText())
+        <p class="tracker-ended text-prewrap"><strong>Reason:</strong> {{ $reason }}</p>
+    @endif
 @endif

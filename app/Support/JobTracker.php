@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Enums\ApplicationStage;
 use App\Enums\ApprovalMethod;
 use App\Enums\JobStatus;
+use App\Enums\Reason;
 use App\Enums\SubmissionStatus;
 use App\Exceptions\MoveNotPossible;
 use App\Models\Application;
@@ -73,12 +74,12 @@ final class JobTracker
     /**
      * UC04 Withdraw Application.
      */
-    public static function withdraw(Application $application): void
+    public static function withdraw(Application $application, Reason $reason, ?string $note = null): void
     {
-        self::onApplication($application, function (Application $application) {
+        self::onApplication($application, function (Application $application) use ($reason, $note) {
             self::check($application->worker, 'withdraw', $application, 'This application can no longer be withdrawn.');
 
-            $application->moveTo(ApplicationStage::Withdrawn);
+            $application->endAs(ApplicationStage::Withdrawn, $reason, $note);
         });
     }
 
@@ -96,7 +97,7 @@ final class JobTracker
             $job->save();
 
             $others = $job->applications()->where('stage', ApplicationStage::Applied->value)->get();
-            $others->each(fn (Application $other) => $other->moveTo(ApplicationStage::Rejected));
+            $others->each(fn (Application $other) => $other->endAs(ApplicationStage::Rejected, Reason::AnotherAccepted));
 
             return [$application, $others];
         });
@@ -111,12 +112,12 @@ final class JobTracker
     /**
      * UC12 reject.
      */
-    public static function reject(Application $application): void
+    public static function reject(Application $application, Reason $reason, ?string $note = null): void
     {
-        $rejected = self::onApplication($application, function (Application $application, Job $job) {
+        $rejected = self::onApplication($application, function (Application $application, Job $job) use ($reason, $note) {
             self::check($job->employer, 'reject', $application, 'This applicant can no longer be rejected.');
 
-            $application->moveTo(ApplicationStage::Rejected);
+            $application->endAs(ApplicationStage::Rejected, $reason, $note);
 
             return $application;
         });
@@ -191,10 +192,11 @@ final class JobTracker
      * UC13 Not finished. This counts as the Contract Entity's response: the
      * Gig Worker's click is taken away and the days stop. The note is saved to
      * the thread, linked to the submission, so the worker knows what is missing.
+     * For Other, that note is also the reason.
      */
-    public static function notFinished(Submission $submission, string $note): void
+    public static function notFinished(Submission $submission, Reason $reason, string $note): void
     {
-        $comment = self::onApplication($submission->application, function (Application $application, Job $job) use ($submission, $note) {
+        $comment = self::onApplication($submission->application, function (Application $application, Job $job) use ($submission, $reason, $note) {
             $submission = Submission::query()->whereKey($submission->id)->lockForUpdate()->firstOrFail();
             $submission->setRelation('application', $application);
 
@@ -203,6 +205,7 @@ final class JobTracker
                 : 'You have already responded to this.');
 
             $submission->status = SubmissionStatus::ChangesRequested;
+            $submission->return_reason = $reason;
             $submission->save();
 
             $application->worker_finished_at = null;
@@ -214,7 +217,7 @@ final class JobTracker
             $comment->user_id = $job->user_id;
             $comment->save();
 
-            return $comment->setRelation('application', $application);
+            return $comment->setRelation('application', $application)->setRelation('submission', $submission);
         });
 
         Notifier::send($comment->application->worker, new NotFinished($comment->application, $comment));
@@ -241,14 +244,14 @@ final class JobTracker
      * Cancel job, by the Contract Entity, before the start date. The job is
      * closed and the phone numbers are hidden again.
      */
-    public static function cancel(Application $application): void
+    public static function cancel(Application $application, Reason $reason, ?string $note = null): void
     {
-        $cancelled = self::onApplication($application, function (Application $application, Job $job) {
+        $cancelled = self::onApplication($application, function (Application $application, Job $job) use ($reason, $note) {
             self::check($job->employer, 'cancel', $application, $application->isAt(ApplicationStage::Accepted)
                 ? 'A job can be cancelled only before its start date. Please use Finish job.'
                 : 'This job can no longer be cancelled.');
 
-            $application->moveTo(ApplicationStage::Cancelled);
+            $application->endAs(ApplicationStage::Cancelled, $reason, $note);
 
             $job->status = JobStatus::Closed;
             $job->save();
@@ -264,9 +267,9 @@ final class JobTracker
      *
      * @return int the number of pending applications that were cancelled
      */
-    public static function close(Job $job): int
+    public static function close(Job $job, Reason $reason, ?string $note = null): int
     {
-        return self::closeListing($job, ApplicationCancelled::JOB_CLOSED);
+        return self::closeListing($job, ApplicationCancelled::JOB_CLOSED, $reason, $note);
     }
 
     /**
@@ -274,7 +277,7 @@ final class JobTracker
      */
     public static function closeEnded(Job $job): int
     {
-        return self::closeListing($job, ApplicationCancelled::JOB_ENDED);
+        return self::closeListing($job, ApplicationCancelled::JOB_ENDED, Reason::EndDatePassed);
     }
 
     /**
@@ -300,11 +303,11 @@ final class JobTracker
 
             if ($user->isContractEntity()) {
                 foreach ($jobs->whereIn('status', [JobStatus::Open, JobStatus::Hidden]) as $job) {
-                    $cancelled = $cancelled->merge($job->closeListing());
+                    $cancelled = $cancelled->merge($job->closeListing(Reason::AccountDeleted));
                 }
             } else {
                 $user->applications()->where('stage', ApplicationStage::Applied->value)->get()
-                    ->each(fn (Application $application) => $application->moveTo(ApplicationStage::Cancelled));
+                    ->each(fn (Application $application) => $application->endAs(ApplicationStage::Cancelled, Reason::AccountDeleted));
             }
 
             $user->anonymise();
@@ -368,19 +371,19 @@ final class JobTracker
         };
     }
 
-    private static function closeListing(Job $job, string $reason): int
+    private static function closeListing(Job $job, string $email, Reason $reason, ?string $note = null): int
     {
-        $cancelled = self::onJob($job->id, function (Job $job) use ($reason) {
+        $cancelled = self::onJob($job->id, function (Job $job) use ($reason, $note) {
             self::check($job->employer, 'close', $job, 'This job can no longer be closed.');
 
-            if ($reason === ApplicationCancelled::JOB_ENDED && ! $job->hasEnded()) {
+            if ($reason === Reason::EndDatePassed && ! $job->hasEnded()) {
                 throw new MoveNotPossible('The end date of this job has not passed.');
             }
 
-            return $job->closeListing();
+            return $job->closeListing($reason, $note);
         });
 
-        self::tellCancelled($cancelled, $reason);
+        self::tellCancelled($cancelled, $email);
 
         return $cancelled->count();
     }
@@ -388,10 +391,10 @@ final class JobTracker
     /**
      * @param  Collection<int, Application>  $cancelled
      */
-    private static function tellCancelled(Collection $cancelled, string $reason): void
+    private static function tellCancelled(Collection $cancelled, string $email): void
     {
         foreach ($cancelled as $application) {
-            Notifier::send($application->worker, new ApplicationCancelled($application, $reason));
+            Notifier::send($application->worker, new ApplicationCancelled($application, $email));
         }
     }
 

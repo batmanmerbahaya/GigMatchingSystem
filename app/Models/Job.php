@@ -6,6 +6,7 @@ use App\Enums\ApplicationStage;
 use App\Enums\JobCategory;
 use App\Enums\JobStatus;
 use App\Enums\PayType;
+use App\Enums\Reason;
 use Database\Factories\JobFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -44,6 +45,7 @@ class Job extends Model
             'category' => JobCategory::class,
             'pay_type' => PayType::class,
             'status' => JobStatus::class,
+            'close_reason' => Reason::class,
             'pay_rate' => 'decimal:2',
             'start_date' => 'date',
             'end_date' => 'date',
@@ -144,6 +146,15 @@ class Job extends Model
         return (int) $this->start_date->diffInDays($this->end_date) + 1;
     }
 
+    /**
+     * The reason the owner chose when closing the job, in words. Null if the
+     * job was not closed by hand.
+     */
+    public function closeReasonText(): ?string
+    {
+        return $this->close_reason?->text($this->close_note);
+    }
+
     public function dateRangeLabel(): string
     {
         if ($this->start_date->isSameDay($this->end_date)) {
@@ -154,15 +165,18 @@ class Job extends Model
     }
 
     /**
-     * Close the listing and cancel every application still at Applied. Pages
-     * and tasks go through JobTracker, which locks the job first and sends the
-     * emails afterwards.
+     * Close the listing, save why and cancel every application still at
+     * Applied. The note is the owner's own words for Other. Pages and tasks
+     * go through JobTracker, which locks the job first and sends the emails
+     * afterwards.
      *
      * @return Collection<int, Application> the cancelled applications
      */
-    public function closeListing(): Collection
+    public function closeListing(Reason $reason, ?string $note = null): Collection
     {
         $this->status = JobStatus::Closed;
+        $this->close_reason = $reason;
+        $this->close_note = $note;
         $this->save();
 
         $cancelled = $this->applications()
@@ -170,7 +184,7 @@ class Job extends Model
             ->get();
 
         foreach ($cancelled as $application) {
-            $application->moveTo(ApplicationStage::Cancelled);
+            $application->setRelation('job', $this)->endAs(ApplicationStage::Cancelled, $reason->isAutomatic() ? $reason : Reason::JobClosed);
         }
 
         return $cancelled;

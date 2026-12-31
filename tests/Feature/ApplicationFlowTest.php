@@ -106,7 +106,7 @@ class ApplicationFlowTest extends TestCase
         $intruder = User::factory()->contractEntity()->create();
 
         $this->actingAs($intruder)->patch(route('employer.applications.accept', $application))->assertForbidden();
-        $this->actingAs($intruder)->patch(route('employer.applications.reject', $application))->assertForbidden();
+        $this->actingAs($intruder)->patch(route('employer.applications.reject', $application), ['reason' => 'experience_not_suitable'])->assertForbidden();
         $this->actingAs($intruder)->get(route('applications.show', $application))->assertForbidden();
     }
 
@@ -114,7 +114,7 @@ class ApplicationFlowTest extends TestCase
     {
         $application = Application::factory()->create();
 
-        $this->actingAs($application->job->employer)->patch(route('employer.applications.reject', $application));
+        $this->actingAs($application->job->employer)->patch(route('employer.applications.reject', $application), ['reason' => 'experience_not_suitable']);
 
         $this->assertSame(ApplicationStage::Rejected, $application->refresh()->stage);
         Notification::assertSentTo($application->worker, ApplicationRejected::class);
@@ -124,12 +124,12 @@ class ApplicationFlowTest extends TestCase
     {
         $application = Application::factory()->create();
 
-        $this->actingAs($application->worker)->patch(route('worker.applications.withdraw', $application));
+        $this->actingAs($application->worker)->patch(route('worker.applications.withdraw', $application), ['reason' => 'not_available']);
         $this->assertSame(ApplicationStage::Withdrawn, $application->refresh()->stage);
         $this->assertNotNull($application->ended_at);
 
         $accepted = Application::factory()->accepted()->create();
-        $this->actingAs($accepted->worker)->patch(route('worker.applications.withdraw', $accepted))->assertForbidden();
+        $this->actingAs($accepted->worker)->patch(route('worker.applications.withdraw', $accepted), ['reason' => 'not_available'])->assertForbidden();
         $this->assertSame(ApplicationStage::Accepted, $accepted->refresh()->stage);
     }
 

@@ -73,11 +73,23 @@
                 @endif
 
                 @if ($canReturn)
-                    <details class="inline-details" @error('comment') open @enderror>
+                    <details class="inline-details" @if ($errors->hasAny(['reason', 'comment'])) open @endif>
                         <summary class="btn btn-outline btn-sm">Not finished</summary>
                         <form method="POST" action="{{ route('employer.submissions.not-finished', $pending) }}">
                             @csrf
                             @method('PATCH')
+                            <div class="form-group">
+                                <label for="not-finished-reason" class="form-label">Reason</label>
+                                <select id="not-finished-reason" name="reason" required class="form-select @error('reason') is-invalid @enderror">
+                                    <option value="" disabled @selected(! old('reason'))>Choose a reason</option>
+                                    @foreach (\App\Enums\Reason::forNotFinished() as $reason)
+                                        <option value="{{ $reason->value }}" @selected(old('reason') === $reason->value)>{{ $reason->label() }}</option>
+                                    @endforeach
+                                </select>
+                                @error('reason')
+                                    <p class="form-error">{{ $message }}</p>
+                                @enderror
+                            </div>
                             <div class="form-group">
                                 <label for="not-finished" class="form-label">What remains to be done?</label>
                                 <textarea id="not-finished" name="comment" rows="3" maxlength="2000" required
@@ -85,6 +97,7 @@
                                 @error('comment')
                                     <p class="form-error">{{ $message }}</p>
                                 @enderror
+                                <p class="form-hint">Only you and the Gig Worker can read the reason and this note. Both are included in the email to the Gig Worker.</p>
                             </div>
                             <button type="submit" class="btn btn-danger btn-sm">Submit as Not finished</button>
                         </form>

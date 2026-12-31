@@ -80,13 +80,7 @@
                         <p class="app-next"><x-icon name="info" /><span>{{ $next }}</span></p>
                         <div class="app-actions">
                             @can('withdraw', $application)
-                                <form method="POST" action="{{ route('worker.applications.withdraw', $application) }}"
-                                      data-confirm="Withdraw this application? You cannot apply for the same job again."
-                                      data-confirm-ok="Yes, withdraw" data-confirm-tone="danger">
-                                    @csrf
-                                    @method('PATCH')
-                                    <button type="submit" class="btn btn-danger btn-sm">Withdraw</button>
-                                </form>
+                                @include('applications.partials.withdraw', ['button' => 'Withdraw', 'buttonClass' => 'btn btn-danger btn-sm'])
                             @endcan
                             <a href="{{ route('applications.show', $application) }}" class="btn btn-soft btn-sm" data-skeleton="detail">
                                 Open job tracker <x-icon name="arrow" />

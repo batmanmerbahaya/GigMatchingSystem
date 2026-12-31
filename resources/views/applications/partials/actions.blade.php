@@ -6,13 +6,7 @@
 @can('withdraw', $application)
     <div class="alert alert-info alert-with-action">
         <span>Awaiting the Contract Entity's decision. You may withdraw until you are accepted.</span>
-        <form method="POST" action="{{ route('worker.applications.withdraw', $application) }}"
-              data-confirm="Withdraw this application? You cannot apply for the same job again."
-              data-confirm-ok="Yes, withdraw" data-confirm-tone="danger">
-            @csrf
-            @method('PATCH')
-            <button type="submit" class="btn btn-outline btn-sm">Withdraw application</button>
-        </form>
+        @include('applications.partials.withdraw', ['button' => 'Withdraw application', 'buttonClass' => 'btn btn-outline btn-sm'])
     </div>
 @endcan
 
@@ -28,13 +22,7 @@
                     @method('PATCH')
                     <button type="submit" class="btn btn-primary btn-sm">Accept</button>
                 </form>
-                <form method="POST" action="{{ route('employer.applications.reject', $application) }}"
-                      data-confirm="Reject {{ $application->worker->name }}?"
-                      data-confirm-ok="Yes, reject" data-confirm-tone="danger">
-                    @csrf
-                    @method('PATCH')
-                    <button type="submit" class="btn btn-outline btn-sm">Reject</button>
-                </form>
+                @include('applications.partials.reject')
             </span>
         @elseif ($job->hasEnded())
             <span>The end date of this job has passed, so its applicants can no longer be accepted. The job closes automatically.</span>
@@ -65,7 +53,7 @@
         </div>
     @elseif ($isWorker && $application->wasNotFinished())
         <div class="alert alert-warning alert-with-action" role="status">
-            <span>{{ $otherParty->displayName() }} has answered Not finished. Review the note, complete the remaining work, then click Finish job again.</span>
+            <span>{{ $otherParty->displayName() }} has answered Not finished{{ ($why = $application->submissions->first()->returnReasonText()) ? ": {$why}" : '' }}. Review the note, complete the remaining work, then click Finish job again.</span>
             <a href="#thread" class="btn btn-outline btn-sm">View note</a>
         </div>
     @elseif (! $job->hasStarted())

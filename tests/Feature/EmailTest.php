@@ -102,7 +102,7 @@ class EmailTest extends TestCase
         $employer = $application->job->employer;
 
         $this->actingAs($worker)->post(route('worker.applications.finish', $application), ['note' => 'Done.']);
-        $this->actingAs($employer)->patch(route('employer.submissions.not-finished', Submission::firstOrFail()), ['comment' => self::TRICK]);
+        $this->actingAs($employer)->patch(route('employer.submissions.not-finished', Submission::firstOrFail()), ['reason' => 'work_not_done', 'comment' => self::TRICK]);
         $this->actingAs($employer)->patch(route('employer.applications.finish', $application));
         $this->actingAs($worker)->post(route('worker.applications.finish', $application));
 

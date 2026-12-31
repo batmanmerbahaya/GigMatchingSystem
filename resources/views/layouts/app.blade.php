@@ -80,6 +80,7 @@
     @endif
 
     @include('partials.confirm-dialog')
+    @stack('dialogs')
     @include('partials.skeletons')
 </body>
 </html>

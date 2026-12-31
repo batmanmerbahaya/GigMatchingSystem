@@ -51,7 +51,7 @@ class FinishJobTest extends TestCase
     private function notFinished(Application $application, string $note = 'The chairs are still outside.')
     {
         return $this->actingAs($application->job->employer)
-            ->patch(route('employer.submissions.not-finished', $application->submissions()->latest('id')->first()), ['comment' => $note]);
+            ->patch(route('employer.submissions.not-finished', $application->submissions()->latest('id')->first()), ['reason' => 'work_not_done', 'comment' => $note]);
     }
 
     /** DON-01, DON-10, DON-16 */
@@ -108,8 +108,8 @@ class FinishJobTest extends TestCase
 
         $this->actingAs(User::factory()->gigWorker()->create())->post(route('worker.applications.finish', $application))->assertForbidden();
         $this->actingAs(User::factory()->contractEntity()->create())->patch(route('employer.applications.finish', $application))->assertForbidden();
-        $this->patch(route('employer.submissions.not-finished', $submission), ['comment' => 'x'])->assertForbidden();
-        $this->actingAs($application->worker)->patch(route('employer.submissions.not-finished', $submission), ['comment' => 'x'])->assertForbidden();
+        $this->patch(route('employer.submissions.not-finished', $submission), ['reason' => 'work_not_done', 'comment' => 'x'])->assertForbidden();
+        $this->actingAs($application->worker)->patch(route('employer.submissions.not-finished', $submission), ['reason' => 'work_not_done', 'comment' => 'x'])->assertForbidden();
 
         // Somebody who only applied has nothing to finish.
         $applied = Application::factory()->for(Job::factory()->started())->create();

@@ -76,7 +76,7 @@ class JobTrackerClashTest extends TestCase
         $this->justAfterChecking('withdraw', fn () => $this->accepted($application));
 
         $this->actingAs($application->worker)
-            ->patch(route('worker.applications.withdraw', $application))
+            ->patch(route('worker.applications.withdraw', $application), ['reason' => 'not_available'])
             ->assertRedirect()
             ->assertSessionHas('error');
 
@@ -107,7 +107,7 @@ class JobTrackerClashTest extends TestCase
             ->update(['stage' => ApplicationStage::Withdrawn->value, 'ended_at' => now()]));
 
         $this->actingAs($application->job->employer)
-            ->patch(route('employer.applications.reject', $application))
+            ->patch(route('employer.applications.reject', $application), ['reason' => 'experience_not_suitable'])
             ->assertSessionHas('error');
 
         $this->assertSame(ApplicationStage::Withdrawn, $application->refresh()->stage);
@@ -120,7 +120,7 @@ class JobTrackerClashTest extends TestCase
         $this->justAfterChecking('close', fn () => $this->accepted($application));
 
         $this->actingAs($application->job->employer)
-            ->patch(route('employer.jobs.close', $application->job))
+            ->patch(route('employer.jobs.close', $application->job), ['reason' => 'no_longer_needed'])
             ->assertSessionHas('error');
 
         $this->assertSame(JobStatus::InProgress, $application->job->refresh()->status);
@@ -170,7 +170,7 @@ class JobTrackerClashTest extends TestCase
         $this->justAfterChecking('view', fn () => $this->completedByTheTask($application));
 
         $this->actingAs($application->job->employer)
-            ->patch(route('employer.submissions.not-finished', $application->submissions->first()), ['comment' => 'Please fix the logo.'])
+            ->patch(route('employer.submissions.not-finished', $application->submissions->first()), ['reason' => 'work_not_done', 'comment' => 'Please fix the logo.'])
             ->assertSessionHas('error', 'This job is already Completed.');
 
         $this->assertSame(ApplicationStage::Completed, $application->refresh()->stage);
@@ -231,8 +231,8 @@ class JobTrackerClashTest extends TestCase
         $application = Application::factory()->accepted()->create();
         $employer = $application->job->employer;
 
-        $this->actingAs($employer)->patch(route('employer.applications.cancel', $application))->assertSessionMissing('error');
-        $this->actingAs($employer)->patch(route('employer.applications.cancel', $application))
+        $this->actingAs($employer)->patch(route('employer.applications.cancel', $application), ['reason' => 'worker_cannot_come'])->assertSessionMissing('error');
+        $this->actingAs($employer)->patch(route('employer.applications.cancel', $application), ['reason' => 'worker_cannot_come'])
             ->assertSessionHas('error', 'This job can no longer be cancelled.');
 
         Notification::assertSentToTimes($application->worker, ApplicationCancelled::class, 1);

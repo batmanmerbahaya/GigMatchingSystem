@@ -156,7 +156,7 @@ class JobPostingTest extends TestCase
 
         $this->actingAs($intruder)->get(route('employer.jobs.show', $job))->assertForbidden();
         $this->actingAs($intruder)->get(route('employer.jobs.edit', $job))->assertForbidden();
-        $this->actingAs($intruder)->patch(route('employer.jobs.close', $job))->assertForbidden();
+        $this->actingAs($intruder)->patch(route('employer.jobs.close', $job), ['reason' => 'no_longer_needed'])->assertForbidden();
     }
 
     public function test_closing_a_job_cancels_waiting_applicants_and_emails_them(): void
@@ -170,7 +170,7 @@ class JobPostingTest extends TestCase
             'ended_at' => now(),
         ]);
 
-        $this->actingAs($job->employer)->patch(route('employer.jobs.close', $job))->assertRedirect();
+        $this->actingAs($job->employer)->patch(route('employer.jobs.close', $job), ['reason' => 'no_longer_needed'])->assertRedirect();
 
         $this->assertSame(JobStatus::Closed, $job->refresh()->status);
         $this->assertSame(ApplicationStage::Cancelled, $waiting->refresh()->stage);
@@ -188,7 +188,7 @@ class JobPostingTest extends TestCase
         $application = Application::factory()->accepted()->create();
 
         $this->actingAs($application->job->employer)
-            ->patch(route('employer.jobs.close', $application->job))
+            ->patch(route('employer.jobs.close', $application->job), ['reason' => 'no_longer_needed'])
             ->assertForbidden();
     }
 }

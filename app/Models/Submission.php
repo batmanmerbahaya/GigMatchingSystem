@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Reason;
 use App\Enums\SubmissionStatus;
 use Database\Factories\SubmissionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -28,6 +29,7 @@ class Submission extends Model
     {
         return [
             'status' => SubmissionStatus::class,
+            'return_reason' => Reason::class,
             'submitted_at' => 'datetime',
         ];
     }
@@ -45,6 +47,15 @@ class Submission extends Model
     public function comments(): HasMany
     {
         return $this->hasMany(Comment::class);
+    }
+
+    /**
+     * The reason chosen with Not finished. Null for Other, because the
+     * Contract Entity's note is then the reason.
+     */
+    public function returnReasonText(): ?string
+    {
+        return $this->return_reason === Reason::Other ? null : $this->return_reason?->text();
     }
 
     public function isPending(): bool

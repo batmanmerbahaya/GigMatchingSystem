@@ -32,6 +32,10 @@
             <div class="panel-body">
                 @include('jobs.partials.details', ['job' => $job])
 
+                @if ($job->close_reason)
+                    <p class="tracker-ended text-prewrap"><strong>Reason for closing:</strong> {{ $job->closeReasonText() ?? $job->close_reason->label() }}</p>
+                @endif
+
                 <div class="form-actions">
                     @can('update', $job)
                         <a href="{{ route('employer.jobs.edit', $job) }}" class="btn btn-outline">Edit job</a>
@@ -41,13 +45,12 @@
 
                     {{-- UC11 Close Job --}}
                     @can('close', $job)
-                        <form method="POST" action="{{ route('employer.jobs.close', $job) }}"
-                              data-confirm="Close this job? Pending applicants will be cancelled and notified by email. This cannot be undone."
-                              data-confirm-ok="Yes, close job" data-confirm-tone="danger">
-                            @csrf
-                            @method('PATCH')
-                            <button type="submit" class="btn btn-danger">Close job</button>
-                        </form>
+                        <x-reason-dialog :id="'close-'.$job->id" :action="route('employer.jobs.close', $job)"
+                                         button="Close job" button-class="btn btn-danger" title="Close this job?"
+                                         text="Pending applications will be cancelled. This cannot be undone."
+                                         :reasons="\App\Enums\Reason::forClose()"
+                                         reader="Only you and the pending applicants can read the reason. It is included in the email to them."
+                                         ok="Yes, close job" />
                     @endcan
                     <a href="{{ route('employer.jobs.repost', $job) }}" class="btn btn-outline" data-skeleton="form">Post this job again</a>
                 </div>
@@ -111,7 +114,12 @@
                                     <td><x-rating :user="$application->worker" /></td>
                                     <td class="text-prewrap">{{ $application->message ?: '-' }}</td>
                                     <td>{{ $application->applied_at->format('j M Y') }}</td>
-                                    <td><x-badge :status="$application->stage" /></td>
+                                    <td>
+                                        <x-badge :status="$application->stage" />
+                                        @if ($application->end_reason && $application->end_reason !== \App\Enums\Reason::JobClosed)
+                                            <p class="end-reason">{{ $application->endReasonText() ?? $application->end_reason->label() }}</p>
+                                        @endif
+                                    </td>
                                     <td class="table-actions">
                                         @can('accept', $application)
                                             <form method="POST" action="{{ route('employer.applications.accept', $application) }}"
@@ -123,13 +131,7 @@
                                             </form>
                                         @endcan
                                         @can('reject', $application)
-                                            <form method="POST" action="{{ route('employer.applications.reject', $application) }}"
-                                                  data-confirm="Reject {{ $application->worker->name }}?"
-                                                  data-confirm-ok="Yes, reject" data-confirm-tone="danger">
-                                                @csrf
-                                                @method('PATCH')
-                                                <button type="submit" class="btn btn-outline btn-sm">Reject</button>
-                                            </form>
+                                            @include('applications.partials.reject')
                                         @endcan
                                         @if ($application->isContract() || $application->wasCancelledAfterAcceptance())
                                             <a href="{{ route('applications.show', $application) }}" class="btn btn-outline btn-sm">Tracker</a>

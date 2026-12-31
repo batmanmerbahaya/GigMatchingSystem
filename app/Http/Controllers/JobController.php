@@ -7,6 +7,7 @@ use App\Enums\JobCategory;
 use App\Enums\JobStatus;
 use App\Enums\PayType;
 use App\Enums\ReportReason;
+use App\Http\Requests\CloseJobRequest;
 use App\Http\Requests\JobSearchRequest;
 use App\Http\Requests\StoreJobRequest;
 use App\Http\Requests\UpdateJobRequest;
@@ -277,11 +278,9 @@ class JobController extends Controller
      * UC11 Close Job. Closing replaces deleting: the job is kept, and every
      * application still at Applied is cancelled and emailed.
      */
-    public function close(Job $job): RedirectResponse
+    public function close(CloseJobRequest $request, Job $job): RedirectResponse
     {
-        Gate::authorize('close', $job);
-
-        $cancelled = JobTracker::close($job);
+        $cancelled = JobTracker::close($job, $request->reason(), $request->ownWords());
 
         return redirect()
             ->route('employer.jobs.show', $job)

@@ -13,8 +13,8 @@ use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 /**
- * Cancel job (CAN-01, CAN-03) and Post this job again (CAN-04). The reason
- * (CAN-02) and the reviews (CAN-05) are not built yet.
+ * Cancel job (CAN-01, CAN-03) and Post this job again (CAN-04). The reason is
+ * in ReasonTest. The reviews (CAN-05) are not built yet.
  */
 class CancelJobTest extends TestCase
 {
@@ -29,7 +29,7 @@ class CancelJobTest extends TestCase
 
     private function cancel(Application $application)
     {
-        return $this->actingAs($application->job->employer)->patch(route('employer.applications.cancel', $application));
+        return $this->actingAs($application->job->employer)->patch(route('employer.applications.cancel', $application), ['reason' => 'worker_cannot_come']);
     }
 
     public function test_the_contract_entity_can_cancel_an_accepted_job_before_the_start_date(): void

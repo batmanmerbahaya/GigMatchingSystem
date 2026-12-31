@@ -18,10 +18,13 @@ class NotFinished extends GigNotification
     {
         $job = $this->application->job;
 
+        $reason = $this->comment->submission?->returnReasonText();
+
         return (new MailMessage)
             ->subject('Not finished: '.$job->title)
             ->greeting(MailText::line('Dear :name,', ['name' => $notifiable->name]))
             ->line(MailText::line(':employer has marked ":title" as Not finished.', ['employer' => $job->employer->displayName(), 'title' => $job->title]))
+            ->when($reason, fn (MailMessage $mail) => $mail->line(MailText::line('Reason: :reason', ['reason' => $reason])))
             ->line(MailText::line('Note: :note', ['note' => $this->comment->body]))
             ->line('Please complete the remaining work, then click Finish job again.')
             ->action('Open job tracker', route('applications.show', $this->application).'#work');

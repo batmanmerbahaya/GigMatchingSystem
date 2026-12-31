@@ -5,6 +5,9 @@ namespace App\Http\Controllers;
 use App\Enums\ApplicationStage;
 use App\Exceptions\MoveNotPossible;
 use App\Http\Requests\ApplyJobRequest;
+use App\Http\Requests\CancelJobRequest;
+use App\Http\Requests\RejectRequest;
+use App\Http\Requests\WithdrawRequest;
 use App\Models\Application;
 use App\Models\Job;
 use App\Support\JobTracker;
@@ -148,11 +151,9 @@ class ApplicationController extends Controller
     /**
      * UC04 Withdraw Application.
      */
-    public function withdraw(Application $application): RedirectResponse
+    public function withdraw(WithdrawRequest $request, Application $application): RedirectResponse
     {
-        Gate::authorize('withdraw', $application);
-
-        JobTracker::withdraw($application);
+        JobTracker::withdraw($application, $request->reason(), $request->ownWords());
 
         return redirect()
             ->route('worker.applications.index')
@@ -177,11 +178,9 @@ class ApplicationController extends Controller
     /**
      * UC12 reject.
      */
-    public function reject(Application $application): RedirectResponse
+    public function reject(RejectRequest $request, Application $application): RedirectResponse
     {
-        Gate::authorize('reject', $application);
-
-        JobTracker::reject($application);
+        JobTracker::reject($application, $request->reason(), $request->ownWords());
 
         return redirect()
             ->route('employer.jobs.show', $application->job_id)
@@ -192,11 +191,9 @@ class ApplicationController extends Controller
      * Cancel job: the Contract Entity ends an accepted job before its start
      * date. JobTracker checks the date, so an old page gets a message.
      */
-    public function cancel(Application $application): RedirectResponse
+    public function cancel(CancelJobRequest $request, Application $application): RedirectResponse
     {
-        Gate::authorize('view', $application);
-
-        JobTracker::cancel($application);
+        JobTracker::cancel($application, $request->reason(), $request->ownWords());
 
         return redirect()
             ->route('employer.jobs.show', $application->job_id)

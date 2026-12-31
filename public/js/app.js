@@ -9,6 +9,8 @@
  *   data-confirm="Question? Detail."          styled confirmation before a form submits
  *     data-confirm-ok="Yes, apply"            label of the confirm button
  *     data-confirm-tone="danger"              red confirm button for destructive actions
+ *   data-reason / data-reason-note            the text box is required (and shown) only for Other
+ *   data-reopen                               open this reason dialog again after a mistake
  *   data-flash                                toast that fades out automatically
  *   data-skeleton="jobs|list|table|detail|form"  show a skeleton while that link loads
  *   data-rate="url" data-rate-name="Name"     open the star rating dialog (History)
@@ -364,17 +366,27 @@
        ---------------------------------------------------------------------- */
 
     function initWithin(root) {
-        // Report Listing: the note is required when the reason is "other".
-        root.querySelectorAll('[data-report-reason]').forEach(function (reason) {
-            var note = reason.form ? reason.form.querySelector('[data-report-note]') : null;
+        // Reasons: the user's own words are required when the reason is "other", and the box shows only then.
+        root.querySelectorAll('[data-reason]').forEach(function (reason) {
+            var note = reason.form ? reason.form.querySelector('[data-reason-note]') : null;
             if (!note) {
                 return;
             }
+            var box = note.closest('[data-reason-other]');
             function syncNote() {
                 note.required = reason.value === 'other';
+                if (box) {
+                    box.hidden = !note.required;
+                }
             }
             reason.addEventListener('change', syncNote);
             syncNote();
+        });
+
+        root.querySelectorAll('[data-reopen]').forEach(function (dialog) {
+            if (typeof dialog.showPopover === 'function') {
+                dialog.showPopover();
+            }
         });
 
         // Submit Work: warn before uploading more files than allowed.

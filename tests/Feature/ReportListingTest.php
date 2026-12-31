@@ -87,7 +87,7 @@ class ReportListingTest extends TestCase
         // The owner can still see it and close it, but not edit it.
         $this->actingAs($job->employer)->get(route('employer.jobs.show', $job))->assertOk();
         $this->actingAs($job->employer)->get(route('employer.jobs.edit', $job))->assertForbidden();
-        $this->actingAs($job->employer)->patch(route('employer.jobs.close', $job));
+        $this->actingAs($job->employer)->patch(route('employer.jobs.close', $job), ['reason' => 'no_longer_needed']);
         $this->assertSame(JobStatus::Closed, $job->refresh()->status);
     }
 

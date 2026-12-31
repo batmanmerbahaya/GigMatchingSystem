@@ -10,11 +10,6 @@
 
         $user = auth()->user();
         $filters = ['all' => 'All', 'done' => 'Completed', 'ended' => 'Ended early'];
-        $notes = [
-            ApplicationStage::Withdrawn->value => 'You withdrew this application.',
-            ApplicationStage::Rejected->value => 'The Contract Entity chose not to proceed with this application.',
-            ApplicationStage::Cancelled->value => 'The job was closed or an account was deleted.',
-        ];
         $lastMonth = null;
     @endphp
 
@@ -83,8 +78,11 @@
                         <span class="h-title">{{ $job->title }}</span>
                         <span class="h-sub">{{ $employerName }} &middot; {{ $job->location->label() }}</span>
                         <span class="h-note">
-                            @if (isset($notes[$application->stage->value]))
-                                <x-icon name="info" />{{ $application->wasCancelledAfterAcceptance() ? 'The Contract Entity cancelled the job before its start date.' : $notes[$application->stage->value] }}
+                            @if ($application->stage->isEarlyEnding())
+                                <x-icon name="info" />{{ $application->isAt(ApplicationStage::Withdrawn) ? 'You withdrew this application.' : $application->whatEndedIt() }}
+                                @if ($reason = $application->endReasonText())
+                                    <span>Reason: {{ $reason }}</span>
+                                @endif
                             @else
                                 @if ($myReview)
                                     You rated {{ $employerName }} <x-stars :rating="$myReview->rating" />

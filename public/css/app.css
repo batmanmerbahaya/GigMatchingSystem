@@ -2467,7 +2467,8 @@ input[type="radio"] {
     backdrop-filter: blur(2px);
 }
 
-.dialog[open] {
+.dialog[open],
+.dialog:popover-open {
     animation: pop-in 0.16s ease-out;
 }
 
@@ -2725,6 +2726,16 @@ input[type="radio"] {
 .tracker-ended {
     margin: 0 0 1rem;
     font-size: 14px;
+}
+
+/* The reason under an applicant's stage */
+.end-reason {
+    max-width: 24ch;
+    margin: 6px 0 0;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--ink-muted);
+    overflow-wrap: anywhere;
 }
 
 /* Parties, reviews, comments, submissions */
@@ -3500,6 +3511,7 @@ input[type="radio"] {
 
     .sk,
     .dialog[open],
+    .dialog:popover-open,
     .c-item:target > .c-main {
         animation: none;
     }

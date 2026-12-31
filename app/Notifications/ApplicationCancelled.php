@@ -23,6 +23,8 @@ class ApplicationCancelled extends GigNotification
     {
         $job = $this->application->job;
 
+        $why = $this->application->endReasonText();
+
         return (new MailMessage)
             ->subject(($this->reason === self::JOB_CANCELLED ? 'Job cancelled: ' : 'Application cancelled: ').$job->title)
             ->greeting(MailText::line('Dear :name,', ['name' => $notifiable->name]))
@@ -32,6 +34,7 @@ class ApplicationCancelled extends GigNotification
                 self::JOB_CANCELLED => ':employer has cancelled ":title", for which you were accepted. The job will not take place on :dates.',
                 default => 'The job ":title" was closed, so your application was cancelled.',
             }, ['title' => $job->title, 'employer' => $job->employer->displayName(), 'dates' => $job->dateRangeLabel()]))
+            ->when($why, fn (MailMessage $mail) => $mail->line(MailText::line('Reason: :reason', ['reason' => $why])))
             ->action('Find more jobs', route('worker.jobs.index'));
     }
 }
