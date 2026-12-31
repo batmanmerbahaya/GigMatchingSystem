@@ -6,7 +6,6 @@ use App\Enums\ApplicationStage;
 use App\Enums\JobCategory;
 use App\Enums\JobStatus;
 use App\Enums\PayType;
-use App\Enums\ReportReason;
 use App\Http\Requests\CloseJobRequest;
 use App\Http\Requests\JobSearchRequest;
 use App\Http\Requests\StoreJobRequest;
@@ -163,7 +162,7 @@ class JobController extends Controller
     }
 
     /**
-     * UC02 View Job Details, with Apply (UC03) and Report Listing (UC07).
+     * UC02 View Job Details, with Apply (UC03).
      * Phone numbers are never shown here.
      */
     public function show(Request $request, Job $job): View
@@ -175,8 +174,6 @@ class JobController extends Controller
         return view('jobs.show', [
             'job' => $job,
             'application' => $job->applications()->where('user_id', $request->user()->id)->first(),
-            'hasReported' => $job->reports()->where('user_id', $request->user()->id)->exists(),
-            'reasons' => ReportReason::cases(),
         ]);
     }
 

@@ -31,7 +31,7 @@ class ApplicationPolicy
     }
 
     /**
-     * UC12 accept. A hidden job's applicants cannot be accepted.
+     * UC12 accept: while the job is open.
      */
     public function accept(User $user, Application $application): bool
     {
@@ -88,14 +88,6 @@ class ApplicationPolicy
         return $this->isOwner($user, $application)
             && $application->isAt(ApplicationStage::Accepted)
             && ! $application->job->hasStarted();
-    }
-
-    /**
-     * UC18 Post Comment: thread is open from Accepted until Completed.
-     */
-    public function comment(User $user, Application $application): bool
-    {
-        return $application->isParty($user) && $application->threadIsOpen();
     }
 
     /**

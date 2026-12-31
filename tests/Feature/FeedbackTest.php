@@ -4,16 +4,14 @@ namespace Tests\Feature;
 
 use App\Enums\ApplicationStage;
 use App\Models\Application;
-use App\Models\User;
-use App\Notifications\NewComment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 /**
- * UC18 Post Comment and UC19 Give Feedback.
+ * UC19 Give Feedback: who can rate, and once only. ReviewTest covers what others see.
  */
-class CommentAndFeedbackTest extends TestCase
+class FeedbackTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -22,43 +20,6 @@ class CommentAndFeedbackTest extends TestCase
         parent::setUp();
 
         Notification::fake();
-    }
-
-    public function test_both_parties_can_comment_and_the_other_party_is_emailed(): void
-    {
-        $application = Application::factory()->accepted()->create();
-
-        $this->actingAs($application->worker)
-            ->post(route('comments.store', $application), ['body' => 'Starting tomorrow.'])
-            ->assertRedirect();
-
-        Notification::assertSentTo($application->job->employer, NewComment::class);
-
-        $this->actingAs($application->job->employer)
-            ->post(route('comments.store', $application), ['body' => 'Great, thanks.']);
-
-        Notification::assertSentTo($application->worker, NewComment::class);
-        $this->assertDatabaseCount('comments', 2);
-    }
-
-    public function test_thread_is_closed_before_acceptance_after_completion_and_to_outsiders(): void
-    {
-        $applied = Application::factory()->create();
-        $this->actingAs($applied->worker)
-            ->post(route('comments.store', $applied), ['body' => 'Hello?'])
-            ->assertForbidden();
-
-        $completed = Application::factory()->completed()->create();
-        $this->actingAs($completed->worker)
-            ->post(route('comments.store', $completed), ['body' => 'Late note'])
-            ->assertForbidden();
-
-        $accepted = Application::factory()->accepted()->create();
-        $this->actingAs(User::factory()->gigWorker()->create())
-            ->post(route('comments.store', $accepted), ['body' => 'Spam'])
-            ->assertForbidden();
-
-        $this->assertDatabaseCount('comments', 0);
     }
 
     public function test_feedback_is_only_available_once_the_job_is_completed(): void

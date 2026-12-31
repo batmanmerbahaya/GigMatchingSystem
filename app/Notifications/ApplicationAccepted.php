@@ -18,7 +18,7 @@ class ApplicationAccepted extends GigNotification
             ->subject('Application accepted: '.$job->title)
             ->greeting(MailText::line('Dear :name,', ['name' => $notifiable->name]))
             ->line(MailText::line(':employer has accepted your application for ":title".', ['employer' => $job->employer->displayName(), 'title' => $job->title]))
-            ->line('You may now view each other\'s phone numbers and use the comment thread on the job tracker. Once the job is over, click Finish job there. The button is available from the start date, '.$job->start_date->format('j M Y').'.')
+            ->line('You may now view each other\'s phone numbers on the job tracker and contact each other by phone or WhatsApp. Once the job is over, click Finish job there. The button is available from the start date, '.$job->start_date->format('j M Y').'.')
             ->action('Open job tracker', route('applications.show', $this->application));
     }
 }

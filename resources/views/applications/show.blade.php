@@ -99,7 +99,6 @@
         @if ($application->isContract())
             @include('work.partials.files')
             @include('work.partials.section')
-            @include('applications.partials.thread')
         @endif
 
         @if ($application->canBeReviewed())

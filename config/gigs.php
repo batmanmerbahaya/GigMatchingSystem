@@ -35,9 +35,6 @@ return [
     // The average is shown from this many ratings. Before that a user is New.
     'review_min_ratings' => 3,
 
-    // A listing is hidden once this many distinct users report it. Section 8.
-    'report_threshold' => (int) env('GIG_REPORT_THRESHOLD', 3),
-
     // Files sent with Submit files. Section 5.
     'submissions' => [
         'max_files' => 5,

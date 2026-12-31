@@ -10,7 +10,6 @@ enum JobStatus: string
 
     case Open = 'open';
     case InProgress = 'in_progress';
-    case Hidden = 'hidden';
     case Closed = 'closed';
 
     public function label(): string
@@ -18,7 +17,6 @@ enum JobStatus: string
         return match ($this) {
             self::Open => 'Open',
             self::InProgress => 'In progress',
-            self::Hidden => 'Hidden',
             self::Closed => 'Closed',
         };
     }

@@ -20,7 +20,7 @@
             <div class="slip-stack" aria-live="polite">
                 @if (! $verified)
                     <p class="slip-text is-on">
-                        Please open the verification link sent to your email address before you {{ $user->isGigWorker() ? 'apply for or report jobs' : 'post jobs' }}. You may browse the site in the meantime.
+                        Please open the verification link sent to your email address before you {{ $user->isGigWorker() ? 'apply for jobs' : 'post jobs' }}. You may browse the site in the meantime.
                     </p>
                 @elseif ($upNext->isEmpty())
                     <p class="slip-text is-on">{{ $user->isGigWorker() ? 'There are no pending actions. Open jobs are listed below.' : 'There are no pending actions. New applicants will appear here.' }}</p>

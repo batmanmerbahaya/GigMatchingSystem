@@ -109,7 +109,7 @@ class ApplicationController extends Controller
 
     /**
      * UC17 Track Job Progress. Both parties see the tracker; phone numbers,
-     * work and comments appear only from Accepted onwards.
+     * files and Not finished notes appear only from Accepted onwards.
      */
     public function show(Request $request, Application $application): View
     {
@@ -121,8 +121,7 @@ class ApplicationController extends Controller
             'worker.gigWorker',
             'submissions' => fn ($query) => $query->orderByDesc('submitted_at')->orderByDesc('id'),
             'submissions.files',
-            'comments' => fn ($query) => $query->orderBy('created_at')->orderBy('id'),
-            'comments.author',
+            'notFinishedNotes',
             'reviews.reviewer',
         ]);
 
@@ -158,7 +157,7 @@ class ApplicationController extends Controller
     }
 
     /**
-     * UC12 accept: reveal phones, open the comment thread, reject the
+     * UC12 accept: reveal phones, reject the
      * other applicants and set the job to in progress.
      */
     public function accept(Application $application): RedirectResponse

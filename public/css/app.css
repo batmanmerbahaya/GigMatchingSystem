@@ -947,12 +947,6 @@ img {
     color: var(--done-fg);
 }
 
-/* Orange: needs attention */
-.badge-hidden {
-    background-color: var(--warn-bg);
-    color: var(--warn-fg);
-}
-
 /* Grey: ended by choice */
 .badge-closed,
 .badge-withdrawn {
@@ -1669,45 +1663,6 @@ img {
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: 10px;
-}
-
-.report summary {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--bad-fg);
-    cursor: pointer;
-    list-style: none;
-}
-
-.report summary::-webkit-details-marker {
-    display: none;
-}
-
-.report summary .i {
-    width: 16px;
-    height: 16px;
-}
-
-.report summary .chev {
-    margin-left: auto;
-    transition: transform 0.15s ease;
-}
-
-.report[open] summary .chev {
-    transform: rotate(180deg);
-}
-
-.report summary:focus-visible {
-    outline: 2px solid var(--teal-600);
-    outline-offset: 3px;
-    border-radius: 6px;
-}
-
-.report-body {
-    margin-top: 14px;
 }
 
 /* Older detail markup (employer pages) */
@@ -2757,7 +2712,7 @@ input[type="radio"] {
     overflow-wrap: anywhere;
 }
 
-/* Parties, reviews, comments, submissions */
+/* Parties, reviews, submissions */
 .party-role {
     margin: 0;
     font-size: 12px;
@@ -2806,23 +2761,6 @@ input[type="radio"] {
 
 .review-card .stars {
     margin-right: 6px;
-}
-
-.report-box {
-    padding: 14px 16px;
-    background-color: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-lg);
-}
-
-.report-box summary {
-    cursor: pointer;
-    font-weight: 700;
-    color: var(--bad-fg);
-}
-
-.report-box[open] summary {
-    margin-bottom: 14px;
 }
 
 .inline-details summary {
@@ -2908,299 +2846,6 @@ input[type="radio"] {
 
 .submission-actions form {
     margin: 0;
-}
-
-.thread {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin-bottom: 1.25rem;
-}
-
-.comment {
-    max-width: 85%;
-    padding: 10px 14px;
-    border-radius: 16px 16px 16px 4px;
-    background-color: var(--sunken);
-}
-
-.comment-mine {
-    align-self: flex-end;
-    background-color: var(--teal-50);
-    border-radius: 16px 16px 4px 16px;
-}
-
-.comment-meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    align-items: baseline;
-    font-size: 12.5px;
-}
-
-.comment-tag {
-    padding: 1px 8px;
-    border-radius: 999px;
-    background-color: var(--surface);
-    border: 1px solid var(--line);
-    font-size: 11.5px;
-    font-weight: 700;
-}
-
-.comment-body {
-    margin: 4px 0 0;
-}
-
-.comment-form .form-row-between {
-    align-items: flex-end;
-    gap: 1rem;
-}
-
-.comment-form .form-row-between .form-group {
-    margin-bottom: 0;
-}
-
-/* Comment thread: replies sit under the comment they answer, indented with a thread line */
-.thread-list {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-}
-
-.c-item {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    scroll-margin-top: calc(var(--nav-height) + 24px);
-}
-
-.c-main {
-    display: grid;
-    grid-template-columns: 32px minmax(0, 1fr);
-    gap: 12px;
-    padding: 10px 12px;
-    border-radius: 14px;
-}
-
-.c-item.is-mine > .c-main {
-    background-color: var(--teal-50);
-}
-
-/* The comment you just posted glows briefly (the page opens at #comment-id) */
-.c-item:target > .c-main {
-    animation: c-flash 2.2s ease-out;
-}
-
-@keyframes c-flash {
-    from { background-color: var(--amber-100); }
-}
-
-.c-avatar {
-    width: 32px;
-    height: 32px;
-    font-size: 11.5px;
-}
-
-.c-col {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    min-width: 0;
-}
-
-.c-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 2px 8px;
-    font-size: 12.5px;
-    color: var(--ink-muted);
-}
-
-.c-head b {
-    font-size: 13.5px;
-    font-weight: 700;
-    color: var(--ink);
-}
-
-.c-time {
-    font-variant-numeric: tabular-nums;
-}
-
-.c-tag {
-    padding: 1px 8px;
-    border-radius: 999px;
-    background-color: var(--surface);
-    border: 1px solid var(--line);
-    font-size: 11.5px;
-    font-weight: 700;
-}
-
-.c-replyto {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 12px;
-    color: var(--ink-muted);
-}
-
-.c-replyto .i {
-    width: 12px;
-    height: 12px;
-}
-
-.c-body {
-    margin: 0;
-    font-size: 14px;
-    line-height: 1.55;
-}
-
-.reply-details > summary {
-    list-style: none;
-}
-
-.reply-details > summary::-webkit-details-marker {
-    display: none;
-}
-
-.c-reply-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    margin: 2px 0 0 -6px;
-    padding: 3px 8px 3px 6px;
-    border-radius: 8px;
-    font-size: 12.5px;
-    font-weight: 700;
-    color: var(--teal-700);
-    cursor: pointer;
-}
-
-.c-reply-btn .i {
-    width: 14px;
-    height: 14px;
-}
-
-.c-reply-btn:hover,
-.reply-details[open] > .c-reply-btn {
-    background-color: var(--teal-50);
-}
-
-.c-item.is-mine > .c-main .c-reply-btn:hover,
-.c-item.is-mine > .c-main .reply-details[open] > .c-reply-btn {
-    background-color: var(--teal-100);
-}
-
-.c-reply-btn:focus-visible {
-    outline: 2px solid var(--teal-600);
-    outline-offset: 1px;
-}
-
-.c-replies {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    margin-left: 27px;
-    padding-left: 14px;
-    border-left: 2px solid var(--line);
-}
-
-/* After three levels, replies line up and say who they answer, so the thread never gets too narrow */
-.c-replies .c-replies .c-replies .c-replies {
-    margin-left: 0;
-    padding-left: 0;
-    border-left: 0;
-}
-
-.reply-box {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin: 8px 0 4px;
-    padding: 12px;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    background-color: var(--surface);
-    box-shadow: var(--shadow-1);
-}
-
-.reply-to {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12.5px;
-    font-weight: 700;
-    color: var(--teal-700);
-}
-
-.reply-to .i {
-    width: 14px;
-    height: 14px;
-}
-
-.reply-box .form-textarea {
-    min-height: 64px;
-}
-
-.reply-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 8px;
-}
-
-.reply-hint {
-    margin-right: auto;
-    font-size: 12px;
-    color: var(--ink-muted);
-}
-
-.composer {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin-top: 14px;
-    padding-top: 16px;
-    border-top: 1px solid var(--line);
-}
-
-.composer .form-label {
-    margin: 0;
-}
-
-.composer-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: flex-end;
-    gap: 10px;
-}
-
-.composer-row .reply-hint {
-    align-self: center;
-}
-
-.composer-about {
-    width: 220px;
-    max-width: 100%;
-    margin: 0 auto 0 0;
-}
-
-.composer-about + .reply-hint {
-    margin-right: 0;
-}
-
-.count-chip {
-    align-self: center;
-    padding: 3px 10px;
-    border-radius: 999px;
-    background-color: var(--sunken);
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--ink-muted);
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
 }
 
 /* --------------------------------------------------------------------------
@@ -3343,7 +2988,7 @@ input[type="radio"] {
     font-size: 13px;
 }
 
-/* Keep the line breaks people type in descriptions, notes and comments. */
+/* Keep the line breaks people type in descriptions and notes. */
 .text-prewrap {
     white-space: pre-line;
     overflow-wrap: anywhere;
@@ -3411,7 +3056,7 @@ input[type="radio"] {
         display: grid;
     }
 
-    /* Anything scrolled into view (by the keyboard, a link to a comment, a tap) stops above the bar. */
+    /* Anything scrolled into view (by the keyboard, a link, a tap) stops above the bar. */
     html:has(.bnav) {
         scroll-padding-bottom: calc(var(--bnav-height) + 16px + env(safe-area-inset-bottom, 0px));
     }
@@ -3496,21 +3141,6 @@ input[type="radio"] {
         margin-left: auto;
     }
 
-    .comment {
-        max-width: 100%;
-    }
-
-    .c-replies {
-        margin-left: 15px;
-        padding-left: 10px;
-    }
-
-    .c-replies .c-replies .c-replies {
-        margin-left: 0;
-        padding-left: 0;
-        border-left: 0;
-    }
-
     .pay-slider {
         order: -1;
         flex-basis: 100%;
@@ -3519,10 +3149,6 @@ input[type="radio"] {
     .pay-box {
         flex: 1;
         width: auto;
-    }
-
-    .reply-hint {
-        display: none;
     }
 }
 
@@ -3535,8 +3161,7 @@ input[type="radio"] {
 
     .sk,
     .dialog[open],
-    .dialog:popover-open,
-    .c-item:target > .c-main {
+    .dialog:popover-open {
         animation: none;
     }
 

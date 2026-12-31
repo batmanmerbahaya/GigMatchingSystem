@@ -1,5 +1,5 @@
 {{--
-    UC02 View Job Details, with Apply (UC03) and Report Listing (UC07).
+    UC02 View Job Details, with Apply (UC03).
     Used as the full page and, on wide screens, inside the Find Jobs split view (app.js reads [data-job-detail]).
     Phone numbers are never shown here.
 --}}
@@ -74,48 +74,4 @@
             </form>
         @endif
     </div>
-
-    {{-- UC07 Report Listing --}}
-    @if ($hasReported)
-        <div class="detail-section">
-            <p class="text-muted text-small">You have reported this listing.</p>
-        </div>
-    @elseif ($job->isOpen())
-        <div class="detail-section">
-            <details class="report" @if ($errors->hasAny(['reason', 'note'])) open @endif>
-                <summary><x-icon name="flag" />Report this listing<x-icon name="chevron" class="chev" /></summary>
-                <div class="report-body">
-                    @if (auth()->user()->hasVerifiedEmail())
-                        <form method="POST" action="{{ route('worker.jobs.report', $job) }}">
-                            @csrf
-                            <div class="form-group">
-                                <label for="reason" class="form-label">Reason</label>
-                                <select id="reason" name="reason" class="form-select @error('reason') is-invalid @enderror"
-                                        data-reason required>
-                                    <option value="" disabled @selected(! old('reason'))>Choose a reason</option>
-                                    @foreach ($reasons as $reason)
-                                        <option value="{{ $reason->value }}" @selected(old('reason') === $reason->value)>{{ $reason->label() }}</option>
-                                    @endforeach
-                                </select>
-                                @error('reason')
-                                    <p class="form-error">{{ $message }}</p>
-                                @enderror
-                            </div>
-                            <div class="form-group">
-                                <label for="note" class="form-label">Note <span class="form-hint">(required for Other)</span></label>
-                                <textarea id="note" name="note" rows="3" maxlength="1000" data-reason-note
-                                          class="form-textarea @error('note') is-invalid @enderror">{{ old('note') }}</textarea>
-                                @error('note')
-                                    <p class="form-error">{{ $message }}</p>
-                                @enderror
-                            </div>
-                            <button type="submit" class="btn btn-danger btn-sm">Submit report</button>
-                        </form>
-                    @else
-                        <p class="text-muted text-small">Verify your email address to report a listing.</p>
-                    @endif
-                </div>
-            </details>
-        </div>
-    @endif
 </article>

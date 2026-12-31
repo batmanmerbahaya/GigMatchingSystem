@@ -6,7 +6,7 @@
     <x-gate-face name="verify" title="Verify email" line="One click left. Check your email.">
         <h1 class="auth-title">Verify your email</h1>
         <p class="auth-subtitle">
-            You need a verified email address to post a job, apply for a job or report a listing.
+            You need a verified email address to post a job or apply for a job.
             Click the link we emailed to you. If it did not arrive, we can send another.
         </p>
 

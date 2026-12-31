@@ -137,7 +137,7 @@ class Application extends Model
     }
 
     /**
-     * Accepted or later: phones revealed, work and comments visible.
+     * Accepted or later: phones revealed, work and Not finished notes visible.
      */
     public function isContract(): bool
     {
@@ -178,14 +178,6 @@ class Application extends Model
     public function reviewsAreVisible(): bool
     {
         return $this->reviews->count() > 1 || ($this->reviewsAppearAt()?->isPast() ?? false);
-    }
-
-    /**
-     * The comment thread is open until the job is Completed.
-     */
-    public function threadIsOpen(): bool
-    {
-        return $this->isAt(ApplicationStage::Accepted);
     }
 
     /**

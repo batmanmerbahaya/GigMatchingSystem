@@ -59,7 +59,7 @@ class ApplicationFlowTest extends TestCase
             ->assertRedirect(route('verification.notice'));
 
         $worker = User::factory()->gigWorker()->create();
-        foreach ([Job::factory()->hidden()->create(), Job::factory()->closed()->create()] as $job) {
+        foreach ([Job::factory()->inProgress()->create(), Job::factory()->closed()->create()] as $job) {
             $this->actingAs($worker)->post(route('worker.jobs.apply', $job))
                 ->assertRedirect(route('worker.jobs.index'))
                 ->assertSessionHas('error', 'This job is no longer open.');
@@ -90,14 +90,6 @@ class ApplicationFlowTest extends TestCase
 
         // At most one accepted worker.
         $this->actingAs($job->employer)->patch(route('employer.applications.accept', $other))->assertForbidden();
-    }
-
-    public function test_applicants_of_a_hidden_job_cannot_be_accepted(): void
-    {
-        $job = Job::factory()->hidden()->create();
-        $application = Application::factory()->for($job)->create();
-
-        $this->actingAs($job->employer)->patch(route('employer.applications.accept', $application))->assertForbidden();
     }
 
     public function test_only_the_owner_can_accept_or_reject(): void

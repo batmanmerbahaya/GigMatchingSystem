@@ -6,7 +6,7 @@ use Illuminate\Support\HtmlString;
 
 /**
  * A line of an email that contains people's own words: names, job titles,
- * application messages and comments.
+ * application messages and notes.
  *
  * Laravel's emails are written in Markdown, so text such as
  * "[Claim RM500](https://...)" or "![](https://...)" would become a real

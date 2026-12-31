@@ -130,24 +130,15 @@ class DatabaseSeeder extends Seeder
         $contract = Application::factory()->accepted()->for($poster)->for($worker, 'worker')->create([
             'message' => 'I am a graphic design student and have made posters for my college club and a local bakery. I can send the first draft within two days.',
         ]);
-        $first = Submission::factory()->for($contract)->create([
+        Submission::factory()->for($contract)->create([
             'note' => 'First draft of the poster, A3 size. Let me know what you would like to change.',
             'submitted_at' => now()->subDay(),
         ]);
-        $feedback = new Comment(['body' => 'Please make the price bigger and use our logo colours.', 'submission_id' => $first->id]);
+        $feedback = new Comment(['body' => 'Please make the price bigger and use our logo colours.']);
         $feedback->return_reason = Reason::NotAsDescribed;
         $feedback->application_id = $contract->id;
         $feedback->user_id = $employer->id;
         $feedback->save();
-        // The worker answers that comment directly, so the thread shows a reply.
-        $reply = new Comment([
-            'body' => 'Done. The price is bigger now and I used your logo colours. It is in the second draft.',
-            'submission_id' => $first->id,
-            'parent_id' => $feedback->id,
-        ]);
-        $reply->application_id = $contract->id;
-        $reply->user_id = $worker->id;
-        $reply->save();
         Submission::factory()->for($contract)->create(['note' => 'Second draft with the bigger prices and your logo colours.']);
         $contract->forceFill(['worker_finished_at' => now()])->save();
 

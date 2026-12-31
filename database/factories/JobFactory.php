@@ -82,11 +82,6 @@ class JobFactory extends Factory
         return $this->state(fn (array $attributes) => ['status' => JobStatus::InProgress]);
     }
 
-    public function hidden(): static
-    {
-        return $this->state(fn (array $attributes) => ['status' => JobStatus::Hidden]);
-    }
-
     public function closed(): static
     {
         return $this->state(fn (array $attributes) => ['status' => JobStatus::Closed]);

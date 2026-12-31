@@ -21,12 +21,16 @@ class FinishJobMigrationTest extends TestCase
 
     private const NEXT = 'migrations/2027_01_01_000001_separate_files_from_finish_job.php';
 
+    private const LAST = 'migrations/2027_01_01_000003_simplify_comments.php';
+
     public function test_old_jobs_keep_their_place_in_the_new_stages(): void
     {
         $ids = Application::factory()->count(5)->accepted()->create()->pluck('id');
         [$working, $pending, $toPay, $confirmed, $rated] = $ids->all();
         $migration = require database_path(self::FILE);
         $next = require database_path(self::NEXT);
+        $last = require database_path(self::LAST);
+        $last->down();
         $next->down();
         $migration->down();
 
@@ -53,6 +57,7 @@ class FinishJobMigrationTest extends TestCase
         $this->assertFalse(Schema::hasColumns('applications', ['confirmed_at']));
         $this->assertFalse(Schema::hasColumn('submissions', 'approval_reminded_at'));
         $next->up();
+        $last->up();
     }
 
     /**
@@ -63,6 +68,8 @@ class FinishJobMigrationTest extends TestCase
         $application = Application::factory()->started()->workerFinished()->create();
         $employer = $application->job->user_id;
         $next = require database_path(self::NEXT);
+        $last = require database_path(self::LAST);
+        $last->down();
         $next->down();
         $this->assertSame(['pending'], DB::table('submissions')->pluck('status')->all());
         DB::table('submissions')->delete();
@@ -86,5 +93,10 @@ class FinishJobMigrationTest extends TestCase
         $this->assertNull(DB::table('comments')->find($withReason)->submission_id);
         $this->assertNotNull($application->refresh()->worker_finished_at);
         $this->assertFalse(Schema::hasColumn('submissions', 'status'));
+
+        // The notes keep their text and reason without the two old columns.
+        $last->up();
+        $this->assertEqualsCanonicalizing(['id', 'application_id', 'user_id', 'body', 'return_reason', 'created_at'], Schema::getColumnListing('comments'));
+        $this->assertSame('files_missing', DB::table('comments')->find($withReason)->return_reason);
     }
 }

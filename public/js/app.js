@@ -14,7 +14,6 @@
  *   data-flash                                toast that fades out automatically
  *   data-skeleton="jobs|list|table|detail|form"  show a skeleton while that link loads
  *   data-rate="url" data-rate-name="Name"     open the star rating dialog (History)
- *   details[data-reply] / data-reply-cancel   reply box under a comment (job tracker)
  *   data-modal-target="id" / data-modal-close modal overlays
  *
  * Find Jobs has its own file (find.js), and so do the stub (tickets.js) and Log in / Sign up (gate.js, landing.js). They use the helpers shared as window.GigApp.
@@ -450,61 +449,6 @@
     }
 
     /* ----------------------------------------------------------------------
-       Comment thread: one reply box open at a time, Ctrl + Enter sends, Esc closes
-       ---------------------------------------------------------------------- */
-
-    function closeReply(details) {
-        details.open = false;
-        var summary = details.querySelector('summary');
-        if (summary) {
-            summary.focus();
-        }
-    }
-
-    function initReplies() {
-        // "toggle" does not bubble, so listen while it travels down.
-        document.addEventListener('toggle', function (event) {
-            var details = event.target;
-            if (!details.matches || !details.matches('details[data-reply]') || !details.open) {
-                return;
-            }
-            document.querySelectorAll('details[data-reply][open]').forEach(function (other) {
-                if (other !== details) {
-                    other.open = false;
-                }
-            });
-            var field = details.querySelector('textarea');
-            if (field) {
-                field.focus();
-            }
-        }, true);
-
-        document.addEventListener('click', function (event) {
-            var cancel = event.target.closest('[data-reply-cancel]');
-            var details = cancel && cancel.closest('details[data-reply]');
-            if (details) {
-                closeReply(details);
-            }
-        });
-
-        document.addEventListener('keydown', function (event) {
-            var field = event.target;
-            if (!(field instanceof HTMLTextAreaElement) || !field.form || !field.closest('details[data-reply], .composer')) {
-                return;
-            }
-            if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-                event.preventDefault();
-                if (field.value.trim() !== '') {
-                    submitForm(field.form);
-                }
-            } else if (event.key === 'Escape' && field.closest('details[data-reply]')) {
-                event.preventDefault();
-                closeReply(field.closest('details[data-reply]'));
-            }
-        });
-    }
-
-    /* ----------------------------------------------------------------------
        Start
        ---------------------------------------------------------------------- */
 
@@ -520,7 +464,6 @@
 
     document.addEventListener('DOMContentLoaded', function () {
         initModals();
-        initReplies();
         initTopnav();
         initConfirm();
         initFlash();

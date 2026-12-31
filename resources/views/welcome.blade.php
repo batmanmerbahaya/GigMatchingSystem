@@ -47,7 +47,7 @@
                 <h1 class="landing-title">Short-term jobs, <span class="hl">all in one place.</span></h1>
                 <p class="landing-subtitle">
                     One platform in place of scattered WhatsApp, Telegram and Facebook groups. Search the listings,
-                    apply, track every stage of the job and keep your work and messages together.
+                    apply, track every stage of the job and keep your files in one place.
                 </p>
                 <div class="landing-actions">
                     <a href="{{ route('register') }}" class="btn btn-primary btn-lg">Create a free account</a>
@@ -56,7 +56,7 @@
                 <ul class="trust">
                     <li><x-icon name="check-circle" />Jobs of up to {{ config('gigs.max_job_days') }} days</li>
                     <li><x-icon name="check-circle" />Phone numbers stay private until you are accepted</li>
-                    <li><x-icon name="check-circle" />Fake listings can be reported</li>
+                    <li><x-icon name="check-circle" />Read reviews before you apply</li>
                 </ul>
             </div>
 
@@ -140,7 +140,7 @@
                 <div class="feature-card">
                     <span class="tile t-food" aria-hidden="true"><x-icon name="shield" /></span>
                     <h2 class="feature-title">Safety and trust</h2>
-                    <p class="feature-text">Phone numbers stay private until a Gig Worker is accepted, and users can report fake listings.</p>
+                    <p class="feature-text">Phone numbers stay private until a Gig Worker is accepted, and both parties can read reviews before they decide.</p>
                 </div>
             </section>
         </div>

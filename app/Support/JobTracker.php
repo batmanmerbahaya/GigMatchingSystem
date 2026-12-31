@@ -315,7 +315,7 @@ final class JobTracker
             $cancelled = collect();
 
             if ($user->isContractEntity()) {
-                foreach ($jobs->whereIn('status', [JobStatus::Open, JobStatus::Hidden]) as $job) {
+                foreach ($jobs->where('status', JobStatus::Open) as $job) {
                     $cancelled = $cancelled->merge($job->closeListing(Reason::AccountDeleted));
                 }
             } else {

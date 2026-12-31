@@ -158,7 +158,7 @@
                     <h2 class="panel-title">Delete account</h2>
                     <p class="panel-subtitle">
                         Your name, email, phone number and profile details are removed. Your open jobs are closed and
-                        pending applications cancelled. Past jobs, submissions, comments and reviews are kept, under
+                        pending applications cancelled. Past jobs, submissions, notes and reviews are kept, under
                         the name "Deleted account", so the other party keeps their records.
                     </p>
                 </div>

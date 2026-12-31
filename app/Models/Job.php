@@ -70,11 +70,6 @@ class Job extends Model
         return $this->hasMany(Application::class);
     }
 
-    public function reports(): HasMany
-    {
-        return $this->hasMany(Report::class);
-    }
-
     /**
      * The accepted application, which acts as the contract.
      */
@@ -95,7 +90,7 @@ class Job extends Model
     }
 
     /**
-     * Scope: jobs that appear in search. Hidden and closed jobs never do, and
+     * Scope: jobs that appear in search. Jobs in progress and closed jobs never do, and
      * neither does a job past its end date, even before gigs:close-ended closes it.
      */
     public function scopeOpen(Builder $query): Builder
@@ -126,11 +121,6 @@ class Job extends Model
     public function hasEnded(): bool
     {
         return $this->end_date->lt(today());
-    }
-
-    public function isHidden(): bool
-    {
-        return $this->status === JobStatus::Hidden;
     }
 
     public function payLabel(): string

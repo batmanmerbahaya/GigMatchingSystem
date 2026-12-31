@@ -45,7 +45,7 @@ enum ApplicationStage: string
 
     /**
      * Stages in which the accepted application acts as the contract:
-     * phone numbers are revealed and work and comments are visible.
+     * phone numbers are revealed and files and Not finished notes are visible.
      *
      * @return array<int, self>
      */

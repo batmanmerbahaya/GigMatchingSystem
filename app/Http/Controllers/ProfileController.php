@@ -77,7 +77,7 @@ class ProfileController extends Controller
      *
      * Blocked while the user has an accepted job that is not yet Completed.
      * Open jobs are closed and pending applications cancelled. Jobs,
-     * applications, submissions, comments and reviews are kept so the
+     * applications, submissions, notes and reviews are kept so the
      * other party keeps their records.
      */
     public function destroy(Request $request): RedirectResponse

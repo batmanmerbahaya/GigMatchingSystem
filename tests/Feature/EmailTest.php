@@ -7,6 +7,7 @@ use App\Models\Job;
 use App\Models\User;
 use App\Notifications\ApplicationAccepted;
 use App\Notifications\JobCompleted;
+use App\Notifications\NotFinished;
 use App\Support\MailText;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\URL;
@@ -67,10 +68,9 @@ class EmailTest extends TestCase
         $this->actingAs($worker)->post(route('worker.jobs.apply', $job), ['message' => self::TRICK]);
         $application = Application::firstOrFail();
         $this->actingAs($employer)->patch(route('employer.applications.accept', $application));
-        $this->actingAs($worker)->post(route('comments.store', $application), ['body' => self::TRICK]);
 
         $emails = $this->sent();
-        $this->assertCount(3, $emails);
+        $this->assertCount(2, $emails);
         array_map(fn (Email $email) => $this->assertPlain($email), $emails);
         // Subjects are plain text already, so they keep the title as typed.
         $this->assertSame('New application: '.self::TRICK, $emails[0]->getSubject());
@@ -90,8 +90,8 @@ class EmailTest extends TestCase
         $application = Application::factory()->completed()->create();
         $this->assertStringEndsWith('#feedback', (new JobCompleted($application))->toMail($application->worker)->actionUrl);
 
-        $this->actingAs($application->worker)->post(route('comments.store', Application::factory()->accepted()->create(['user_id' => $application->user_id])), ['body' => 'Hello']);
-        $this->assertMatchesRegularExpression('/#comment-\d+/', $this->sent()[0]->getTextBody());
+        $note = $application->comments()->make(['body' => 'The logo is missing.']);
+        $this->assertStringEndsWith('#work', (new NotFinished($application, $note))->toMail($application->worker)->actionUrl);
     }
 
     public function test_the_finish_job_emails_say_the_right_thing_to_each_party(): void

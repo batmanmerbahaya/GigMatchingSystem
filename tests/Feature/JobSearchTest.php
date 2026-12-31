@@ -29,14 +29,12 @@ class JobSearchTest extends TestCase
     public function test_only_open_jobs_appear_in_search(): void
     {
         Job::factory()->create(['title' => 'Open gig']);
-        Job::factory()->hidden()->create(['title' => 'Hidden gig']);
         Job::factory()->closed()->create(['title' => 'Closed gig']);
         Job::factory()->inProgress()->create(['title' => 'Busy gig']);
 
         $this->actingAs($this->worker)->get('/worker/jobs')
             ->assertOk()
             ->assertSee('Open gig')
-            ->assertDontSee('Hidden gig')
             ->assertDontSee('Closed gig')
             ->assertDontSee('Busy gig');
     }
@@ -155,12 +153,12 @@ class JobSearchTest extends TestCase
             ->assertDontSee('017-1112222');
     }
 
-    public function test_workers_cannot_view_hidden_or_closed_jobs_they_did_not_apply_to(): void
+    public function test_workers_cannot_view_taken_or_closed_jobs_they_did_not_apply_to(): void
     {
-        $hidden = Job::factory()->hidden()->create();
+        $taken = Job::factory()->inProgress()->create();
         $closed = Job::factory()->closed()->create();
 
-        $this->actingAs($this->worker)->get(route('worker.jobs.show', $hidden))->assertForbidden();
+        $this->actingAs($this->worker)->get(route('worker.jobs.show', $taken))->assertForbidden();
         $this->actingAs($this->worker)->get(route('worker.jobs.show', $closed))->assertForbidden();
     }
 }

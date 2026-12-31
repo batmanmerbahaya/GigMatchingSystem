@@ -77,11 +77,9 @@ class JobEndDateTest extends TestCase
         $this->assertTrue($job->employer->can('close', $job));
     }
 
-    public function test_the_task_closes_open_and_hidden_jobs_and_emails_pending_applicants(): void
+    public function test_the_task_closes_open_jobs_and_emails_pending_applicants(): void
     {
         $job = $this->job(self::ENDED);
-        $hidden = $this->job(self::ENDED);
-        $hidden->forceFill(['status' => JobStatus::Hidden])->save();
         $pending = Application::factory()->for($job)->create();
         $withdrawn = Application::factory()->for($job)->create(['stage' => ApplicationStage::Withdrawn, 'ended_at' => now()]);
 
@@ -89,7 +87,6 @@ class JobEndDateTest extends TestCase
         $this->artisan('gigs:close-ended')->assertSuccessful();
 
         $this->assertSame(JobStatus::Closed, $job->refresh()->status);
-        $this->assertSame(JobStatus::Closed, $hidden->refresh()->status);
         $this->assertSame(ApplicationStage::Cancelled, $pending->refresh()->stage);
         $this->assertSame(ApplicationStage::Withdrawn, $withdrawn->refresh()->stage);
         Notification::assertSentToTimes($pending->worker, ApplicationCancelled::class, 1);

@@ -39,9 +39,4 @@ class Submission extends Model
     {
         return $this->hasMany(SubmissionFile::class);
     }
-
-    public function comments(): HasMany
-    {
-        return $this->hasMany(Comment::class);
-    }
 }

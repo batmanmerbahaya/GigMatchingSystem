@@ -1,6 +1,6 @@
 {{--
     Finish job (UC06, UC13), the same for every category, from the start date. Only a click.
-    The Contract Entity may answer Not finished.
+    The Contract Entity may answer Not finished. Each answer stays here with its reason and note.
 --}}
 @php
     use App\Enums\ApplicationStage;
@@ -80,5 +80,18 @@
         @else
             <p class="text-muted">The job is Completed.</p>
         @endif
+
+        @foreach ($application->notFinishedNotes as $note)
+            <div class="review-card">
+                <p class="review-heading">{{ $isWorker ? $otherParty->displayName() : 'You' }} answered Not finished</p>
+                <span class="text-muted text-small">{{ $note->created_at->format('j M Y, g:i A') }}</span>
+                @if ($why = $note->returnReasonText())
+                    <p class="detail-text">Reason: {{ $why }}</p>
+                @endif
+                @if (filled($note->body))
+                    <p class="detail-text text-prewrap">{{ $note->body }}</p>
+                @endif
+            </div>
+        @endforeach
     </div>
 </section>

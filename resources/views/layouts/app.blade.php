@@ -27,7 +27,7 @@
                 'verification-link-sent' => 'A new verification link has been sent to your email address.',
                 'profile-updated' => 'Profile saved.',
                 'password-updated' => 'Password updated.',
-                'email-verified' => 'Email verified. You may now '.(auth()->user()->isGigWorker() ? 'apply for and report jobs.' : 'post jobs.'),
+                'email-verified' => 'Email verified. You may now '.(auth()->user()->isGigWorker() ? 'apply for jobs.' : 'post jobs.'),
             ];
         @endphp
 
@@ -36,7 +36,7 @@
             <div class="alert alert-warning alert-with-action" role="status">
                 <span>
                     Please verify your email address. You need a verified email to
-                    {{ auth()->user()->isGigWorker() ? 'apply for or report jobs' : 'post jobs' }}.
+                    {{ auth()->user()->isGigWorker() ? 'apply for jobs' : 'post jobs' }}.
                 </span>
                 <form method="POST" action="{{ route('verification.send') }}">
                     @csrf

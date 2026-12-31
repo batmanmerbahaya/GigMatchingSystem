@@ -52,13 +52,13 @@ class JobPolicy
     }
 
     /**
-     * UC11 Close Job: open or hidden listings. An in-progress job ends
-     * through Finish job instead.
+     * UC11 Close Job: open listings, also after the end date. A job in
+     * progress ends through Finish job instead.
      */
     public function close(User $user, Job $job): bool
     {
         return $this->manage($user, $job)
-            && in_array($job->status, [JobStatus::Open, JobStatus::Hidden], true);
+            && $job->status === JobStatus::Open;
     }
 
     /**
@@ -69,16 +69,6 @@ class JobPolicy
         return $user->isGigWorker()
             && $job->isOpen()
             && ! $this->hasApplied($user, $job);
-    }
-
-    /**
-     * UC07 Report Listing: once per user, only while the listing is open.
-     */
-    public function report(User $user, Job $job): bool
-    {
-        return $user->isGigWorker()
-            && $job->isOpen()
-            && ! $job->reports()->where('user_id', $user->id)->exists();
     }
 
     private function hasApplied(User $user, Job $job): bool

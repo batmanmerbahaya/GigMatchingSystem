@@ -22,7 +22,7 @@ class CloseEndedJobs extends Command
     public function handle(): int
     {
         $jobs = Job::query()
-            ->whereIn('status', [JobStatus::Open->value, JobStatus::Hidden->value])
+            ->where('status', JobStatus::Open->value)
             ->whereDate('end_date', '<', today())
             ->get();
 

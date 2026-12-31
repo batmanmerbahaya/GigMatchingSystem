@@ -1,12 +1,10 @@
 <?php
 
 use App\Http\Controllers\ApplicationController;
-use App\Http\Controllers\CommentController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\JobController;
 use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\ReportController;
 use App\Http\Controllers\WorkController;
 use App\Models\Job;
 use Illuminate\Support\Facades\Route;
@@ -28,8 +26,8 @@ Route::get('/dashboard', DashboardController::class)
 |--------------------------------------------------------------------------
 | Gig Worker routes
 |--------------------------------------------------------------------------
-| role:gig_worker returns 403 to Contract Entities. Applying and reporting
-| also need a verified email (verify-later). Policies check ownership and
+| role:gig_worker returns 403 to Contract Entities. Applying also
+| needs a verified email (verify-later). Policies check ownership and
 | the job tracker stage inside each action.
 */
 Route::middleware(['auth', 'role:gig_worker'])
@@ -41,9 +39,6 @@ Route::middleware(['auth', 'role:gig_worker'])
         Route::post('/jobs/{job}/apply', [ApplicationController::class, 'store'])                       // UC03
             ->middleware(['verified', 'throttle:10,1'])
             ->name('jobs.apply');
-        Route::post('/jobs/{job}/report', [ReportController::class, 'store'])                           // UC07
-            ->middleware(['verified', 'throttle:10,1'])
-            ->name('jobs.report');
 
         Route::get('/applications', [ApplicationController::class, 'index'])->name('applications.index'); // UC05
         Route::patch('/applications/{application}/withdraw', [ApplicationController::class, 'withdraw'])  // UC04
@@ -102,14 +97,11 @@ Route::middleware(['auth', 'role:contract_entity'])
 |--------------------------------------------------------------------------
 | Routes for both roles
 |--------------------------------------------------------------------------
-| Policies make sure only the two parties of a job reach its tracker,
-| comments and files.
+| Policies make sure only the two parties of a job reach its tracker
+| and files.
 */
 Route::middleware('auth')->group(function () {
     Route::get('/applications/{application}', [ApplicationController::class, 'show'])->name('applications.show'); // UC17
-    Route::post('/applications/{application}/comments', [CommentController::class, 'store'])        // UC18
-        ->middleware('throttle:30,1')
-        ->name('comments.store');
     Route::post('/applications/{application}/reviews', [FeedbackController::class, 'store'])        // UC19
         ->name('reviews.store');
     Route::get('/users/{user}/reviews', [FeedbackController::class, 'index'])->name('reviews.index'); // UC02, UC12

@@ -24,10 +24,8 @@
                 </form>
                 @include('applications.partials.reject')
             </span>
-        @elseif ($job->hasEnded())
-            <span>The end date of this job has passed, so its applicants can no longer be accepted. The job closes automatically.</span>
         @else
-            <span>This listing is hidden, so its applicants cannot be accepted. You may close the job.</span>
+            <span>The end date of this job has passed, so its applicants can no longer be accepted. The job closes automatically.</span>
         @endif
     </div>
 @endif
@@ -55,7 +53,7 @@
         <div class="alert alert-warning alert-with-action" role="status">
             <span>{{ $otherParty->displayName() }} has answered Not finished{{ ($why = $application->notFinishedNotes->first()->returnReasonText()) ? ": {$why}" : '' }}. Complete the remaining work, then click Finish job again.</span>
             @if (filled($application->notFinishedNotes->first()->body))
-                <a href="#thread" class="btn btn-outline btn-sm">View note</a>
+                <a href="#work" class="btn btn-outline btn-sm">View note</a>
             @endif
         </div>
     @elseif (! $job->hasStarted())
