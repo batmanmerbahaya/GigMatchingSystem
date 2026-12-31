@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 /**
- * UC19 Post Comment with threads: a reply sits under the comment it answers.
+ * UC18 Post Comment with threads: a reply sits under the comment it answers.
  */
 class CommentThreadTest extends TestCase
 {

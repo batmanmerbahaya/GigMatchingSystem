@@ -13,7 +13,7 @@
     @endphp
 
     <div class="stack">
-        {{-- UC18 Track Job Progress --}}
+        {{-- UC17 Track Job Progress --}}
         <div class="panel">
             <div class="panel-header">
                 <div class="title-cell">

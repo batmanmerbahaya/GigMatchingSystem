@@ -7,7 +7,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * UC08 Report Listing: a reason, and a note that is required for "other".
+ * UC07 Report Listing: a reason, and a note that is required for "other".
  */
 class ReportListingRequest extends FormRequest
 {

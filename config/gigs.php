@@ -21,11 +21,15 @@ return [
     // without a response from the Contract Entity. Spec section 5.
     'auto_approve_days' => (int) env('GIG_AUTO_APPROVE_DAYS', 7),
 
+    // One reminder email goes to the Contract Entity after this many days
+    // without a response, before the automatic approval. UC13.
+    'approval_reminder_days' => (int) env('GIG_APPROVAL_REMINDER_DAYS', 5),
+
     // A listing is hidden once this many distinct users report it. Section 8.
     'report_threshold' => (int) env('GIG_REPORT_THRESHOLD', 3),
 
-    // One reminder email goes out this many days after the worker finishes
-    // the job, if payment has not been confirmed yet. Section 11.
+    // One reminder email goes out this many days after the completion
+    // time, if payment has not been confirmed yet. Section 11.
     'payment_reminder_days' => (int) env('GIG_PAYMENT_REMINDER_DAYS', 3),
 
     // Work submission uploads. Section 5.

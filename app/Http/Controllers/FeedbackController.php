@@ -11,7 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 
 /**
- * UC20 Give Feedback. Optional, after payment is Confirmed, one rating
+ * UC19 Give Feedback. Optional, after payment is Confirmed, one rating
  * per party per job. The first rating moves the tracker to Rated.
  */
 class FeedbackController extends Controller

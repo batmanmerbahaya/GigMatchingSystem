@@ -1,5 +1,5 @@
 {{--
-    Work submission and approval (spec section 5): UC06 and UC14.
+    Work submission and approval (spec section 5): UC06 and UC13.
     $words picks the wording: "Submit work" for online jobs, "Mark job as completed" for in-person jobs.
 --}}
 @php
@@ -50,7 +50,7 @@
                     <button type="submit" class="btn btn-primary">{{ $words->submitButton() }}</button>
                 </div>
             </form>
-        @elseif ($isWorker && $application->isAt(\App\Enums\ApplicationStage::Accepted) && ! $application->hasApprovedWork())
+        @elseif ($isWorker && $application->isAt(\App\Enums\ApplicationStage::Accepted))
             <p class="text-muted text-small">{{ $words->waitingNote() }}</p>
         @endcan
 

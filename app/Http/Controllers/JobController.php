@@ -163,7 +163,7 @@ class JobController extends Controller
     }
 
     /**
-     * UC02 View Job Details, with Apply (UC03) and Report Listing (UC08).
+     * UC02 View Job Details, with Apply (UC03) and Report Listing (UC07).
      * Phone numbers are never shown here.
      */
     public function show(Request $request, Job $job): View
@@ -181,7 +181,7 @@ class JobController extends Controller
     }
 
     /**
-     * UC10 View Posted Job: the Contract Entity's listings that are not closed.
+     * UC09 View Posted Job: the Contract Entity's listings that are not closed.
      */
     public function postings(Request $request): View
     {
@@ -212,7 +212,7 @@ class JobController extends Controller
     }
 
     /**
-     * UC09 Post Job.
+     * UC08 Post Job.
      */
     public function store(StoreJobRequest $request): RedirectResponse
     {
@@ -227,7 +227,7 @@ class JobController extends Controller
     }
 
     /**
-     * UC10 View Posted Job (details) and UC13 Review Applicants.
+     * UC09 View Posted Job (details) and UC12 Review Applicants.
      */
     public function manage(Job $job): View
     {
@@ -248,7 +248,7 @@ class JobController extends Controller
     }
 
     /**
-     * UC11 Edit Posted Job, only until the first application.
+     * UC10 Edit Posted Job, only until the first application.
      */
     public function edit(Job $job): View
     {
@@ -268,7 +268,7 @@ class JobController extends Controller
     }
 
     /**
-     * UC12 Close Job. Closing replaces deleting: the job is kept, and every
+     * UC11 Close Job. Closing replaces deleting: the job is kept, and every
      * application still at Applied is cancelled and emailed.
      */
     public function close(Job $job): RedirectResponse
@@ -287,7 +287,7 @@ class JobController extends Controller
     }
 
     /**
-     * UC17 View History for a Contract Entity: closed jobs.
+     * UC16 View History for a Contract Entity: closed jobs.
      */
     public function history(Request $request): View
     {

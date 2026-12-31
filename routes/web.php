@@ -41,7 +41,7 @@ Route::middleware(['auth', 'role:gig_worker'])
         Route::post('/jobs/{job}/apply', [ApplicationController::class, 'store'])                       // UC03
             ->middleware(['verified', 'throttle:10,1'])
             ->name('jobs.apply');
-        Route::post('/jobs/{job}/report', [ReportController::class, 'store'])                           // UC08
+        Route::post('/jobs/{job}/report', [ReportController::class, 'store'])                           // UC07
             ->middleware(['verified', 'throttle:10,1'])
             ->name('jobs.report');
 
@@ -51,10 +51,8 @@ Route::middleware(['auth', 'role:gig_worker'])
         Route::post('/applications/{application}/submissions', [WorkController::class, 'store'])         // UC06
             ->middleware('throttle:10,1')
             ->name('submissions.store');
-        Route::patch('/applications/{application}/finish', [ApplicationController::class, 'finish'])      // UC07
-            ->name('applications.finish');
 
-        Route::get('/history', [ApplicationController::class, 'history'])->name('history');            // UC17
+        Route::get('/history', [ApplicationController::class, 'history'])->name('history');            // UC16
     });
 
 /*
@@ -66,32 +64,32 @@ Route::middleware(['auth', 'role:contract_entity'])
     ->prefix('employer')
     ->name('employer.')
     ->group(function () {
-        Route::get('/jobs', [JobController::class, 'postings'])->name('jobs.index');                    // UC10
-        Route::get('/jobs/create', [JobController::class, 'create'])                                    // UC09
+        Route::get('/jobs', [JobController::class, 'postings'])->name('jobs.index');                    // UC09
+        Route::get('/jobs/create', [JobController::class, 'create'])                                    // UC08
             ->middleware('verified')
             ->name('jobs.create');
         Route::post('/jobs', [JobController::class, 'store'])
             ->middleware(['verified', 'throttle:20,1'])
             ->name('jobs.store');
-        Route::get('/jobs/{job}', [JobController::class, 'manage'])->name('jobs.show');                 // UC10, UC13
-        Route::get('/jobs/{job}/edit', [JobController::class, 'edit'])->name('jobs.edit');              // UC11
+        Route::get('/jobs/{job}', [JobController::class, 'manage'])->name('jobs.show');                 // UC09, UC12
+        Route::get('/jobs/{job}/edit', [JobController::class, 'edit'])->name('jobs.edit');              // UC10
         Route::put('/jobs/{job}', [JobController::class, 'update'])
             ->middleware('throttle:20,1')
             ->name('jobs.update');
-        Route::patch('/jobs/{job}/close', [JobController::class, 'close'])->name('jobs.close');         // UC12
+        Route::patch('/jobs/{job}/close', [JobController::class, 'close'])->name('jobs.close');         // UC11
 
-        Route::patch('/applications/{application}/accept', [ApplicationController::class, 'accept'])    // UC13
+        Route::patch('/applications/{application}/accept', [ApplicationController::class, 'accept'])    // UC12
             ->name('applications.accept');
         Route::patch('/applications/{application}/reject', [ApplicationController::class, 'reject'])
             ->name('applications.reject');
-        Route::patch('/submissions/{submission}/approve', [WorkController::class, 'approve'])           // UC14
+        Route::patch('/submissions/{submission}/approve', [WorkController::class, 'approve'])           // UC13
             ->name('submissions.approve');
         Route::patch('/submissions/{submission}/request-changes', [WorkController::class, 'requestChanges'])
             ->name('submissions.request-changes');
-        Route::patch('/applications/{application}/confirm-payment', [ApplicationController::class, 'confirmPayment']) // UC15
+        Route::patch('/applications/{application}/confirm-payment', [ApplicationController::class, 'confirmPayment']) // UC14
             ->name('applications.confirm-payment');
 
-        Route::get('/history', [JobController::class, 'history'])->name('history');                    // UC17
+        Route::get('/history', [JobController::class, 'history'])->name('history');                    // UC16
     });
 
 /*
@@ -102,17 +100,17 @@ Route::middleware(['auth', 'role:contract_entity'])
 | comments and files.
 */
 Route::middleware('auth')->group(function () {
-    Route::get('/applications/{application}', [ApplicationController::class, 'show'])->name('applications.show'); // UC18
-    Route::post('/applications/{application}/comments', [CommentController::class, 'store'])        // UC19
+    Route::get('/applications/{application}', [ApplicationController::class, 'show'])->name('applications.show'); // UC17
+    Route::post('/applications/{application}/comments', [CommentController::class, 'store'])        // UC18
         ->middleware('throttle:30,1')
         ->name('comments.store');
-    Route::post('/applications/{application}/reviews', [FeedbackController::class, 'store'])        // UC20
+    Route::post('/applications/{application}/reviews', [FeedbackController::class, 'store'])        // UC19
         ->name('reviews.store');
     Route::get('/files/{file}', [WorkController::class, 'download'])->name('files.download');
 
-    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');                // UC16
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');                // UC15
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');       // UC21
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');       // UC20
 });
 
 require __DIR__.'/auth.php';

@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 /**
- * UC16 Manage Profile and UC21 Delete Account.
+ * UC15 Manage Profile and UC20 Delete Account.
  */
 class ProfileTest extends TestCase
 {

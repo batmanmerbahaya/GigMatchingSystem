@@ -10,8 +10,10 @@ use Illuminate\Console\Command;
 
 /**
  * Payment confirmation reminder (spec section 11). Emails the Contract
- * Entity once, when gigs.payment_reminder_days have passed since the worker
- * clicked Finish Job and payment is still not confirmed.
+ * Entity once, when gigs.payment_reminder_days have passed since the
+ * completion time and payment is still not confirmed. The completion time is
+ * when the approved work was submitted, so after an automatic approval the
+ * reminder is already due and goes out on the next run.
  *
  * Each reminder is recorded in payment_reminded_at, so a job is never
  * reminded twice, and a reminder that was due while the scheduler was off
@@ -22,7 +24,7 @@ class SendPaymentReminders extends Command
 {
     protected $signature = 'gigs:payment-reminders';
 
-    protected $description = 'Remind employers to confirm payment for jobs finished a set number of days ago';
+    protected $description = 'Remind employers to confirm payment for jobs completed a set number of days ago';
 
     public function handle(): int
     {

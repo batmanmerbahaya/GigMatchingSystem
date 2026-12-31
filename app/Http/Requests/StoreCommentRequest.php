@@ -6,7 +6,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * UC19 Post Comment: plain text, optionally about one submission of the
+ * UC18 Post Comment: plain text, optionally about one submission of the
  * same application.
  */
 class StoreCommentRequest extends FormRequest

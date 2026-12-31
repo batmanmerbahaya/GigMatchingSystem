@@ -9,8 +9,8 @@ use App\Support\WorkWording;
 use Illuminate\Notifications\Messages\MailMessage;
 
 /**
- * Manual approval emails the worker. Automatic approval by the scheduled
- * task emails both parties.
+ * Tells the worker that the work was approved, manually or by the scheduled
+ * task, and that the job is now Completed.
  */
 class SubmissionApproved extends GigNotification
 {
@@ -20,7 +20,6 @@ class SubmissionApproved extends GigNotification
     {
         $application = $this->submission->application;
         $title = $application->job->title;
-        $isWorker = $notifiable->id === $application->user_id;
         $words = WorkWording::for($application->job);
 
         $mail = (new MailMessage)
@@ -39,10 +38,8 @@ class SubmissionApproved extends GigNotification
             ), ['title' => $title]));
         }
 
-        if ($isWorker) {
-            $mail->line('You may now select Finish Job on the job tracker.');
-        }
-
-        return $mail->action('Open job tracker', route('applications.show', $application));
+        return $mail
+            ->line('The job is now Completed. You will be notified by email once the Contract Entity confirms the payment.')
+            ->action('Open job tracker', route('applications.show', $application));
     }
 }

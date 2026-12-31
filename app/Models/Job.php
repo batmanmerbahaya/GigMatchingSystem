@@ -124,7 +124,7 @@ class Job extends Model
 
     /**
      * Close the listing and cancel every application still at Applied.
-     * Used by Close Job (UC12) and Delete Account (UC21). The caller sends
+     * Used by Close Job (UC11) and Delete Account (UC20). The caller sends
      * the cancellation emails after the transaction commits.
      *
      * @return Collection<int, Application> the cancelled applications

@@ -9,7 +9,7 @@ Gig Workers search and apply for short-term jobs of up to 30 days. Contract Enti
 ```powershell
 php artisan migrate:fresh --seed   # wipes all data, then seeds locations and demo data
 php artisan serve                  # http://localhost:8000
-php artisan schedule:work          # in a second terminal: automatic approval and payment reminders
+php artisan schedule:work          # in a second terminal: approval reminders, automatic approval and payment reminders
 ```
 
 ### Demo accounts
@@ -34,8 +34,8 @@ Every seeded job, application message, submission note and bio is written as a r
    post_max_size = 55M
    ```
 
-2. **Mailtrap.** Emails go to `storage/logs/laravel.log` until you add your Mailtrap inbox credentials to `.env`. The `.env.example` file shows the four lines to change.
-3. **Scheduler.** Automatic approval and payment reminders only run while `php artisan schedule:work` is running, or when Windows Task Scheduler runs `php artisan schedule:run` every minute.
+2. **Gmail.** Emails go to `storage/logs/laravel.log` until you add your Gmail address and a Google App Password to `.env`. The `.env.example` file shows the lines to change.
+3. **Scheduler.** Approval reminders, automatic approval and payment reminders only run while `php artisan schedule:work` is running, or when Windows Task Scheduler runs `php artisan schedule:run` every minute.
 
 ## Rules that can be changed without code
 
@@ -44,8 +44,9 @@ These live in `config/gigs.php` and can be overridden in `.env`.
 | Setting | Default | Meaning |
 |---|---|---|
 | GIG_AUTO_APPROVE_DAYS | 7 | A pending submission is approved automatically after this many days |
+| GIG_APPROVAL_REMINDER_DAYS | 5 | One reminder email to the Contract Entity once a submission has waited this many days, before the automatic approval. Checked at the same hours as the payment reminder. Never sent twice (`submissions.approval_reminded_at`) |
 | GIG_REPORT_THRESHOLD | 3 | A listing is hidden when this many distinct users report it |
-| GIG_PAYMENT_REMINDER_DAYS | 3 | One reminder email once this many days have passed since the Gig Worker finished. Checked every hour from 8:00 to 21:00, so a reminder due while the computer was off goes out the next time the scheduler runs. Never sent twice (`applications.payment_reminded_at`) |
+| GIG_PAYMENT_REMINDER_DAYS | 3 | One reminder email once this many days have passed since the completion time, which is when the approved work was submitted. Checked every hour from 8:00 to 21:00, so a reminder due while the computer was off goes out the next time the scheduler runs. Never sent twice (`applications.payment_reminded_at`) |
 | max_job_days | 30 | Longest job, counting both the start and end date |
 
 ## Database
@@ -75,23 +76,22 @@ Laravel's database queue also wants a table called `jobs`, so the queue stays on
 | UC04 | Withdraw Application | ApplicationController@withdraw |
 | UC05 | View Application | ApplicationController@index and @show |
 | UC06 | Submit Work | WorkController@store |
-| UC07 | Finish Job | ApplicationController@finish |
-| UC08 | Report Listing | ReportController@store |
-| UC09 | Post Job | JobController@create and @store |
-| UC10 | View Posted Job | JobController@postings and @manage |
-| UC11 | Edit Posted Job | JobController@edit and @update |
-| UC12 | Close Job | JobController@close |
-| UC13 | Review Applicants | ApplicationController@accept and @reject |
-| UC14 | Approve Submission | WorkController@approve and @requestChanges |
-| UC15 | Confirm Payment | ApplicationController@confirmPayment |
-| UC16 | Manage Profile | ProfileController@edit and @update |
-| UC17 | View History | ApplicationController@history and JobController@history |
-| UC18 | Track Job Progress | ApplicationController@show |
-| UC19 | Post Comment | CommentController@store |
-| UC20 | Give Feedback | FeedbackController@store |
-| UC21 | Delete Account | ProfileController@destroy |
+| UC07 | Report Listing | ReportController@store |
+| UC08 | Post Job | JobController@create and @store |
+| UC09 | View Posted Job | JobController@postings and @manage |
+| UC10 | Edit Posted Job | JobController@edit and @update |
+| UC11 | Close Job | JobController@close |
+| UC12 | Review Applicants | ApplicationController@accept and @reject |
+| UC13 | Approve Submission | WorkController@approve and @requestChanges |
+| UC14 | Confirm Payment | ApplicationController@confirmPayment |
+| UC15 | Manage Profile | ProfileController@edit and @update |
+| UC16 | View History | ApplicationController@history and JobController@history |
+| UC17 | Track Job Progress | ApplicationController@show |
+| UC18 | Post Comment | CommentController@store |
+| UC19 | Give Feedback | FeedbackController@store |
+| UC20 | Delete Account | ProfileController@destroy |
 
-The job tracker rules from spec section 4 are in `app/Policies/ApplicationPolicy.php`. Scheduled tasks are `gigs:auto-approve` and `gigs:payment-reminders`.
+The job tracker rules from spec section 4 are in `app/Policies/ApplicationPolicy.php`. Approving a submission, by the Contract Entity or automatically, moves the job to Completed (`Application::approveWork`). Scheduled tasks are `gigs:approval-reminders`, `gigs:auto-approve` and `gigs:payment-reminders`.
 
 **Emails.** Every email is listed in `app/Notifications`. Names, job titles, messages and comments in them go through `App\Support\MailText`, so whatever people type is shown as plain text and never becomes a link or a picture. If an email can't be sent, the action still goes ahead and the failure is written to the log (`App\Support\Notifier`); Forgot password and Resend link say "try again in a few minutes" instead. Forgot password gives the same answer whether or not an account uses the email.
 
@@ -136,4 +136,4 @@ The job tracker rules from spec section 4 are in `app/Policies/ApplicationPolicy
 php artisan test
 ```
 
-The tests cover registration, roles, posting and editing rules, search facets, every tracker transition, file validation and privacy, automatic approval, reports, feedback, payment reminders and account deletion. `PageRenderTest` loads the demo data and opens every page for both roles. `TicketInterfaceTest` covers the stub, Coming up, the time of day, the search count and the Log in / Sign up ticket. `EmailTest` covers plain text in emails, sending failures, one payment reminder per job and the links in the emails.
+The tests cover registration, roles, posting and editing rules, search facets, every tracker transition, file validation and privacy, approval reminders, automatic approval, reports, feedback, payment reminders and account deletion. `PageRenderTest` loads the demo data and opens every page for both roles. `TicketInterfaceTest` covers the stub, Coming up, the time of day, the search count and the Log in / Sign up ticket. `EmailTest` covers plain text in emails, sending failures, one payment reminder per job and the links in the emails.

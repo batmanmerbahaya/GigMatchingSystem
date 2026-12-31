@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 /**
- * UC06, UC07 and UC14 wording: in-person jobs "mark the job as done" and the
+ * UC06 and UC13 wording: in-person jobs "mark the job as done" and the
  * employer confirms it or sends it back; online jobs keep "submit work".
  * Only the words differ, never the steps.
  */

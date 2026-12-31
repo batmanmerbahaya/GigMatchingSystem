@@ -11,7 +11,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * Shared rules for posting (UC09) and editing (UC11) a job.
+ * Shared rules for posting (UC08) and editing (UC10) a job.
  * Start date cannot be in the past, end date cannot be before the start,
  * and the job can last at most gigs.max_job_days days.
  */

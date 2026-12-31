@@ -53,12 +53,11 @@
                     $next = match ($application->stage) {
                         ApplicationStage::Applied => "Awaiting a decision from {$employerName}. You may withdraw until you are accepted.",
                         ApplicationStage::Accepted => match (true) {
-                            $application->hasApprovedWork() => $words->nextApproved($employerName),
                             $latest?->status === SubmissionStatus::ChangesRequested => $words->nextSentBack($employerName),
                             $latest?->status === SubmissionStatus::Pending => $words->nextWaiting($employerName),
                             default => $words->nextStart(),
                         },
-                        ApplicationStage::Completed => "You have marked this job as finished. Awaiting payment confirmation from {$employerName}.",
+                        ApplicationStage::Completed => $words->nextCompleted($employerName),
                         default => '',
                     };
                 @endphp

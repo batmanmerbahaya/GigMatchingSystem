@@ -159,13 +159,18 @@ class DatabaseSeeder extends Seeder
             "My family is holding an engagement weekend at my aunt's house in Melaka Tengah, and I need someone to run the coffee corner on Saturday and Sunday.\n\n"
             ."You will make espresso drinks for about 60 guests and keep the counter clean. We rent the machine and buy the beans. Work is from 9 AM to 5 PM.\n\n"
             .'You should already know how to pull a shot and steam milk.', postedDaysAgo: 7 - $startsIn);
-        Application::factory()->confirmed()->for($barista)->for($worker, 'worker')->create([
+        $paid = Application::factory()->confirmed()->for($barista)->for($worker, 'worker')->create([
             'message' => 'I worked as a barista at a cafe in Ayer Keroh for six months and can make all the usual espresso drinks. I am free both days.',
             'applied_at' => $saturday->copy()->subDays(5)->setTime(10, 0),
             'accepted_at' => $saturday->copy()->subDays(4)->setTime(9, 0),
-            'approved_at' => $sunday->copy()->setTime(17, 30),
-            'completed_at' => $sunday->copy()->setTime(18, 0),
+            'completed_at' => $sunday->copy()->setTime(17, 30),
+            'approved_at' => $sunday->copy()->setTime(18, 0),
             'confirmed_at' => $sunday->copy()->setTime(20, 0),
+        ]);
+        Submission::factory()->for($paid)->create([
+            'note' => 'Served coffee from 9 AM to 5 PM on both days. The machine is cleaned and the leftover beans are in the kitchen.',
+            'status' => SubmissionStatus::Approved,
+            'submitted_at' => $paid->completed_at,
         ]);
 
         // A closed job whose pending applicant was cancelled.

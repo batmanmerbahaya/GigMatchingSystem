@@ -14,7 +14,7 @@ use App\Models\User;
 class ApplicationPolicy
 {
     /**
-     * UC05 View Application and UC18 Track Job Progress: the two parties.
+     * UC05 View Application and UC17 Track Job Progress: the two parties.
      */
     public function view(User $user, Application $application): bool
     {
@@ -31,7 +31,7 @@ class ApplicationPolicy
     }
 
     /**
-     * UC13 accept. A hidden job's applicants cannot be accepted.
+     * UC12 accept. A hidden job's applicants cannot be accepted.
      */
     public function accept(User $user, Application $application): bool
     {
@@ -41,7 +41,7 @@ class ApplicationPolicy
     }
 
     /**
-     * UC13 reject.
+     * UC12 reject.
      */
     public function reject(User $user, Application $application): bool
     {
@@ -50,28 +50,17 @@ class ApplicationPolicy
 
     /**
      * UC06 Submit Work: after acceptance, one pending submission at a
-     * time, and no more once a submission has been approved.
+     * time. Approval completes the job, which blocks new submissions.
      */
     public function submitWork(User $user, Application $application): bool
     {
         return $this->isWorker($user, $application)
             && $application->isAt(ApplicationStage::Accepted)
-            && ! $application->hasApprovedWork()
             && ! $application->hasPendingSubmission();
     }
 
     /**
-     * UC07 Finish Job: only after a submission is approved.
-     */
-    public function finish(User $user, Application $application): bool
-    {
-        return $this->isWorker($user, $application)
-            && $application->isAt(ApplicationStage::Accepted)
-            && $application->hasApprovedWork();
-    }
-
-    /**
-     * UC15 Confirm Payment.
+     * UC14 Confirm Payment.
      */
     public function confirmPayment(User $user, Application $application): bool
     {
@@ -80,7 +69,7 @@ class ApplicationPolicy
     }
 
     /**
-     * UC19 Post Comment: thread is open from Accepted until Confirmed.
+     * UC18 Post Comment: thread is open from Accepted until Confirmed.
      */
     public function comment(User $user, Application $application): bool
     {
@@ -88,7 +77,7 @@ class ApplicationPolicy
     }
 
     /**
-     * UC20 Give Feedback: after payment is Confirmed, once per party.
+     * UC19 Give Feedback: after payment is Confirmed, once per party.
      */
     public function review(User $user, Application $application): bool
     {

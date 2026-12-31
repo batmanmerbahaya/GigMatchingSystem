@@ -9,7 +9,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * UC16 Manage Profile. Gig Workers edit a bio; Contract Entities edit
+ * UC15 Manage Profile. Gig Workers edit a bio; Contract Entities edit
  * their entity type and organisation name. The role cannot change.
  */
 class ProfileUpdateRequest extends FormRequest

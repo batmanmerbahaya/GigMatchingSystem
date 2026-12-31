@@ -20,7 +20,7 @@ use Throwable;
 class ProfileController extends Controller
 {
     /**
-     * UC16 Manage Profile.
+     * UC15 Manage Profile.
      */
     public function edit(Request $request): View
     {
@@ -79,7 +79,7 @@ class ProfileController extends Controller
     }
 
     /**
-     * UC21 Delete Account: anonymise and keep (spec section 10).
+     * UC20 Delete Account: anonymise and keep (spec section 10).
      *
      * Blocked while the user has accepted work that is not yet Confirmed.
      * Open jobs are closed and pending applications cancelled. Jobs,

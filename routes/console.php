@@ -13,8 +13,12 @@ use Illuminate\Support\Facades\Schedule;
 // Approve submissions that had no response within gigs.auto_approve_days.
 Schedule::command('gigs:auto-approve')->hourly();
 
+// Remind employers once, gigs.approval_reminder_days after a submission, that it
+// is about to be approved automatically (submissions.approval_reminded_at).
+Schedule::command('gigs:approval-reminders')->hourly()->between('8:00', '21:00')->withoutOverlapping();
+
 // Remind employers to confirm payment gigs.payment_reminder_days after the
-// worker finishes. Each job gets one reminder (payment_reminded_at), so it can
+// completion time. Each job gets one reminder (payment_reminded_at), so it can
 // run every hour: a reminder that came due while the computer was off goes out
 // the next time the scheduler runs, but never at night.
 Schedule::command('gigs:payment-reminders')->hourly()->between('8:00', '21:00')->withoutOverlapping();

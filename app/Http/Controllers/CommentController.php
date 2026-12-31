@@ -10,7 +10,7 @@ use App\Support\Notifier;
 use Illuminate\Http\RedirectResponse;
 
 /**
- * UC19 Post Comment. Comments are plain text and cannot be edited or
+ * UC18 Post Comment. Comments are plain text and cannot be edited or
  * deleted. The thread is read-only once payment is Confirmed. A comment can
  * reply to another one; the reply is shown under it, indented.
  */

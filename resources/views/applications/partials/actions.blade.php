@@ -43,28 +43,19 @@
 @endif
 
 @if ($application->isAt(ApplicationStage::Accepted))
-    @can('finish', $application)
-        <div class="alert alert-success alert-with-action">
-            <span>{{ $words->finishPrompt() }}</span>
-            <form method="POST" action="{{ route('worker.applications.finish', $application) }}"
-                  data-confirm="Finish this job? The Contract Entity will be asked to confirm payment."
-                  data-confirm-ok="Yes, finish job">
-                @csrf
-                @method('PATCH')
-                <button type="submit" class="btn btn-primary btn-sm">Finish Job</button>
-            </form>
-        </div>
-    @elseif ($isWorker)
-        <p class="text-muted text-small">{{ $words->workerHint() }}</p>
+    @if ($isWorker)
+        @can('submitWork', $application)
+            <p class="text-muted text-small">{{ $words->workerHint() }}</p>
+        @endcan
     @else
         <p class="text-muted text-small">{{ $words->employerHint((int) config('gigs.auto_approve_days')) }}</p>
-    @endcan
+    @endif
 @endif
 
 @if ($application->isAt(ApplicationStage::Completed))
     @can('confirmPayment', $application)
         <div class="alert alert-warning alert-with-action">
-            <span>The Gig Worker has finished the job. Please make the payment directly, then confirm it here.</span>
+            <span>The job is Completed. Please pay the Gig Worker directly, then confirm the payment here.</span>
             <form method="POST" action="{{ route('employer.applications.confirm-payment', $application) }}"
                   data-confirm="Confirm that you have paid {{ $application->worker->name }}? The job will be closed."
                   data-confirm-ok="Yes, I have paid">
@@ -74,6 +65,6 @@
             </form>
         </div>
     @else
-        <p class="text-muted text-small">You have finished the job. Awaiting payment confirmation from the Contract Entity.</p>
+        <p class="text-muted text-small">The job is Completed. Awaiting payment confirmation from the Contract Entity.</p>
     @endcan
 @endif

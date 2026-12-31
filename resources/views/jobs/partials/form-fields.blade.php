@@ -1,4 +1,4 @@
-{{-- Shared fields for Post Job (UC09) and Edit Posted Job (UC11). Pass $job or null. --}}
+{{-- Shared fields for Post Job (UC08) and Edit Posted Job (UC10). Pass $job or null. --}}
 
 <div class="form-group">
     <label for="title" class="form-label">Job title</label>

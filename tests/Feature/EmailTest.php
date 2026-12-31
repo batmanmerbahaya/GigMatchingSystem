@@ -19,7 +19,7 @@ use Tests\TestCase;
 
 /**
  * The emails: people's own words stay plain text, a mail server that is down
- * never breaks a page, each finished job gets exactly one payment reminder,
+ * never breaks a page, each completed job gets exactly one payment reminder,
  * and the links in the emails lead somewhere helpful.
  */
 class EmailTest extends TestCase
@@ -142,7 +142,7 @@ class EmailTest extends TestCase
         $this->assertCount(1, $this->sent());
     }
 
-    public function test_each_finished_job_gets_one_payment_reminder(): void
+    public function test_each_completed_job_gets_one_payment_reminder(): void
     {
         Notification::fake();
         $days = config('gigs.payment_reminder_days');

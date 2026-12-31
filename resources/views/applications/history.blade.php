@@ -119,7 +119,7 @@
 
     {{ $applications->links() }}
 
-    {{-- UC20 Give Feedback from History: opened by the Rate button (app.js). Without JavaScript, Rate opens the tracker. --}}
+    {{-- UC19 Give Feedback from History: opened by the Rate button (app.js). Without JavaScript, Rate opens the tracker. --}}
     <dialog class="dialog" data-rate-dialog aria-labelledby="rate-title">
         <form method="POST" action="#" data-rate-form>
             @csrf

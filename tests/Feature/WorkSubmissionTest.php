@@ -2,13 +2,19 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ApplicationStage;
 use App\Enums\ApprovalMethod;
+use App\Enums\JobCategory;
 use App\Enums\SubmissionStatus;
 use App\Models\Application;
+use App\Models\Job;
 use App\Models\Submission;
 use App\Models\User;
+use App\Notifications\ApprovalReminder;
 use App\Notifications\ChangesRequested;
+use App\Notifications\JobCompleted;
 use App\Notifications\NewSubmission;
+use App\Notifications\PaymentReminder;
 use App\Notifications\SubmissionApproved;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -17,8 +23,8 @@ use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
- * Work submission and approval (spec section 5): UC06 and UC14, file
- * privacy and the automatic approval scheduled task.
+ * Work submission and approval (spec section 5): UC06 and UC13, file
+ * privacy, the approval reminder and the automatic approval scheduled tasks.
  */
 class WorkSubmissionTest extends TestCase
 {
@@ -105,7 +111,10 @@ class WorkSubmissionTest extends TestCase
 
     public function test_employer_can_approve_a_submission(): void
     {
-        $submission = Submission::factory()->create();
+        $submission = Submission::factory()->create([
+            'application_id' => Application::factory()->accepted()->for(Job::factory()->inProgress()->create(['category' => JobCategory::DesignDigital])),
+            'submitted_at' => now()->subHours(6)->startOfSecond(),
+        ]);
         $application = $submission->application;
 
         $this->actingAs($application->worker)
@@ -114,13 +123,24 @@ class WorkSubmissionTest extends TestCase
 
         $this->actingAs($application->job->employer)
             ->patch(route('employer.submissions.approve', $submission))
-            ->assertRedirect();
+            ->assertRedirect(route('applications.show', $application))
+            ->assertSessionHas('status', 'Submission approved. The job is now Completed. Please confirm payment once the Gig Worker is paid.');
 
         $this->assertSame(SubmissionStatus::Approved, $submission->refresh()->status);
         $application->refresh();
         $this->assertNotNull($application->approved_at);
         $this->assertSame(ApprovalMethod::Manual, $application->approval_method);
         Notification::assertSentTo($application->worker, SubmissionApproved::class);
+
+        // Approval completes the job, and the work was done when it was submitted.
+        $this->assertSame(ApplicationStage::Completed, $application->stage);
+        $this->assertTrue($application->completed_at->equalTo($submission->submitted_at));
+        $this->assertTrue($application->approved_at->gt($application->completed_at));
+
+        // A completed job takes no more submissions.
+        $this->actingAs($application->worker)
+            ->post(route('worker.submissions.store', $application), ['note' => 'One more'])
+            ->assertForbidden();
     }
 
     public function test_request_changes_adds_a_comment_and_allows_a_new_submission(): void
@@ -133,6 +153,7 @@ class WorkSubmissionTest extends TestCase
             ->assertRedirect();
 
         $this->assertSame(SubmissionStatus::ChangesRequested, $submission->refresh()->status);
+        $this->assertSame(ApplicationStage::Accepted, $application->refresh()->stage);
         $this->assertDatabaseHas('comments', [
             'application_id' => $application->id,
             'submission_id' => $submission->id,
@@ -168,7 +189,7 @@ class WorkSubmissionTest extends TestCase
     {
         config(['gigs.auto_approve_days' => 7]);
 
-        $old = Submission::factory()->create(['submitted_at' => now()->subDays(8)]);
+        $old = Submission::factory()->create(['submitted_at' => now()->subDays(8)->startOfSecond()]);
         $recent = Submission::factory()->create(['submitted_at' => now()->subDays(2)]);
 
         $this->artisan('gigs:auto-approve')->assertSuccessful();
@@ -178,6 +199,69 @@ class WorkSubmissionTest extends TestCase
         $this->assertSame(SubmissionStatus::Pending, $recent->refresh()->status);
 
         Notification::assertSentTo($old->application->worker, SubmissionApproved::class);
-        Notification::assertSentTo($old->application->job->employer, SubmissionApproved::class);
+        Notification::assertSentTo($old->application->job->employer, JobCompleted::class);
+
+        $this->assertSame(ApplicationStage::Completed, $old->application->stage);
+        $this->assertTrue($old->application->completed_at->equalTo($old->submitted_at));
+        $this->assertSame(ApplicationStage::Accepted, $recent->application->stage);
+
+        // More than three days have passed since the completion time, so the payment reminder is due at once.
+        $this->artisan('gigs:payment-reminders')->assertSuccessful();
+        Notification::assertSentToTimes($old->application->job->employer, PaymentReminder::class, 1);
+    }
+
+    public function test_approval_reminder_is_sent_once_after_five_days(): void
+    {
+        $due = Submission::factory()->create(['submitted_at' => now()->subDays(5)]);
+        $early = Submission::factory()->create(['submitted_at' => now()->subDays(4)]);
+        $overdue = Submission::factory()->create(['submitted_at' => now()->subDays(7)]);
+        $answered = Submission::factory()->create(['submitted_at' => now()->subDays(6), 'status' => SubmissionStatus::ChangesRequested]);
+
+        $this->artisan('gigs:approval-reminders')->assertSuccessful();
+        $this->artisan('gigs:approval-reminders')->assertSuccessful();
+
+        Notification::assertSentToTimes($due->application->job->employer, ApprovalReminder::class, 1);
+        $this->assertNotNull($due->refresh()->approval_reminded_at);
+        $this->assertSame(SubmissionStatus::Pending, $due->status);
+
+        foreach ([$early, $overdue, $answered] as $other) {
+            Notification::assertNotSentTo($other->application->job->employer, ApprovalReminder::class);
+        }
+
+        // Still no response on day seven: approved automatically.
+        $this->travel(2)->days();
+        $this->artisan('gigs:auto-approve');
+        $this->assertSame(ApplicationStage::Completed, $due->application->refresh()->stage);
+    }
+
+    public function test_tracker_shows_when_a_pending_submission_is_approved_automatically(): void
+    {
+        $submission = Submission::factory()->create(['submitted_at' => now()->subDay()]);
+        $application = $submission->application;
+
+        foreach ([$application->worker, $application->job->employer] as $party) {
+            $this->actingAs($party)->get(route('applications.show', $application))
+                ->assertOk()
+                ->assertSee('on '.$submission->submitted_at->format('j M Y, g:i A').'. If there is no response')
+                ->assertSee('automatically on '.$submission->submitted_at->addDays(7)->format('j M Y, g:i A'));
+        }
+    }
+
+    public function test_migration_completes_jobs_that_were_waiting_for_finish_job(): void
+    {
+        $application = Application::factory()->accepted()->create(['approved_at' => now()->subDay(), 'approval_method' => ApprovalMethod::Manual]);
+        $submission = Submission::factory()->for($application)->create([
+            'status' => SubmissionStatus::Approved,
+            'submitted_at' => now()->subDays(2)->startOfSecond(),
+        ]);
+        $inProgress = Application::factory()->accepted()->create();
+
+        $migration = require database_path('migrations/2026_12_27_000001_add_approval_reminded_at_to_submissions_table.php');
+        $migration->down();
+        $migration->up();
+
+        $this->assertSame(ApplicationStage::Completed, $application->refresh()->stage);
+        $this->assertTrue($application->completed_at->equalTo($submission->submitted_at));
+        $this->assertSame(ApplicationStage::Accepted, $inProgress->refresh()->stage);
     }
 }

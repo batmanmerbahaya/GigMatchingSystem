@@ -13,7 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 
 /**
- * UC08 Report Listing, moderation without an admin (spec section 8).
+ * UC07 Report Listing, moderation without an admin (spec section 8).
  * When the number of distinct reporters reaches gigs.report_threshold,
  * the job becomes hidden and the employer is emailed.
  */

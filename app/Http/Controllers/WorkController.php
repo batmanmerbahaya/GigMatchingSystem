@@ -85,31 +85,26 @@ class WorkController extends Controller
     }
 
     /**
-     * UC14 Approve Submission.
+     * UC13 Approve Submission. Approving moves the job to Completed.
      */
     public function approve(Submission $submission): RedirectResponse
     {
         Gate::authorize('respond', $submission);
 
-        DB::transaction(function () use ($submission) {
-            $submission->status = SubmissionStatus::Approved;
-            $submission->save();
-
-            $submission->application->markWorkApproved(ApprovalMethod::Manual);
-        });
+        $submission->application->approveWork($submission, ApprovalMethod::Manual);
 
         Notifier::send($submission->application->worker, new SubmissionApproved($submission, ApprovalMethod::Manual));
 
         return redirect()
             ->route('applications.show', $submission->application)
             ->with('status', WorkWording::for($submission->application->job)->choose(
-                'Submission approved. The Gig Worker may now finish the job.',
-                'Completion confirmed. The Gig Worker may now finish the job.',
+                'Submission approved. The job is now Completed. Please confirm payment once the Gig Worker is paid.',
+                'Completion confirmed. The job is now Completed. Please confirm payment once the Gig Worker is paid.',
             ));
     }
 
     /**
-     * UC14 request changes. The comment is saved to the thread, linked to
+     * UC13 request changes. The comment is saved to the thread, linked to
      * the submission, and the worker uploads a new submission.
      */
     public function requestChanges(RequestChangesRequest $request, Submission $submission): RedirectResponse

@@ -1,4 +1,4 @@
-{{-- UC20 Give Feedback: optional, after payment is Confirmed, one rating per party. --}}
+{{-- UC19 Give Feedback: optional, after payment is Confirmed, one rating per party. --}}
 <section class="panel" id="feedback">
     <div class="panel-header">
         <div>

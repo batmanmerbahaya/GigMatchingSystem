@@ -26,7 +26,7 @@ class JobPolicy
     }
 
     /**
-     * UC09 Post Job.
+     * UC08 Post Job.
      */
     public function create(User $user): bool
     {
@@ -34,7 +34,7 @@ class JobPolicy
     }
 
     /**
-     * UC10 View Posted Job and UC13 Review Applicants: owner only.
+     * UC09 View Posted Job and UC12 Review Applicants: owner only.
      */
     public function manage(User $user, Job $job): bool
     {
@@ -42,7 +42,7 @@ class JobPolicy
     }
 
     /**
-     * UC11 Edit Posted Job: only until the first application arrives.
+     * UC10 Edit Posted Job: only until the first application arrives.
      */
     public function update(User $user, Job $job): bool
     {
@@ -52,7 +52,7 @@ class JobPolicy
     }
 
     /**
-     * UC12 Close Job: open or hidden listings. An in-progress job ends
+     * UC11 Close Job: open or hidden listings. An in-progress job ends
      * through Confirm Payment instead, because accepted work cannot be
      * cancelled.
      */
@@ -73,7 +73,7 @@ class JobPolicy
     }
 
     /**
-     * UC08 Report Listing: once per user, only while the listing is open.
+     * UC07 Report Listing: once per user, only while the listing is open.
      */
     public function report(User $user, Job $job): bool
     {

@@ -27,7 +27,7 @@
         <p class="text-muted text-small">{{ ucfirst($words->approvedWord()) }} automatically after {{ config('gigs.auto_approve_days') }} days without a response.</p>
     @endif
 
-    {{-- UC14 Approve Submission: approve (confirm) or request changes (send back). --}}
+    {{-- UC13 Approve Submission: approve (confirm) or request changes (send back). --}}
     @can('respond', $submission)
         <div class="submission-actions">
             <form method="POST" action="{{ route('employer.submissions.approve', $submission) }}"
@@ -56,7 +56,7 @@
             </details>
         </div>
         <p class="text-muted text-small">
-            If you do not respond by {{ $submission->submitted_at->copy()->addDays((int) config('gigs.auto_approve_days'))->format('j M Y, g:i A') }},
+            If you do not respond by {{ $submission->autoApprovesAt()->format('j M Y, g:i A') }},
             this {{ $words->choose('submission', 'report') }} is {{ $words->approvedWord() }} automatically.
         </p>
     @endcan

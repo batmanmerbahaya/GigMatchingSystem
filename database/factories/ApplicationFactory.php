@@ -47,19 +47,17 @@ class ApplicationFactory extends Factory
         });
     }
 
-    public function approved(): static
-    {
-        return $this->accepted()->state(fn (array $attributes) => [
-            'approved_at' => now()->subDay(),
-            'approval_method' => ApprovalMethod::Manual,
-        ]);
-    }
-
+    /**
+     * Work submitted a day ago and approved since. The completion time is
+     * the time of the submission.
+     */
     public function completed(): static
     {
-        return $this->approved()->state(fn (array $attributes) => [
+        return $this->accepted()->state(fn (array $attributes) => [
             'stage' => ApplicationStage::Completed,
-            'completed_at' => now()->subHours(12),
+            'completed_at' => now()->subDay(),
+            'approved_at' => now()->subHours(12),
+            'approval_method' => ApprovalMethod::Manual,
         ]);
     }
 

@@ -12,7 +12,7 @@
             </div>
         @endif
 
-        {{-- UC10 View Posted Job --}}
+        {{-- UC09 View Posted Job --}}
         <div class="panel">
             <div class="panel-header">
                 <div class="title-cell">
@@ -34,7 +34,7 @@
                         <span class="text-muted text-small">Editing is locked because someone has applied. Close the job and post a new one to change it.</span>
                     @endcan
 
-                    {{-- UC12 Close Job --}}
+                    {{-- UC11 Close Job --}}
                     @can('close', $job)
                         <form method="POST" action="{{ route('employer.jobs.close', $job) }}"
                               data-confirm="Close this job? Pending applicants will be cancelled and notified by email. This cannot be undone."
@@ -58,7 +58,7 @@
             </div>
         @endif
 
-        {{-- UC13 Review Applicants --}}
+        {{-- UC12 Review Applicants --}}
         <div class="panel">
             <div class="panel-header">
                 <div>

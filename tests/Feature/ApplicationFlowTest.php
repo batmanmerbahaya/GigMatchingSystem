@@ -6,10 +6,10 @@ use App\Enums\ApplicationStage;
 use App\Enums\JobStatus;
 use App\Models\Application;
 use App\Models\Job;
+use App\Models\Submission;
 use App\Models\User;
 use App\Notifications\ApplicationAccepted;
 use App\Notifications\ApplicationRejected;
-use App\Notifications\JobCompleted;
 use App\Notifications\NewApplication;
 use App\Notifications\PaymentConfirmed;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 /**
- * The job tracker (spec section 4): UC03, UC04, UC05, UC07, UC13, UC15, UC18.
+ * The job tracker (spec section 4): UC03, UC04, UC05, UC12, UC14, UC17.
  */
 class ApplicationFlowTest extends TestCase
 {
@@ -129,18 +129,19 @@ class ApplicationFlowTest extends TestCase
         $this->assertSame(ApplicationStage::Accepted, $accepted->refresh()->stage);
     }
 
-    public function test_finish_job_needs_an_approved_submission(): void
+    public function test_a_job_is_completed_only_by_approving_the_work(): void
     {
         $application = Application::factory()->accepted()->create();
 
-        $this->actingAs($application->worker)->patch(route('worker.applications.finish', $application))->assertForbidden();
+        // There is no separate step for the worker to finish the job.
+        $this->actingAs($application->worker)->patch("/worker/applications/{$application->id}/finish")->assertNotFound();
+        $this->actingAs($application->job->employer)->patch(route('employer.applications.confirm-payment', $application))->assertForbidden();
 
-        $approved = Application::factory()->approved()->create();
-        $this->actingAs($approved->worker)->patch(route('worker.applications.finish', $approved))->assertRedirect();
+        $submission = Submission::factory()->for($application)->create();
+        $this->assertSame(ApplicationStage::Accepted, $application->refresh()->stage);
 
-        $this->assertSame(ApplicationStage::Completed, $approved->refresh()->stage);
-        $this->assertNotNull($approved->completed_at);
-        Notification::assertSentTo($approved->job->employer, JobCompleted::class);
+        $this->actingAs($application->job->employer)->patch(route('employer.submissions.approve', $submission));
+        $this->assertSame(ApplicationStage::Completed, $application->refresh()->stage);
     }
 
     public function test_confirm_payment_closes_the_job(): void

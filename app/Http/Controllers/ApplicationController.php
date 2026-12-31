@@ -9,7 +9,6 @@ use App\Models\Application;
 use App\Models\Job;
 use App\Notifications\ApplicationAccepted;
 use App\Notifications\ApplicationRejected;
-use App\Notifications\JobCompleted;
 use App\Notifications\NewApplication;
 use App\Notifications\PaymentConfirmed;
 use App\Support\Notifier;
@@ -58,7 +57,7 @@ class ApplicationController extends Controller
     }
 
     /**
-     * UC17 View History for a Gig Worker: finished and ended applications,
+     * UC16 View History for a Gig Worker: finished and ended applications,
      * optionally only the completed ones or only those that ended early.
      */
     public function history(Request $request): View
@@ -130,7 +129,7 @@ class ApplicationController extends Controller
     }
 
     /**
-     * UC18 Track Job Progress. Both parties see the tracker; phone numbers,
+     * UC17 Track Job Progress. Both parties see the tracker; phone numbers,
      * work and comments appear only from Accepted onwards.
      */
     public function show(Request $request, Application $application): View
@@ -182,7 +181,7 @@ class ApplicationController extends Controller
     }
 
     /**
-     * UC13 accept: reveal phones, open the comment thread, reject the
+     * UC12 accept: reveal phones, open the comment thread, reject the
      * other applicants and set the job to in progress.
      */
     public function accept(Application $application): RedirectResponse
@@ -227,7 +226,7 @@ class ApplicationController extends Controller
     }
 
     /**
-     * UC13 reject.
+     * UC12 reject.
      */
     public function reject(Application $application): RedirectResponse
     {
@@ -243,23 +242,7 @@ class ApplicationController extends Controller
     }
 
     /**
-     * UC07 Finish Job, allowed once a submission has been approved.
-     */
-    public function finish(Application $application): RedirectResponse
-    {
-        Gate::authorize('finish', $application);
-
-        $application->moveTo(ApplicationStage::Completed);
-
-        Notifier::send($application->job->employer, new JobCompleted($application));
-
-        return redirect()
-            ->route('applications.show', $application)
-            ->with('status', 'Job marked as finished. The Contract Entity will confirm the payment.');
-    }
-
-    /**
-     * UC15 Confirm Payment. Payment happens outside the system; this only
+     * UC14 Confirm Payment. Payment happens outside the system; this only
      * records it, closes the job and opens the rating period.
      */
     public function confirmPayment(Application $application): RedirectResponse

@@ -6,15 +6,16 @@ use App\Enums\ApplicationStage;
 use App\Enums\ApprovalMethod;
 use App\Enums\SubmissionStatus;
 use App\Models\Submission;
+use App\Notifications\JobCompleted;
 use App\Notifications\SubmissionApproved;
 use App\Support\Notifier;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Automatic approval (spec section 5). A pending submission with no
  * response from the Contract Entity within N days is approved, with
- * approval_method = automatic, and both parties are emailed.
+ * approval_method = automatic, which moves the job to Completed. Both
+ * parties are emailed.
  */
 class AutoApproveSubmissions extends Command
 {
@@ -34,16 +35,12 @@ class AutoApproveSubmissions extends Command
             ->get();
 
         foreach ($submissions as $submission) {
-            DB::transaction(function () use ($submission) {
-                $submission->status = SubmissionStatus::Approved;
-                $submission->save();
+            $application = $submission->application;
 
-                $submission->application->markWorkApproved(ApprovalMethod::Automatic);
-            });
+            $application->approveWork($submission, ApprovalMethod::Automatic);
 
-            $notification = new SubmissionApproved($submission, ApprovalMethod::Automatic);
-
-            Notifier::send([$submission->application->worker, $submission->application->job->employer], $notification);
+            Notifier::send($application->worker, new SubmissionApproved($submission, ApprovalMethod::Automatic));
+            Notifier::send($application->job->employer, new JobCompleted($application));
         }
 
         $this->info("Automatically approved {$submissions->count()} submission(s) older than {$days} days.");

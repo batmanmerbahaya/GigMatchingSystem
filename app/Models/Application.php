@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\ApplicationStage;
 use App\Enums\ApprovalMethod;
 use App\Enums\SubmissionStatus;
+use Carbon\CarbonInterface;
 use Database\Factories\ApplicationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
@@ -12,6 +13,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 /**
  * APPLICATION. The accepted application acts as the contract between the
@@ -72,14 +74,15 @@ class Application extends Model
     }
 
     /**
-     * Move to a new stage and record its timestamp.
+     * Move to a new stage and record its timestamp, which is now unless a
+     * time is given.
      */
-    public function moveTo(ApplicationStage $stage): void
+    public function moveTo(ApplicationStage $stage, ?CarbonInterface $at = null): void
     {
         $column = $stage->timestampColumn();
 
         $this->stage = $stage;
-        $this->setAttribute($column, now());
+        $this->setAttribute($column, $at ?? now());
         $this->save();
     }
 
@@ -104,11 +107,6 @@ class Application extends Model
         return $this->isAt(ApplicationStage::Accepted, ApplicationStage::Completed);
     }
 
-    public function hasApprovedWork(): bool
-    {
-        return $this->approved_at !== null;
-    }
-
     public function hasPendingSubmission(): bool
     {
         return $this->submissions()->where('status', SubmissionStatus::Pending->value)->exists();
@@ -128,12 +126,19 @@ class Application extends Model
     }
 
     /**
-     * Record that work was approved, manually or by the scheduled task.
+     * Approve a submission, manually or by the scheduled task. Approval
+     * moves the job to Completed, and the completion time is when the
+     * approved work was submitted, not when it was approved.
      */
-    public function markWorkApproved(ApprovalMethod $method): void
+    public function approveWork(Submission $submission, ApprovalMethod $method): void
     {
-        $this->approved_at = now();
-        $this->approval_method = $method;
-        $this->save();
+        DB::transaction(function () use ($submission, $method) {
+            $submission->status = SubmissionStatus::Approved;
+            $submission->save();
+
+            $this->approved_at = now();
+            $this->approval_method = $method;
+            $this->moveTo(ApplicationStage::Completed, $submission->submitted_at);
+        });
     }
 }

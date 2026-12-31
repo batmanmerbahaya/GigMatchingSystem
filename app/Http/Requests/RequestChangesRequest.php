@@ -5,7 +5,7 @@ namespace App\Http\Requests;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * UC14 request changes: the comment explains what to change.
+ * UC13 request changes: the comment explains what to change.
  */
 class RequestChangesRequest extends FormRequest
 {

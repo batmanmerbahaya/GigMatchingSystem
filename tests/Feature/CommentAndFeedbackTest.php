@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 /**
- * UC19 Post Comment, UC20 Give Feedback and the payment reminder task.
+ * UC18 Post Comment, UC19 Give Feedback and the payment reminder task.
  */
 class CommentAndFeedbackTest extends TestCase
 {

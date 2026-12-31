@@ -5,7 +5,7 @@ namespace App\Http\Requests;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * UC20 Give Feedback: a 1 to 5 rating and optional review text.
+ * UC19 Give Feedback: a 1 to 5 rating and optional review text.
  */
 class StoreReviewRequest extends FormRequest
 {

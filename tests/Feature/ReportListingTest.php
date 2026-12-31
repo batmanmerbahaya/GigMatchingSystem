@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 /**
- * UC08 Report Listing: moderation without an admin (spec section 8).
+ * UC07 Report Listing: moderation without an admin (spec section 8).
  */
 class ReportListingTest extends TestCase
 {

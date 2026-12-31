@@ -26,7 +26,7 @@
             @endforelse
         </div>
 
-        {{-- UC19 Post Comment --}}
+        {{-- UC18 Post Comment --}}
         @if ($canComment)
             <form method="POST" action="{{ route('comments.store', $application) }}" class="composer">
                 @csrf

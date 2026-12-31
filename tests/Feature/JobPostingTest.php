@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 /**
- * UC09 Post Job, UC10 View Posted Job, UC11 Edit Posted Job, UC12 Close Job.
+ * UC08 Post Job, UC09 View Posted Job, UC10 Edit Posted Job, UC11 Close Job.
  */
 class JobPostingTest extends TestCase
 {

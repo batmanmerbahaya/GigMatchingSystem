@@ -1,5 +1,5 @@
 {{--
-    UC02 View Job Details, with Apply (UC03) and Report Listing (UC08).
+    UC02 View Job Details, with Apply (UC03) and Report Listing (UC07).
     Used as the full page and, on wide screens, inside the Find Jobs split view (app.js reads [data-job-detail]).
     Phone numbers are never shown here.
 --}}
@@ -75,7 +75,7 @@
         @endif
     </div>
 
-    {{-- UC08 Report Listing --}}
+    {{-- UC07 Report Listing --}}
     @if ($hasReported)
         <div class="detail-section">
             <p class="text-muted text-small">You have reported this listing.</p>

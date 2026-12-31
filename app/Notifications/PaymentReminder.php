@@ -17,7 +17,7 @@ class PaymentReminder extends GigNotification
         return (new MailMessage)
             ->subject('Reminder: confirm payment for '.$job->title)
             ->greeting(MailText::line('Dear :name,', ['name' => $notifiable->name]))
-            ->line(MailText::line(':worker marked ":title" as finished on :date.', [
+            ->line(MailText::line(':worker completed ":title" on :date.', [
                 'worker' => $this->application->worker->name,
                 'title' => $job->title,
                 'date' => $this->application->completed_at->format('j M Y'),

@@ -14,7 +14,7 @@ use Illuminate\Support\Collection;
  * What the green stub says at the top of Find Jobs and My Postings: the jobs
  * that need this user first, then the ones they are only waiting for.
  *
- * It only shows what UC05, UC10, UC13 to UC15, UC18 and UC20 already show,
+ * It only shows what UC05, UC09, UC12 to UC14, UC17 and UC19 already show,
  * and links to those pages.
  */
 final class UpNext
@@ -66,12 +66,11 @@ final class UpNext
                 ? [null, null, null]
                 : [0, "Payment has been confirmed. Please submit your feedback for {$employer}.", 'Submit feedback'],
             ApplicationStage::Accepted => match (true) {
-                $application->submissions->contains('status', SubmissionStatus::Approved) => [1, $words->nextApproved($employer), 'Finish job'],
                 $latest?->status === SubmissionStatus::ChangesRequested => [2, $words->nextSentBack($employer), 'Open job tracker'],
                 $latest?->status === SubmissionStatus::Pending => [10, $words->nextWaiting($employer), 'Open job tracker'],
                 default => [3, $words->nextStart(), 'Open job tracker'],
             },
-            ApplicationStage::Completed => [11, "You have marked this job as finished. Awaiting payment confirmation from {$employer}.", 'Open job tracker'],
+            ApplicationStage::Completed => [11, $words->nextCompleted($employer), 'Open job tracker'],
             default => [12, "Awaiting a decision from {$employer}.", 'Open job tracker'],
         };
 
@@ -122,7 +121,7 @@ final class UpNext
 
         [$rank, $text, $button] = match (true) {
             $contract->stage === ApplicationStage::Accepted && $pending => [1, $words->choose("{$worker} has submitted work for your review.", "{$worker} has marked the job as completed. Please review it."), $words->choose('Review submission', 'Review report')],
-            $contract->stage === ApplicationStage::Completed => [2, "{$worker} has finished the job. Please confirm payment once it has been made.", 'Confirm payment'],
+            $contract->stage === ApplicationStage::Completed => [2, "The job is Completed. Please confirm payment once {$worker} is paid.", 'Confirm payment'],
             $contract->stage === ApplicationStage::Confirmed && ! $contract->reviews->contains('reviewer_id', $employer->id) => [3, "Payment has been confirmed. Please submit your feedback for {$worker}.", 'Submit feedback'],
             default => [null, null, null],
         };

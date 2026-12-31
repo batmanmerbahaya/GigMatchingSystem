@@ -16,7 +16,7 @@
             </div>
         </div>
 
-        {{-- UC16 Manage Profile --}}
+        {{-- UC15 Manage Profile --}}
         <div class="panel">
             <div class="panel-header">
                 <div>
@@ -151,7 +151,7 @@
             </form>
         </div>
 
-        {{-- UC21 Delete Account --}}
+        {{-- UC20 Delete Account --}}
         <div class="panel panel-danger">
             <div class="panel-header">
                 <div>

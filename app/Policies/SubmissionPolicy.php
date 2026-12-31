@@ -9,7 +9,7 @@ use App\Models\User;
 class SubmissionPolicy
 {
     /**
-     * UC14 Approve Submission: approve or request changes on a pending
+     * UC13 Approve Submission: approve or request changes on a pending
      * submission while the job is still at Accepted.
      */
     public function respond(User $user, Submission $submission): bool

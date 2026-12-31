@@ -7,7 +7,7 @@ use App\Enums\SubmissionStatus;
 use App\Models\Job;
 
 /**
- * Words for the work step of the job tracker (UC06, UC07, UC14).
+ * Words for the work step of the job tracker (UC06, UC13).
  *
  * Online jobs (Design & Digital, Data Entry & Admin) submit work for approval.
  * In-person jobs such as event crew, cleaning or delivery have nothing to
@@ -121,8 +121,8 @@ final class WorkWording
     public function approveQuestion(): string
     {
         return $this->choose(
-            'Approve this submission? The Gig Worker may then finish the job.',
-            'Confirm that the job has been completed? The Gig Worker may then finish the job.',
+            'Approve this submission? The job will be marked as Completed and no more changes can be requested.',
+            'Confirm that the job has been completed? It will be marked as Completed and the report can no longer be returned.',
         );
     }
 
@@ -156,26 +156,18 @@ final class WorkWording
 
     // Next-step lines on the tracker and My Applications
 
-    public function finishPrompt(): string
-    {
-        return $this->choose(
-            'Your work has been approved. Select Finish Job to inform the Contract Entity that the job is finished.',
-            'The Contract Entity has confirmed that the job is completed. Select Finish Job to finish it.',
-        );
-    }
-
     public function workerHint(): string
     {
         return $this->choose(
-            'Submit your work below. Finish Job becomes available once a submission is approved.',
-            'Upon completing the work, mark the job as completed below. Finish Job becomes available once the Contract Entity confirms it.',
+            'Submit your work below. The job is Completed once a submission is approved.',
+            'Upon completing the work, mark the job as completed below. The job is Completed once the Contract Entity confirms it.',
         );
     }
 
     public function employerHint(int $days): string
     {
         return $this->choose(
-            "The Gig Worker is carrying out the job. Review each submission below. A submission with no response for {$days} days is approved automatically.",
+            "The Gig Worker is carrying out the job. Review each submission below. Approving one completes the job. A submission with no response for {$days} days is approved automatically.",
             "The Gig Worker is carrying out the job. Once it is marked as completed, confirm it below. A report with no response for {$days} days is confirmed automatically.",
         );
     }
@@ -204,11 +196,22 @@ final class WorkWording
         );
     }
 
-    public function nextApproved(string $employer): string
+    public function nextCompleted(string $employer): string
     {
         return $this->choose(
-            'Your work has been approved. Open the job tracker to finish the job.',
-            "{$employer} has confirmed that the job is completed. Open the job tracker to finish the job.",
+            "Your work has been approved and the job is Completed. Awaiting payment confirmation from {$employer}.",
+            "{$employer} has confirmed that the job is completed. Awaiting payment confirmation.",
+        );
+    }
+
+    /**
+     * Shown on the tracker while a submission waits at Accepted (UC17).
+     */
+    public function pendingNote(string $submittedAt, string $approvesAt): string
+    {
+        return $this->choose(
+            "Work was submitted on {$submittedAt}. If there is no response, it will be approved automatically on {$approvesAt} and the job will be Completed.",
+            "The job was marked as completed on {$submittedAt}. If there is no response, it will be confirmed automatically on {$approvesAt}.",
         );
     }
 }
