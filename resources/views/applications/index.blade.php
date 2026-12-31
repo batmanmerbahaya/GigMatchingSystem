@@ -2,27 +2,26 @@
 
 @section('title', 'My Applications')
 @section('page-title', 'My Applications')
-@section('page-subtitle', 'Jobs you have applied for that are still in progress. Finished and ended ones move to History.')
+@section('page-subtitle', 'Jobs you have applied for that are still in progress. Completed and ended ones move to History.')
 
 @section('content')
     @php
         use App\Enums\ApplicationStage;
-        use App\Enums\SubmissionStatus;
 
         $flow = ApplicationStage::mainFlow();
         $tiles = [
-            ['stage' => ApplicationStage::Applied, 'icon' => 'clock', 'label' => 'Pending decision'],
-            ['stage' => ApplicationStage::Accepted, 'icon' => 'briefcase', 'label' => 'In progress'],
-            ['stage' => ApplicationStage::Completed, 'icon' => 'wallet', 'label' => 'Pending payment'],
+            ['tone' => 'applied', 'icon' => 'clock', 'label' => 'Pending decision', 'count' => $stageCounts['applied'] ?? 0],
+            ['tone' => 'accepted', 'icon' => 'briefcase', 'label' => 'In progress', 'count' => $stageCounts['accepted'] ?? 0],
+            ['tone' => 'rating', 'icon' => 'info', 'label' => 'Awaiting your response', 'count' => $toRespond],
         ];
     @endphp
 
     <div class="sum-row">
         @foreach ($tiles as $tile)
             <div class="sum-tile">
-                <span class="sum-ic s-{{ $tile['stage']->value }}" aria-hidden="true"><x-icon :name="$tile['icon']" /></span>
+                <span class="sum-ic s-{{ $tile['tone'] }}" aria-hidden="true"><x-icon :name="$tile['icon']" /></span>
                 <div class="sum-text">
-                    <b>{{ (int) ($stageCounts[$tile['stage']->value] ?? 0) }}</b>
+                    <b>{{ (int) $tile['count'] }}</b>
                     <span>{{ $tile['label'] }}</span>
                 </div>
             </div>
@@ -35,7 +34,7 @@
             <h3 class="empty-state-title">No applications in progress</h3>
             <p class="empty-state-text">
                 Jobs you apply for from Find Jobs appear here.
-                Finished and ended applications are in History.
+                Completed and ended applications are in History.
             </p>
             <a href="{{ route('worker.jobs.index') }}" class="btn btn-primary btn-sm" data-skeleton="jobs">Find jobs</a>
         </div>
@@ -46,20 +45,7 @@
                     $job = $application->job;
                     $employerName = $job->employer->displayName();
                     $step = array_search($application->stage, $flow, true) + 1;
-                    $latest = $application->submissions->first();
-
-                    $words = \App\Support\WorkWording::for($job);
-
-                    $next = match ($application->stage) {
-                        ApplicationStage::Applied => "Awaiting a decision from {$employerName}. You may withdraw until you are accepted.",
-                        ApplicationStage::Accepted => match (true) {
-                            $latest?->status === SubmissionStatus::ChangesRequested => $words->nextSentBack($employerName),
-                            $latest?->status === SubmissionStatus::Pending => $words->nextWaiting($employerName),
-                            default => $words->nextStart(),
-                        },
-                        ApplicationStage::Completed => $words->nextCompleted($employerName),
-                        default => '',
-                    };
+                    $next = \App\Support\UpNext::workerNext($application, auth()->user());
                 @endphp
 
                 <article class="app-card">

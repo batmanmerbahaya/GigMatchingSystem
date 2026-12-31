@@ -4,7 +4,6 @@ namespace App\Support;
 
 use App\Enums\ApplicationStage;
 use App\Enums\JobStatus;
-use App\Enums\SubmissionStatus;
 use App\Models\Application;
 use App\Models\Job;
 use App\Models\User;
@@ -35,31 +34,25 @@ final class ComingUp
     private static function forWorker(User $worker): Collection
     {
         return $worker->applications()
-            ->whereIn('stage', [ApplicationStage::Applied, ApplicationStage::Accepted, ApplicationStage::Completed])
+            ->whereIn('stage', [ApplicationStage::Applied, ApplicationStage::Accepted])
             ->whereHas('job', fn ($query) => $query->whereDate('end_date', '>=', today()))
-            ->with([
-                'job.location',
-                'submissions' => fn ($query) => $query->orderByDesc('submitted_at')->orderByDesc('id'),
-            ])
+            ->with('job.location', 'job.employer')
             ->get()
             ->map(fn (Application $application) => [
                 'job' => $application->job,
                 'url' => route('applications.show', $application),
                 'sure' => $application->stage !== ApplicationStage::Applied,
-                'note' => self::workerNote($application),
+                'note' => self::workerNote($application, $worker),
             ]);
     }
 
-    private static function workerNote(Application $application): string
+    private static function workerNote(Application $application, User $worker): string
     {
-        $words = WorkWording::for($application->job);
-
-        return match ($application->stage) {
-            ApplicationStage::Applied => 'Pending decision',
-            ApplicationStage::Completed => 'Pending payment',
-            default => $application->submissions->first()?->status === SubmissionStatus::Pending
-                ? $words->choose('Submission under review', 'Report under review')
-                : 'In progress',
+        return match (true) {
+            $application->isAt(ApplicationStage::Applied) => 'Pending decision',
+            $application->awaitsResponseFrom($worker) => 'Please respond',
+            $application->awaitsOtherParty($worker) => 'Awaiting response',
+            default => 'In progress',
         };
     }
 

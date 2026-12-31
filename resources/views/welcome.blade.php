@@ -110,8 +110,8 @@
                     $stops = [
                         ['Post and find', 'Jobs of up to '.config('gigs.max_job_days').' days are posted, then found by category, place, pay and date.'],
                         ['Apply and choose', 'Gig Workers apply, and the Contract Entity accepts one of them.'],
-                        ['Complete the work', 'The work is submitted or marked as completed, then approved or returned.'],
-                        ['Pay and rate', 'Payment is confirmed, then both sides rate each other.'],
+                        ['Complete the work', 'The work is carried out, then both parties click Finish job.'],
+                        ['Pay and rate', 'Payment is arranged directly between both parties, who may then rate each other.'],
                     ];
                 @endphp
                 <ol class="stops">
@@ -130,12 +130,12 @@
                 <div class="feature-card">
                     <span class="tile t-tutor" aria-hidden="true"><x-icon name="search" /></span>
                     <h2 class="feature-title">For Gig Workers</h2>
-                    <p class="feature-text">Search jobs by keyword, category, location, pay and date. Apply, submit your work and get rated.</p>
+                    <p class="feature-text">Search jobs by keyword, category, location, pay and date. Apply, finish the job and get rated.</p>
                 </div>
                 <div class="feature-card">
                     <span class="tile t-other" aria-hidden="true"><x-icon name="briefcase" /></span>
                     <h2 class="feature-title">For Contract Entities</h2>
-                    <p class="feature-text">Post a job of up to {{ config('gigs.max_job_days') }} days, choose one Gig Worker, review the submitted work and confirm payment.</p>
+                    <p class="feature-text">Post a job of up to {{ config('gigs.max_job_days') }} days, choose one Gig Worker, finish the job together and rate each other.</p>
                 </div>
                 <div class="feature-card">
                     <span class="tile t-food" aria-hidden="true"><x-icon name="shield" /></span>

@@ -75,15 +75,15 @@ class CommentThreadTest extends TestCase
 
     public function test_replies_follow_the_same_rules_as_comments(): void
     {
-        $confirmed = Application::factory()->confirmed()->create();
-        $old = $this->comment($confirmed, $confirmed->user_id, 'Before payment');
+        $completed = Application::factory()->completed()->create();
+        $old = $this->comment($completed, $completed->user_id, 'Before the end');
 
-        // After payment is confirmed the thread is read-only, replies included.
-        $this->actingAs($confirmed->worker)
-            ->post(route('comments.store', $confirmed), ['body' => 'Late reply', 'parent_id' => $old->id])
+        // Once the job is Completed the thread is read-only, replies included.
+        $this->actingAs($completed->worker)
+            ->post(route('comments.store', $completed), ['body' => 'Late reply', 'parent_id' => $old->id])
             ->assertForbidden();
 
-        $this->actingAs($confirmed->worker)->get(route('applications.show', $confirmed))
+        $this->actingAs($completed->worker)->get(route('applications.show', $completed))
             ->assertOk()
             ->assertDontSee('name="parent_id"', false);
     }

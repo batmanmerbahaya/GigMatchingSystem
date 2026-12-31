@@ -49,27 +49,18 @@ class ApplicationPolicy
     }
 
     /**
-     * UC06 Submit Work: after acceptance, one pending submission at a
-     * time. Approval completes the job, which blocks new submissions.
+     * Finish job (UC06, UC13): either party, once, from the start date.
      */
-    public function submitWork(User $user, Application $application): bool
+    public function finish(User $user, Application $application): bool
     {
-        return $this->isWorker($user, $application)
+        return $application->isParty($user)
             && $application->isAt(ApplicationStage::Accepted)
-            && ! $application->hasPendingSubmission();
+            && $application->job->hasStarted()
+            && $application->finishedAt($user) === null;
     }
 
     /**
-     * UC14 Confirm Payment.
-     */
-    public function confirmPayment(User $user, Application $application): bool
-    {
-        return $this->isOwner($user, $application)
-            && $application->isAt(ApplicationStage::Completed);
-    }
-
-    /**
-     * UC18 Post Comment: thread is open from Accepted until Confirmed.
+     * UC18 Post Comment: thread is open from Accepted until Completed.
      */
     public function comment(User $user, Application $application): bool
     {
@@ -77,12 +68,12 @@ class ApplicationPolicy
     }
 
     /**
-     * UC19 Give Feedback: after payment is Confirmed, once per party.
+     * UC19 Give Feedback: once the job is Completed, once per party.
      */
     public function review(User $user, Application $application): bool
     {
         return $application->isParty($user)
-            && $application->isAt(ApplicationStage::Confirmed, ApplicationStage::Rated)
+            && $application->isAt(ApplicationStage::Completed)
             && ! $application->reviews()->where('reviewer_id', $user->id)->exists();
     }
 

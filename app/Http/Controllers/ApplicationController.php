@@ -3,17 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Enums\ApplicationStage;
-use App\Enums\JobStatus;
 use App\Exceptions\MoveNotPossible;
 use App\Http\Requests\ApplyJobRequest;
 use App\Models\Application;
 use App\Models\Job;
-use App\Notifications\PaymentConfirmed;
 use App\Support\JobTracker;
-use App\Support\Notifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
@@ -28,9 +24,10 @@ class ApplicationController extends Controller
      */
     public function index(Request $request): View
     {
-        $inProgress = [ApplicationStage::Applied, ApplicationStage::Accepted, ApplicationStage::Completed];
+        $user = $request->user();
+        $inProgress = [ApplicationStage::Applied, ApplicationStage::Accepted];
 
-        $applications = $request->user()->applications()
+        $applications = $user->applications()
             ->whereIn('stage', $inProgress)
             ->with([
                 'job.location',
@@ -41,7 +38,7 @@ class ApplicationController extends Controller
             ->paginate(10);
 
         // Summary tiles: how many applications sit at each stage.
-        $stageCounts = $request->user()->applications()
+        $stageCounts = $user->applications()
             ->whereIn('stage', $inProgress)
             ->toBase()
             ->selectRaw('stage, count(*) as total')
@@ -51,11 +48,17 @@ class ApplicationController extends Controller
         return view('applications.index', [
             'applications' => $applications,
             'stageCounts' => $stageCounts,
+            // The Contract Entity clicked Finish job and is waiting for this worker.
+            'toRespond' => $user->applications()
+                ->where('stage', ApplicationStage::Accepted->value)
+                ->whereNotNull('employer_finished_at')
+                ->whereNull('worker_finished_at')
+                ->count(),
         ]);
     }
 
     /**
-     * UC16 View History for a Gig Worker: finished and ended applications,
+     * UC16 View History for a Gig Worker: completed and ended applications,
      * optionally only the completed ones or only those that ended early.
      */
     public function history(Request $request): View
@@ -71,7 +74,7 @@ class ApplicationController extends Controller
                 default => [...$finished, ...$ended],
             })
             ->with('job.location', 'job.employer.contractEntity', 'reviews')
-            ->orderByRaw('COALESCE(ended_at, rated_at, confirmed_at, applied_at) DESC')
+            ->orderByRaw('COALESCE(ended_at, completed_at, applied_at) DESC')
             ->orderByDesc('id')
             ->paginate(10)
             ->withQueryString();
@@ -183,28 +186,5 @@ class ApplicationController extends Controller
         return redirect()
             ->route('employer.jobs.show', $application->job_id)
             ->with('status', 'Applicant rejected.');
-    }
-
-    /**
-     * UC14 Confirm Payment. Payment happens outside the system; this only
-     * records it, closes the job and opens the rating period.
-     */
-    public function confirmPayment(Application $application): RedirectResponse
-    {
-        Gate::authorize('confirmPayment', $application);
-
-        DB::transaction(function () use ($application) {
-            $application->moveTo(ApplicationStage::Confirmed);
-
-            $job = $application->job;
-            $job->status = JobStatus::Closed;
-            $job->save();
-        });
-
-        Notifier::send($application->worker, new PaymentConfirmed($application));
-
-        return redirect()
-            ->route('applications.show', $application)
-            ->with('status', 'Payment confirmed. You may now rate the Gig Worker.');
     }
 }

@@ -7,7 +7,7 @@ use App\Enums\Concerns\HasValues;
 /**
  * Job tracker stages, spec section 4.
  *
- * Main flow: Applied, Accepted, Completed, Confirmed, Rated.
+ * Main flow: Applied, Accepted, Completed. Completed is the last step.
  * Early endings: Withdrawn, Rejected, Cancelled.
  */
 enum ApplicationStage: string
@@ -17,8 +17,6 @@ enum ApplicationStage: string
     case Applied = 'applied';
     case Accepted = 'accepted';
     case Completed = 'completed';
-    case Confirmed = 'confirmed';
-    case Rated = 'rated';
     case Withdrawn = 'withdrawn';
     case Rejected = 'rejected';
     case Cancelled = 'cancelled';
@@ -29,8 +27,6 @@ enum ApplicationStage: string
             self::Applied => 'Applied',
             self::Accepted => 'Accepted',
             self::Completed => 'Completed',
-            self::Confirmed => 'Payment confirmed',
-            self::Rated => 'Rated',
             self::Withdrawn => 'Withdrawn',
             self::Rejected => 'Rejected',
             self::Cancelled => 'Cancelled',
@@ -44,7 +40,7 @@ enum ApplicationStage: string
      */
     public static function mainFlow(): array
     {
-        return [self::Applied, self::Accepted, self::Completed, self::Confirmed, self::Rated];
+        return [self::Applied, self::Accepted, self::Completed];
     }
 
     /**
@@ -55,27 +51,27 @@ enum ApplicationStage: string
      */
     public static function contractStages(): array
     {
-        return [self::Accepted, self::Completed, self::Confirmed, self::Rated];
+        return [self::Accepted, self::Completed];
     }
 
     /**
-     * Accepted work that is not yet Confirmed. It blocks account deletion.
+     * Accepted work that is not yet Completed. It blocks account deletion.
      *
      * @return array<int, self>
      */
     public static function unfinishedStages(): array
     {
-        return [self::Accepted, self::Completed];
+        return [self::Accepted];
     }
 
     /**
-     * Stages that count as a finished, paid job.
+     * Stages that count as a finished job.
      *
      * @return array<int, self>
      */
     public static function finishedStages(): array
     {
-        return [self::Confirmed, self::Rated];
+        return [self::Completed];
     }
 
     public function isEarlyEnding(): bool
@@ -92,8 +88,6 @@ enum ApplicationStage: string
             self::Applied => 'applied_at',
             self::Accepted => 'accepted_at',
             self::Completed => 'completed_at',
-            self::Confirmed => 'confirmed_at',
-            self::Rated => 'rated_at',
             self::Withdrawn, self::Rejected, self::Cancelled => 'ended_at',
         };
     }

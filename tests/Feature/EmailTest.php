@@ -2,16 +2,14 @@
 
 namespace Tests\Feature;
 
-use App\Enums\JobCategory;
 use App\Models\Application;
 use App\Models\Job;
+use App\Models\Submission;
 use App\Models\User;
 use App\Notifications\ApplicationAccepted;
-use App\Notifications\PaymentConfirmed;
-use App\Notifications\PaymentReminder;
+use App\Notifications\JobCompleted;
 use App\Support\MailText;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Symfony\Component\Mime\Email;
@@ -79,25 +77,46 @@ class EmailTest extends TestCase
         $this->assertSame('New application: '.self::TRICK, $emails[0]->getSubject());
     }
 
-    public function test_the_accepted_email_uses_the_words_of_the_job(): void
+    public function test_the_accepted_email_says_when_finish_job_appears(): void
     {
-        $inPerson = Application::factory()->accepted()->for(Job::factory()->state(['category' => JobCategory::Delivery]))->create();
-        $online = Application::factory()->accepted()->for(Job::factory()->state(['category' => JobCategory::DesignDigital]))->create();
+        $application = Application::factory()->accepted()->create();
+        $lines = implode(' ', (new ApplicationAccepted($application))->toMail($application->worker)->introLines);
 
-        $say = fn (Application $application) => implode(' ', (new ApplicationAccepted($application))->toMail($application->worker)->introLines);
-
-        $this->assertStringContainsString('mark the job as completed', $say($inPerson));
-        $this->assertStringNotContainsString('submit your work', $say($inPerson));
-        $this->assertStringContainsString('submit your work', $say($online));
+        $this->assertStringContainsString('click Finish job there', $lines);
+        $this->assertStringContainsString($application->job->start_date->format('j M Y'), $lines);
     }
 
     public function test_email_buttons_lead_to_the_right_spot(): void
     {
-        $application = Application::factory()->confirmed()->create();
-        $this->assertStringEndsWith('#feedback', (new PaymentConfirmed($application))->toMail($application->worker)->actionUrl);
+        $application = Application::factory()->completed()->create();
+        $this->assertStringEndsWith('#feedback', (new JobCompleted($application))->toMail($application->worker)->actionUrl);
 
         $this->actingAs($application->worker)->post(route('comments.store', Application::factory()->accepted()->create(['user_id' => $application->user_id])), ['body' => 'Hello']);
         $this->assertMatchesRegularExpression('/#comment-\d+/', $this->sent()[0]->getTextBody());
+    }
+
+    public function test_the_finish_job_emails_say_the_right_thing_to_each_party(): void
+    {
+        $application = Application::factory()->started()->create();
+        $worker = $application->worker;
+        $employer = $application->job->employer;
+
+        $this->actingAs($worker)->post(route('worker.applications.finish', $application), ['note' => 'Done.']);
+        $this->actingAs($employer)->patch(route('employer.submissions.not-finished', Submission::firstOrFail()), ['comment' => self::TRICK]);
+        $this->actingAs($employer)->patch(route('employer.applications.finish', $application));
+        $this->actingAs($worker)->post(route('worker.applications.finish', $application));
+
+        $emails = $this->sent();
+        $this->assertSame(
+            [$employer->email, $worker->email, $worker->email, $worker->email, $employer->email],
+            array_map(fn (Email $email) => $email->getTo()[0]->getAddress(), $emails),
+        );
+        $this->assertStringContainsString('Not finished if there is still work to do', $emails[0]->getTextBody());
+        $this->assertStringContainsString(self::TRICK, $emails[1]->getTextBody());
+        $this->assertStringNotContainsString('href="https://evil.example', $emails[1]->getHtmlBody());
+        $this->assertStringContainsString('Please click Finish job as well', $emails[2]->getTextBody());
+        $this->assertStringContainsString('Both parties have clicked Finish job', $emails[3]->getTextBody());
+        $this->assertStringContainsString('Job completed: ', $emails[4]->getSubject());
     }
 
     public function test_forgot_password_never_crashes_when_email_is_down(): void
@@ -142,40 +161,19 @@ class EmailTest extends TestCase
         $this->assertCount(1, $this->sent());
     }
 
-    public function test_each_completed_job_gets_one_payment_reminder(): void
-    {
-        Notification::fake();
-        $days = config('gigs.payment_reminder_days');
-        $due = Application::factory()->completed()->create(['completed_at' => now()->subDays($days)]);
-        $missed = Application::factory()->completed()->create(['completed_at' => now()->subDays($days + 5)]);
-        $early = Application::factory()->completed()->create(['completed_at' => now()->subDays($days - 1)]);
-
-        $this->artisan('gigs:payment-reminders')->assertSuccessful();
-        $this->artisan('gigs:payment-reminders')->assertSuccessful();
-
-        // Due today, and one that was due while the scheduler was off: one each, even after two runs.
-        Notification::assertSentToTimes($due->job->employer, PaymentReminder::class, 1);
-        Notification::assertSentToTimes($missed->job->employer, PaymentReminder::class, 1);
-        Notification::assertNotSentTo($early->job->employer, PaymentReminder::class);
-
-        $this->travel(1)->days();
-        $this->artisan('gigs:payment-reminders');
-        Notification::assertSentToTimes($early->job->employer, PaymentReminder::class, 1);
-        Notification::assertSentToTimes($due->job->employer, PaymentReminder::class, 1);
-    }
-
     public function test_a_reminder_that_could_not_be_sent_is_tried_again(): void
     {
-        $application = Application::factory()->completed()->create(['completed_at' => now()->subDays(10)]);
+        $application = Application::factory()->started()->workerFinished()->create();
+        $this->travelTo($application->job->end_date->addDays(6));
         $this->breakMail();
-        $this->artisan('gigs:payment-reminders');
-        $this->assertNull($application->fresh()->payment_reminded_at);
+        $this->artisan('gigs:finish-reminders');
+        $this->assertNull($application->fresh()->finish_reminded_at);
 
         config(['mail.default' => 'array']);
         app('mail.manager')->forgetMailers();
-        $this->artisan('gigs:payment-reminders');
-        $this->assertNotNull($application->fresh()->payment_reminded_at);
-        $this->assertSame('Reminder: confirm payment for '.$application->job->title, $this->sent()[0]->getSubject());
+        $this->artisan('gigs:finish-reminders');
+        $this->assertNotNull($application->fresh()->finish_reminded_at);
+        $this->assertSame('Reminder: respond to Finish job for '.$application->job->title, $this->sent()[0]->getSubject());
     }
 
     public function test_verifying_says_so(): void

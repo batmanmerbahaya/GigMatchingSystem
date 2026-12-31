@@ -4,6 +4,10 @@ namespace App\Enums;
 
 use App\Enums\Concerns\HasValues;
 
+/**
+ * What became of a Gig Worker's Finish job click: no response yet, the job
+ * was Completed, or the Contract Entity answered Not finished.
+ */
 enum SubmissionStatus: string
 {
     use HasValues;
@@ -15,9 +19,9 @@ enum SubmissionStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Pending => 'Pending review',
-            self::Approved => 'Approved',
-            self::ChangesRequested => 'Changes requested',
+            self::Pending => 'Awaiting response',
+            self::Approved => 'Finished',
+            self::ChangesRequested => 'Not finished',
         };
     }
 }

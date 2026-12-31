@@ -9,10 +9,10 @@ use App\Models\User;
 class SubmissionPolicy
 {
     /**
-     * UC13 Approve Submission: approve or request changes on a pending
-     * submission while the job is still at Accepted.
+     * UC13 Not finished: the Contract Entity's answer to a Finish job click
+     * that is still waiting for one.
      */
-    public function respond(User $user, Submission $submission): bool
+    public function notFinished(User $user, Submission $submission): bool
     {
         $application = $submission->application;
 

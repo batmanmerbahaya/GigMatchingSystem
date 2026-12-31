@@ -68,7 +68,7 @@ class ProfileTest extends TestCase
         $openJob = Job::factory()->for($employer, 'employer')->create();
         $waiting = Application::factory()->for($openJob)->create();
         $doneJob = Job::factory()->for($employer, 'employer')->create();
-        $finished = Application::factory()->confirmed()->for($doneJob)->create();
+        $finished = Application::factory()->completed()->for($doneJob)->create();
 
         $this->actingAs($employer)
             ->delete('/profile', ['password' => 'password'])
@@ -91,7 +91,7 @@ class ProfileTest extends TestCase
         Notification::assertSentTo($waiting->worker, ApplicationCancelled::class);
 
         // The other party keeps their records.
-        $this->assertSame(ApplicationStage::Confirmed, $finished->refresh()->stage);
+        $this->assertSame(ApplicationStage::Completed, $finished->refresh()->stage);
         $this->assertDatabaseHas('jobs', ['id' => $doneJob->id]);
     }
 
@@ -105,7 +105,7 @@ class ProfileTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_delete_account_is_blocked_while_accepted_work_is_unconfirmed(): void
+    public function test_delete_account_is_blocked_while_an_accepted_job_is_not_completed(): void
     {
         $application = Application::factory()->accepted()->create();
         $worker = $application->worker;

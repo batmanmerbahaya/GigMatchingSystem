@@ -21,7 +21,7 @@
                 <span>{{ $author->role->label() }}</span>
                 <span class="c-time">{{ $comment->created_at->format('j M Y, g:i A') }}</span>
                 @if ($comment->submission_id && $depth === 0)
-                    <span class="c-tag">{{ $words->item($submissionNumbers[$comment->submission_id] ?? '') }}</span>
+                    <span class="c-tag">Finish job note {{ $submissionNumbers[$comment->submission_id] ?? '' }}</span>
                 @endif
             </div>
 

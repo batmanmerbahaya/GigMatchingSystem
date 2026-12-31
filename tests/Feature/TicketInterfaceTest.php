@@ -45,14 +45,14 @@ class TicketInterfaceTest extends TestCase
     {
         $worker = User::factory()->gigWorker()->create();
         $waiting = Application::factory()->for($worker, 'worker')->create();
-        $paid = Application::factory()->for($worker, 'worker')->confirmed()->create();
+        $done = Application::factory()->for($worker, 'worker')->completed()->create();
 
         $items = UpNext::for($worker);
 
         $this->assertCount(2, $items);
         $this->assertSame('Submit feedback', $items[0]['button']);
         $this->assertTrue($items[0]['needs']);
-        $this->assertStringEndsWith(route('applications.show', $paid, false).'#feedback', $items[0]['url']);
+        $this->assertStringEndsWith(route('applications.show', $done, false).'#feedback', $items[0]['url']);
         $this->assertFalse($items[1]['needs']);
         $this->assertSame($waiting->job->title, $items[1]['title']);
     }
@@ -73,7 +73,7 @@ class TicketInterfaceTest extends TestCase
     public function test_the_stub_asks_unverified_accounts_to_verify_first(): void
     {
         $worker = User::factory()->gigWorker()->unverified()->create();
-        Application::factory()->for($worker, 'worker')->confirmed()->create();
+        Application::factory()->for($worker, 'worker')->completed()->create();
 
         $this->assertTrue(UpNext::for($worker)->isEmpty());
         $this->actingAs($worker)->get(route('worker.jobs.index'))

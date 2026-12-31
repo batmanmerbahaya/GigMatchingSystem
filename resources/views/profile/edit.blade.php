@@ -170,7 +170,7 @@
 
                 @if ($hasUnfinishedWork)
                     <div class="alert alert-warning">
-                        You have accepted work that is not yet confirmed. Finish it and get payment confirmed before deleting your account.
+                        You have an accepted job that is not yet Completed. Your account can be deleted once the job is Completed.
                     </div>
                 @endif
 

@@ -944,9 +944,7 @@ img {
 }
 
 /* Violet: finished */
-.badge-completed,
-.badge-confirmed,
-.badge-rated {
+.badge-completed {
     background-color: var(--done-bg);
     color: var(--done-fg);
 }
@@ -2649,7 +2647,7 @@ input[type="radio"] {
 
 .tracker {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     margin: 0 0 1rem;
     padding: 0;
     list-style: none;

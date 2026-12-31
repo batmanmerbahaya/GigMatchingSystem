@@ -6,13 +6,12 @@ use App\Enums\ApplicationStage;
 use App\Models\Application;
 use App\Models\User;
 use App\Notifications\NewComment;
-use App\Notifications\PaymentReminder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 /**
- * UC18 Post Comment, UC19 Give Feedback and the payment reminder task.
+ * UC18 Post Comment and UC19 Give Feedback.
  */
 class CommentAndFeedbackTest extends TestCase
 {
@@ -42,16 +41,16 @@ class CommentAndFeedbackTest extends TestCase
         $this->assertDatabaseCount('comments', 2);
     }
 
-    public function test_thread_is_closed_before_acceptance_after_confirmation_and_to_outsiders(): void
+    public function test_thread_is_closed_before_acceptance_after_completion_and_to_outsiders(): void
     {
         $applied = Application::factory()->create();
         $this->actingAs($applied->worker)
             ->post(route('comments.store', $applied), ['body' => 'Hello?'])
             ->assertForbidden();
 
-        $confirmed = Application::factory()->confirmed()->create();
-        $this->actingAs($confirmed->worker)
-            ->post(route('comments.store', $confirmed), ['body' => 'Late note'])
+        $completed = Application::factory()->completed()->create();
+        $this->actingAs($completed->worker)
+            ->post(route('comments.store', $completed), ['body' => 'Late note'])
             ->assertForbidden();
 
         $accepted = Application::factory()->accepted()->create();
@@ -62,18 +61,18 @@ class CommentAndFeedbackTest extends TestCase
         $this->assertDatabaseCount('comments', 0);
     }
 
-    public function test_feedback_is_only_available_after_payment_is_confirmed(): void
+    public function test_feedback_is_only_available_once_the_job_is_completed(): void
     {
-        $application = Application::factory()->completed()->create();
+        $application = Application::factory()->started()->workerFinished()->create();
 
         $this->actingAs($application->worker)
             ->post(route('reviews.store', $application), ['rating' => 5])
             ->assertForbidden();
     }
 
-    public function test_each_party_rates_once_and_the_first_rating_sets_rated(): void
+    public function test_each_party_rates_once_and_the_job_stays_completed(): void
     {
-        $application = Application::factory()->confirmed()->create();
+        $application = Application::factory()->completed()->create();
         $worker = $application->worker;
         $employer = $application->job->employer;
 
@@ -82,13 +81,12 @@ class CommentAndFeedbackTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $application->refresh();
-        $this->assertSame(ApplicationStage::Rated, $application->stage);
-        $this->assertNotNull($application->rated_at);
+        $this->assertSame(ApplicationStage::Completed, $application->stage);
 
         // Only one rating per party.
         $this->actingAs($worker)->post(route('reviews.store', $application), ['rating' => 1])->assertForbidden();
 
-        // The other party can still rate after the stage moved to Rated.
+        // The other party can still rate afterwards.
         $this->actingAs($employer)->post(route('reviews.store', $application), ['rating' => 2])->assertSessionHasNoErrors();
 
         $this->assertSame(4.0, $employer->averageRating());
@@ -99,23 +97,10 @@ class CommentAndFeedbackTest extends TestCase
 
     public function test_rating_must_be_between_one_and_five(): void
     {
-        $application = Application::factory()->confirmed()->create();
+        $application = Application::factory()->completed()->create();
 
         $this->actingAs($application->worker)
             ->post(route('reviews.store', $application), ['rating' => 6])
             ->assertSessionHasErrors('rating');
-    }
-
-    public function test_payment_reminder_is_sent_once_on_the_configured_day(): void
-    {
-        config(['gigs.payment_reminder_days' => 3]);
-
-        $due = Application::factory()->completed()->create(['completed_at' => now()->subDays(3)]);
-        $tooEarly = Application::factory()->completed()->create(['completed_at' => now()->subDay()]);
-
-        $this->artisan('gigs:payment-reminders')->assertSuccessful();
-
-        Notification::assertSentTo($due->job->employer, PaymentReminder::class);
-        Notification::assertNotSentTo($tooEarly->job->employer, PaymentReminder::class);
     }
 }

@@ -3,17 +3,17 @@
 namespace App\Support;
 
 use App\Enums\ApplicationStage;
-use App\Enums\SubmissionStatus;
 use App\Models\Application;
 use App\Models\Job;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
  * What the green stub says at the top of Find Jobs and My Postings: the jobs
  * that need this user first, then the ones they are only waiting for.
  *
- * It only shows what UC05, UC09, UC12 to UC14, UC17 and UC19 already show,
+ * It only shows what UC05, UC09, UC12, UC13, UC17 and UC19 already show,
  * and links to those pages.
  */
 final class UpNext
@@ -37,100 +37,116 @@ final class UpNext
     private static function forWorker(User $worker): Collection
     {
         $applications = $worker->applications()
-            ->whereIn('stage', [ApplicationStage::Applied, ApplicationStage::Accepted, ApplicationStage::Completed, ApplicationStage::Confirmed])
+            ->where(fn ($query) => $query
+                ->whereIn('stage', [ApplicationStage::Applied, ApplicationStage::Accepted])
+                ->orWhere(fn ($completed) => self::toReview($completed, $worker)))
             ->with([
                 'job.employer.contractEntity',
                 'submissions' => fn ($query) => $query->orderByDesc('submitted_at')->orderByDesc('id'),
-                'reviews',
             ])
             ->orderByDesc('applied_at')
             ->orderByDesc('id')
             ->get();
 
-        return $applications
-            ->map(fn (Application $application) => self::workerItem($application, $worker))
-            ->filter()
-            ->values();
+        return $applications->map(fn (Application $application) => self::workerItem($application, $worker));
     }
 
-    private static function workerItem(Application $application, User $worker): ?array
+    private static function workerItem(Application $application, User $worker): array
     {
         $job = $application->job;
         $employer = $job->employer->displayName();
-        $words = WorkWording::for($job);
-        $latest = $application->submissions->first();
-
-        [$rank, $text, $button] = match ($application->stage) {
-            ApplicationStage::Confirmed => $application->reviews->contains('reviewer_id', $worker->id)
-                ? [null, null, null]
-                : [0, "Payment has been confirmed. Please submit your feedback for {$employer}.", 'Submit feedback'],
-            ApplicationStage::Accepted => match (true) {
-                $latest?->status === SubmissionStatus::ChangesRequested => [2, $words->nextSentBack($employer), 'Open job tracker'],
-                $latest?->status === SubmissionStatus::Pending => [10, $words->nextWaiting($employer), 'Open job tracker'],
-                default => [3, $words->nextStart(), 'Open job tracker'],
-            },
-            ApplicationStage::Completed => [11, $words->nextCompleted($employer), 'Open job tracker'],
-            default => [12, "Awaiting a decision from {$employer}.", 'Open job tracker'],
-        };
-
-        if ($rank === null) {
-            return null;
-        }
-
         $step = array_search($application->stage, ApplicationStage::mainFlow(), true);
 
-        return self::item($rank, $job->title, $text, $button, route('applications.show', $application).($button === 'Submit feedback' ? '#feedback' : ''))
+        [$rank, $button] = match (true) {
+            $application->awaitsResponseFrom($worker) => [0, 'Respond'],
+            $application->isAt(ApplicationStage::Completed) => [1, 'Submit feedback'],
+            $application->isAt(ApplicationStage::Applied) => [12, 'Open job tracker'],
+            $application->awaitsOtherParty($worker), ! $job->hasStarted() => [10, 'Open job tracker'],
+            default => [$application->wasNotFinished() ? 2 : 3, 'Open job tracker'],
+        };
+
+        $text = $application->isAt(ApplicationStage::Completed)
+            ? "The job is Completed. Please submit your feedback for {$employer}."
+            : self::workerNext($application, $worker);
+
+        return self::item($rank, $job->title, $text, $button, self::link($application, $button))
             + ['step' => $step + 1, 'label' => $application->stage->label()];
+    }
+
+    /**
+     * What happens next with an application in progress, for the stub and My
+     * Applications.
+     */
+    public static function workerNext(Application $application, User $worker): string
+    {
+        $employer = $application->job->employer->displayName();
+
+        return match (true) {
+            $application->isAt(ApplicationStage::Applied) => "Awaiting a decision from {$employer}.",
+            $application->awaitsResponseFrom($worker) => "{$employer} has clicked Finish job. Please respond in the job tracker.",
+            $application->awaitsOtherParty($worker) => "You clicked Finish job. Awaiting a response from {$employer}.",
+            $application->wasNotFinished() => "{$employer} has answered Not finished. Review the note, then click Finish job again.",
+            ! $application->job->hasStarted() => 'You have been accepted. The job starts on '.$application->job->start_date->format('j M Y').'.',
+            default => 'Click Finish job in the job tracker once the job is over.',
+        };
     }
 
     private static function forEmployer(User $employer): Collection
     {
         $jobs = $employer->jobs()
             ->where(fn ($query) => $query
-                ->whereHas('contract', fn ($contract) => $contract->whereIn('stage', [ApplicationStage::Accepted, ApplicationStage::Completed, ApplicationStage::Confirmed]))
+                ->whereHas('contract', fn ($contract) => $contract->where(fn ($either) => $either
+                    ->where(fn ($clicked) => $clicked->where('stage', ApplicationStage::Accepted)->whereNotNull('worker_finished_at'))
+                    ->orWhere(fn ($completed) => self::toReview($completed, $employer))))
                 ->orWhere(fn ($open) => $open->open()))
-            ->with([
-                'contract.worker',
-                'contract.reviews',
-                'contract.submissions' => fn ($query) => $query->orderByDesc('submitted_at')->orderByDesc('id'),
-            ])
+            ->with('contract.worker')
             ->withCount(['applications as waiting_count' => fn ($query) => $query->where('stage', ApplicationStage::Applied->value)])
             ->latest()
             ->get();
 
         return $jobs
-            ->map(fn (Job $job) => self::employerItem($job, $employer))
+            ->map(fn (Job $job) => self::employerItem($job))
             ->filter()
             ->values();
     }
 
-    private static function employerItem(Job $job, User $employer): ?array
+    private static function employerItem(Job $job): ?array
     {
         $contract = $job->contract;
 
         if ($contract === null) {
             return $job->waiting_count > 0
-                ? self::item(0, $job->title, ($job->waiting_count === 1 ? '1 Gig Worker has applied. Please review the application.' : $job->waiting_count.' Gig Workers have applied. Please select one.'), 'Review applicants', route('employer.jobs.show', $job)) + ['step' => 0, 'label' => '']
+                ? self::item(1, $job->title, ($job->waiting_count === 1 ? '1 Gig Worker has applied. Please review the application.' : $job->waiting_count.' Gig Workers have applied. Please select one.'), 'Review applicants', route('employer.jobs.show', $job)) + ['step' => 0, 'label' => '']
                 : null;
         }
 
         $worker = $contract->worker->name;
-        $words = WorkWording::for($job);
-        $pending = $contract->submissions->first()?->status === SubmissionStatus::Pending;
 
-        [$rank, $text, $button] = match (true) {
-            $contract->stage === ApplicationStage::Accepted && $pending => [1, $words->choose("{$worker} has submitted work for your review.", "{$worker} has marked the job as completed. Please review it."), $words->choose('Review submission', 'Review report')],
-            $contract->stage === ApplicationStage::Completed => [2, "The job is Completed. Please confirm payment once {$worker} is paid.", 'Confirm payment'],
-            $contract->stage === ApplicationStage::Confirmed && ! $contract->reviews->contains('reviewer_id', $employer->id) => [3, "Payment has been confirmed. Please submit your feedback for {$worker}.", 'Submit feedback'],
-            default => [null, null, null],
-        };
+        [$rank, $text, $button] = $contract->isAt(ApplicationStage::Completed)
+            ? [2, "The job is Completed. Please submit your feedback for {$worker}.", 'Submit feedback']
+            : [0, "{$worker} has clicked Finish job. Please respond.", 'Respond'];
 
-        if ($rank === null) {
-            return null;
-        }
-
-        return self::item($rank, $job->title, $text, $button, route('applications.show', $contract).($button === 'Submit feedback' ? '#feedback' : ''))
+        return self::item($rank, $job->title, $text, $button, self::link($contract, $button))
             + ['step' => 0, 'label' => ''];
+    }
+
+    /**
+     * Completed in the last days, and this user has not given feedback yet.
+     */
+    private static function toReview(Builder $query, User $user): void
+    {
+        $query->where('stage', ApplicationStage::Completed)
+            ->where('completed_at', '>', now()->subDays((int) config('gigs.review_invite_days')))
+            ->whereDoesntHave('reviews', fn ($review) => $review->where('reviewer_id', $user->id));
+    }
+
+    private static function link(Application $application, string $button): string
+    {
+        return route('applications.show', $application).match ($button) {
+            'Submit feedback' => '#feedback',
+            'Respond' => '#work',
+            default => '',
+        };
     }
 
     /**

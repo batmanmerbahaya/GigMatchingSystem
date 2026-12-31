@@ -48,9 +48,9 @@ Route::middleware(['auth', 'role:gig_worker'])
         Route::get('/applications', [ApplicationController::class, 'index'])->name('applications.index'); // UC05
         Route::patch('/applications/{application}/withdraw', [ApplicationController::class, 'withdraw'])  // UC04
             ->name('applications.withdraw');
-        Route::post('/applications/{application}/submissions', [WorkController::class, 'store'])         // UC06
+        Route::post('/applications/{application}/finish', [WorkController::class, 'finishAsWorker'])    // UC06
             ->middleware('throttle:10,1')
-            ->name('submissions.store');
+            ->name('applications.finish');
 
         Route::get('/history', [ApplicationController::class, 'history'])->name('history');            // UC16
     });
@@ -82,12 +82,10 @@ Route::middleware(['auth', 'role:contract_entity'])
             ->name('applications.accept');
         Route::patch('/applications/{application}/reject', [ApplicationController::class, 'reject'])
             ->name('applications.reject');
-        Route::patch('/submissions/{submission}/approve', [WorkController::class, 'approve'])           // UC13
-            ->name('submissions.approve');
-        Route::patch('/submissions/{submission}/request-changes', [WorkController::class, 'requestChanges'])
-            ->name('submissions.request-changes');
-        Route::patch('/applications/{application}/confirm-payment', [ApplicationController::class, 'confirmPayment']) // UC14
-            ->name('applications.confirm-payment');
+        Route::patch('/applications/{application}/finish', [WorkController::class, 'finishAsEmployer']) // UC13
+            ->name('applications.finish');
+        Route::patch('/submissions/{submission}/not-finished', [WorkController::class, 'notFinished'])
+            ->name('submissions.not-finished');
 
         Route::get('/history', [JobController::class, 'history'])->name('history');                    // UC16
     });

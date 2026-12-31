@@ -14,15 +14,11 @@ use Illuminate\Support\Facades\Schedule;
 // Accept check the date themselves, so a late run never leaves an old job open.
 Schedule::command('gigs:close-ended')->hourly()->withoutOverlapping();
 
-// Approve submissions that had no response within gigs.auto_approve_days.
-Schedule::command('gigs:auto-approve')->hourly();
+// Complete jobs where only one party clicked Finish job and the other did not
+// respond within gigs.auto_complete_days.
+Schedule::command('gigs:auto-complete')->hourly()->withoutOverlapping();
 
-// Remind employers once, gigs.approval_reminder_days after a submission, that it
-// is about to be approved automatically (submissions.approval_reminded_at).
-Schedule::command('gigs:approval-reminders')->hourly()->between('8:00', '21:00')->withoutOverlapping();
-
-// Remind employers to confirm payment gigs.payment_reminder_days after the
-// completion time. Each job gets one reminder (payment_reminded_at), so it can
-// run every hour: a reminder that came due while the computer was off goes out
-// the next time the scheduler runs, but never at night.
-Schedule::command('gigs:payment-reminders')->hourly()->between('8:00', '21:00')->withoutOverlapping();
+// Remind the party who has not responded once, after gigs.finish_reminder_days
+// (applications.finish_reminded_at). A reminder that came due while the computer
+// was off goes out the next time the scheduler runs, but never at night.
+Schedule::command('gigs:finish-reminders')->hourly()->between('8:00', '21:00')->withoutOverlapping();

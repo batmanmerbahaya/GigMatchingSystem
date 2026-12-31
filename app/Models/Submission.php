@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Enums\SubmissionStatus;
-use Carbon\CarbonInterface;
 use Database\Factories\SubmissionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
@@ -12,6 +11,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * A Gig Worker's Finish job click, with the optional note and files.
+ */
 #[Fillable(['note'])]
 #[WithoutTimestamps]
 class Submission extends Model
@@ -27,7 +29,6 @@ class Submission extends Model
         return [
             'status' => SubmissionStatus::class,
             'submitted_at' => 'datetime',
-            'approval_reminded_at' => 'datetime',
         ];
     }
 
@@ -49,13 +50,5 @@ class Submission extends Model
     public function isPending(): bool
     {
         return $this->status === SubmissionStatus::Pending;
-    }
-
-    /**
-     * When this submission is approved automatically if nobody responds.
-     */
-    public function autoApprovesAt(): CarbonInterface
-    {
-        return $this->submitted_at->copy()->addDays((int) config('gigs.auto_approve_days'));
     }
 }

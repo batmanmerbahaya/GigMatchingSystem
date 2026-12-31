@@ -2,14 +2,14 @@
 
 Web-Based Gig Matching System with Faceted Search and Job Tracking. Final Year Project, UiTM Jasin.
 
-Gig Workers search and apply for short-term jobs of up to 30 days. Contract Entities post jobs, accept one Gig Worker, review the submitted work and confirm payment, which happens outside the system. Built with Laravel 13, Blade, custom CSS and JavaScript, and MySQL.
+Gig Workers search and apply for short-term jobs of up to 30 days. Contract Entities post jobs, accept one Gig Worker, and both parties click Finish job when the job is over. Payment is arranged outside the system. Built with Laravel 13, Blade, custom CSS and JavaScript, and MySQL.
 
 ## Quick start
 
 ```powershell
 php artisan migrate:fresh --seed   # wipes all data, then seeds locations and demo data
 php artisan serve                  # http://localhost:8000
-php artisan schedule:work          # in a second terminal: automatic closing, approval reminders, automatic approval and payment reminders
+php artisan schedule:work          # in a second terminal: automatic closing, Finish job reminders and automatic completion
 ```
 
 ### Demo accounts
@@ -18,16 +18,16 @@ All demo accounts use the password `Password123`.
 
 | Email | Name | Role | What is seeded |
 |---|---|---|---|
-| employer@example.com | Rosli Hassan (Kopitiam Jasin Enterprise) | Contract Entity, business | Open jobs, two applicants on "Event crew", a job in progress with submissions |
-| employer2@example.com | Aisyah Rahman | Contract Entity, individual | Open jobs, a paid job ready for feedback |
-| worker@example.com | Nurul Aina | Gig Worker | One application waiting, one job in progress, one paid job ready for feedback |
+| employer@example.com | Rosli Hassan (Kopitiam Jasin Enterprise) | Contract Entity, business | Open jobs, two applicants on "Event crew", a job where the Gig Worker has clicked Finish job and is awaiting a response |
+| employer2@example.com | Aisyah Rahman | Contract Entity, individual | Open jobs, a completed job ready for feedback |
+| worker@example.com | Nurul Aina | Gig Worker | One application waiting, one job in progress, one completed job ready for feedback |
 | worker2@example.com | Hafiz Kamal | Gig Worker | One application pending decision, one cancelled |
 
 Every seeded job, application message, submission note and bio is written as a real listing would be, so pages are ready for screenshots.
 
 ## Setup this machine still needs
 
-1. **Upload limits.** Submissions allow 5 files of 10 MB each. In `C:\Program Files\php-8.5.8\php.ini`, set the lines below, then restart `php artisan serve`.
+1. **Upload limits.** Finish job allows 5 files of 10 MB each. In `C:\Program Files\php-8.5.8\php.ini`, set the lines below, then restart `php artisan serve`.
 
    ```ini
    upload_max_filesize = 10M
@@ -35,7 +35,7 @@ Every seeded job, application message, submission note and bio is written as a r
    ```
 
 2. **Gmail.** Emails go to `storage/logs/laravel.log` until you add your Gmail address and a Google App Password to `.env`. The `.env.example` file shows the lines to change.
-3. **Scheduler.** Automatic closing, approval reminders, automatic approval and payment reminders only run while `php artisan schedule:work` is running, or when Windows Task Scheduler runs `php artisan schedule:run` every minute.
+3. **Scheduler.** Automatic closing, Finish job reminders and automatic completion only run while `php artisan schedule:work` is running, or when Windows Task Scheduler runs `php artisan schedule:run` every minute.
 
 ## Rules that can be changed without code
 
@@ -43,10 +43,9 @@ These live in `config/gigs.php` and can be overridden in `.env`.
 
 | Setting | Default | Meaning |
 |---|---|---|
-| GIG_AUTO_APPROVE_DAYS | 7 | A pending submission is approved automatically after this many days |
-| GIG_APPROVAL_REMINDER_DAYS | 5 | One reminder email to the Contract Entity once a submission has waited this many days, before the automatic approval. Checked at the same hours as the payment reminder. Never sent twice (`submissions.approval_reminded_at`) |
+| GIG_AUTO_COMPLETE_DAYS | 7 | When only one party has clicked Finish job, the job is Completed after this many days, counted from the click, or from the end date if the click was earlier |
+| GIG_FINISH_REMINDER_DAYS | 5 | One reminder email to the party who has not responded, counted the same way. Checked every hour from 8:00 to 21:00, so a reminder due while the computer was off goes out the next time the scheduler runs. Never sent twice for the same click (`applications.finish_reminded_at`) |
 | GIG_REPORT_THRESHOLD | 3 | A listing is hidden when this many distinct users report it |
-| GIG_PAYMENT_REMINDER_DAYS | 3 | One reminder email once this many days have passed since the completion time, which is when the approved work was submitted. Checked every hour from 8:00 to 21:00, so a reminder due while the computer was off goes out the next time the scheduler runs. Never sent twice (`applications.payment_reminded_at`) |
 | max_job_days | 30 | Longest job, counting both the start and end date |
 
 ## Database
@@ -75,15 +74,15 @@ Laravel's database queue also wants a table called `jobs`, so the queue stays on
 | UC03 | Apply Job | ApplicationController@store |
 | UC04 | Withdraw Application | ApplicationController@withdraw |
 | UC05 | View Application | ApplicationController@index and @show |
-| UC06 | Submit Work | WorkController@store |
+| UC06 | Finish job, by the Gig Worker | WorkController@finishAsWorker |
 | UC07 | Report Listing | ReportController@store |
 | UC08 | Post Job | JobController@create and @store |
 | UC09 | View Posted Job | JobController@postings and @manage |
 | UC10 | Edit Posted Job | JobController@edit and @update |
 | UC11 | Close Job | JobController@close |
 | UC12 | Review Applicants | ApplicationController@accept and @reject |
-| UC13 | Approve Submission | WorkController@approve and @requestChanges |
-| UC14 | Confirm Payment | ApplicationController@confirmPayment |
+| UC13 | Finish job and Not finished, by the Contract Entity | WorkController@finishAsEmployer and @notFinished |
+| UC14 | Confirm Payment | Removed on 31 December 2026 |
 | UC15 | Manage Profile | ProfileController@edit and @update |
 | UC16 | View History | ApplicationController@history and JobController@history |
 | UC17 | Track Job Progress | ApplicationController@show |
@@ -91,7 +90,7 @@ Laravel's database queue also wants a table called `jobs`, so the queue stays on
 | UC19 | Give Feedback | FeedbackController@store |
 | UC20 | Delete Account | ProfileController@destroy |
 
-The job tracker rules from spec section 4 are in `app/Policies/ApplicationPolicy.php`. Approving a submission, by the Contract Entity or automatically, moves the job to Completed. Every move is made by `app/Support/JobTracker.php`, which locks the job, checks the rule again, saves and then sends the emails, so two people acting at the same moment cannot break a job. Confirm Payment and Give Feedback are the only moves outside it. Scheduled tasks are `gigs:close-ended` (closes jobs whose end date has passed with nobody accepted), `gigs:approval-reminders`, `gigs:auto-approve` and `gigs:payment-reminders`.
+The job tracker rules from spec section 4 are in `app/Policies/ApplicationPolicy.php`. From the start date both parties can click Finish job, and the job is Completed and closed once both have. If the other party does not respond, the job is Completed automatically. Nobody is stopped from posting or applying in the meantime. Every move is made by `app/Support/JobTracker.php`, which locks the job, checks the rule again, saves and then sends the emails, so two people acting at the same moment cannot break a job. Give Feedback is outside it, because it does not move the job. Scheduled tasks are `gigs:close-ended` (closes jobs whose end date has passed with nobody accepted), `gigs:finish-reminders` and `gigs:auto-complete`.
 
 **Emails.** Every email is listed in `app/Notifications`. Names, job titles, messages and comments in them go through `App\Support\MailText`, so whatever people type is shown as plain text and never becomes a link or a picture. If an email can't be sent, the action still goes ahead and the failure is written to the log (`App\Support\Notifier`); Forgot password and Resend link say "try again in a few minutes" instead. Forgot password gives the same answer whether or not an account uses the email.
 
@@ -124,9 +123,9 @@ The job tracker rules from spec section 4 are in `app/Policies/ApplicationPolicy
 - **Inside the app.** Every page is a torn ticket: mint paper on top, warmer paper below. Find Jobs and My Postings start with the green stub, which shows what needs you first (`App\Support\UpNext`, same size for every message), and Coming up, your next four jobs (`App\Support\ComingUp`). My Postings lists each job as a ticket.
 - **Find Jobs.** The search is four tickets, What, Where, When and Pay, with a green Search stub. Where, When and Pay open panels that never move the page; they show how many jobs your choices would find before you apply them. Pay starts with Any, Per hour, Per day or Fixed, because those amounts can't be compared, then a two-handle slider with a dot for every matching gig (`JobController::payRange`). Results, chips, sorting and pages update in place, nine jobs a page. Sorting is a row of four choices on computers and tablets, and a small ticket on phones whose list slides up from the bottom; until a pay type is chosen, the list says that per hour, per day and fixed pay are mixed. Each job is a ticket with its pay on a side stub; clicking it rips the stub off and the stub opens into the job's details, which stay frozen under the top bar while you scroll (on phones they fill the screen, and Back closes them). Without JavaScript the plain filter boxes, links and pages still work.
 - **Top bar and account menu.** Your name opens your account menu, a paper ticket: your details, Manage your profile, and Log out as the strip you tear off. On phones and tablets there is no menu button: your avatar sits on the far right, and the pages are in a bar frozen to the bottom of the screen. It steps aside while you type and under full-screen panels, and pages leave room for it.
-- **Comment threads.** Each comment has a Reply button. A reply is stored with `parent_id` and shown under the comment it answers, indented. After three levels replies line up and say who they answer. New comments still go at the bottom, and the old rules stay: no editing or deleting, and the thread is read-only once payment is confirmed.
-- **In-person jobs.** Jobs with nothing to upload (every category except Design & Digital and Data Entry & Admin) use different words for the same work step: the Gig Worker clicks "Mark as completed" (a note and optional photos), and the Contract Entity clicks "Confirm" or "Return report". Statuses read "Awaiting confirmation", "Confirmed" and "Returned", and submissions are called completion reports. The steps, rules and data are unchanged. All the wording lives in `app/Support/WorkWording.php`.
-- **Wording.** Formal throughout: no contractions or exclamations, and sentences name the roles (Contract Entity, Gig Worker). Statuses use Pending decision, In progress, Pending payment, Awaiting review and Awaiting confirmation. Emails open with "Dear name,". Page text is in the Blade views, server messages in the controllers, step wording in `app/Support/WorkWording.php`, `UpNext.php` and `ComingUp.php`.
+- **Comment threads.** Each comment has a Reply button. A reply is stored with `parent_id` and shown under the comment it answers, indented. After three levels replies line up and say who they answer. New comments still go at the bottom, and the old rules stay: no editing or deleting, and the thread is read-only once the job is Completed.
+- **Same buttons for every category.** Finish job and Not finished are the same for every job. Only the hints for the note and files differ between online jobs (Design & Digital, Data Entry & Admin) and in-person jobs. They live in `app/Support/WorkWording.php`.
+- **Wording.** Formal throughout: no contractions or exclamations, and sentences name the roles (Contract Entity, Gig Worker). Statuses use Pending decision, In progress, Awaiting response and Not finished. Emails open with "Dear name,". Page text is in the Blade views, server messages in the controllers, step wording in `app/Support/UpNext.php` and `ComingUp.php`.
 - **Loading and confirmations.** Skeleton screens in the shape of each page show while pages load. Forms with `data-confirm` open a styled dialog, and short messages appear as a toast.
 - **Motion.** Everything that moves is skipped when the device asks for less motion, and nothing that moves is needed to use the app.
 
@@ -136,4 +135,4 @@ The job tracker rules from spec section 4 are in `app/Policies/ApplicationPolicy
 php artisan test
 ```
 
-The tests cover registration, roles, posting and editing rules, search facets, every tracker transition, file validation and privacy, approval reminders, automatic approval, reports, feedback, payment reminders and account deletion. `PageRenderTest` loads the demo data and opens every page for both roles. `TicketInterfaceTest` covers the stub, Coming up, the time of day, the search count and the Log in / Sign up ticket. `JobEndDateTest` covers closing after the end date. `JobTrackerClashTest` covers two people acting on the same job at the same moment. `EmailTest` covers plain text in emails, sending failures, one payment reminder per job and the links in the emails.
+The tests cover registration, roles, posting and editing rules, search facets, every tracker transition, file validation and privacy, reports, feedback and account deletion. `FinishJobTest` covers Finish job, Not finished, the reminder and the automatic completion, and `FinishJobMigrationTest` covers jobs that were under way before them. `PageRenderTest` loads the demo data and opens every page for both roles. `TicketInterfaceTest` covers the stub, Coming up, the time of day, the search count and the Log in / Sign up ticket. `JobEndDateTest` covers closing after the end date. `JobTrackerClashTest` covers two people acting on the same job at the same moment. `EmailTest` covers plain text in emails, sending failures and the links in the emails.

@@ -1,0 +1,29 @@
+<?php
+
+namespace App\Notifications;
+
+use App\Models\Application;
+use App\Models\Comment;
+use App\Support\MailText;
+use Illuminate\Notifications\Messages\MailMessage;
+
+/**
+ * The Contract Entity answered Not finished. Tells the Gig Worker what remains.
+ */
+class NotFinished extends GigNotification
+{
+    public function __construct(public Application $application, public Comment $comment) {}
+
+    public function toMail(object $notifiable): MailMessage
+    {
+        $job = $this->application->job;
+
+        return (new MailMessage)
+            ->subject('Not finished: '.$job->title)
+            ->greeting(MailText::line('Dear :name,', ['name' => $notifiable->name]))
+            ->line(MailText::line(':employer has marked ":title" as Not finished.', ['employer' => $job->employer->displayName(), 'title' => $job->title]))
+            ->line(MailText::line('Note: :note', ['note' => $this->comment->body]))
+            ->line('Please complete the remaining work, then click Finish job again.')
+            ->action('Open job tracker', route('applications.show', $this->application).'#work');
+    }
+}

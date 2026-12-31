@@ -66,6 +66,17 @@ class JobFactory extends Factory
         return self::SAMPLES[$key] ?? self::SAMPLES['other'];
     }
 
+    /**
+     * Started yesterday and ends tomorrow, so Finish job is available.
+     */
+    public function started(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'start_date' => today()->subDay()->toDateString(),
+            'end_date' => today()->addDay()->toDateString(),
+        ]);
+    }
+
     public function inProgress(): static
     {
         return $this->state(fn (array $attributes) => ['status' => JobStatus::InProgress]);

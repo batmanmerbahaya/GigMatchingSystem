@@ -124,7 +124,7 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * Number of jobs this user finished with payment confirmed.
+     * Number of jobs this user was a party of that are Completed.
      */
     public function completedJobCount(): int
     {
@@ -134,7 +134,7 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * True while the user has accepted work that is not yet Confirmed.
+     * True while the user has accepted work that is not yet Completed.
      * This blocks account deletion (spec section 10).
      */
     public function hasUnfinishedWork(): bool

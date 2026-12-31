@@ -101,6 +101,14 @@ class Job extends Model
     }
 
     /**
+     * True from 12.00 am on the start date. Finish job is available from then on.
+     */
+    public function hasStarted(): bool
+    {
+        return $this->start_date->lte(today());
+    }
+
+    /**
      * True from 12.00 am on the day after the end date.
      */
     public function hasEnded(): bool

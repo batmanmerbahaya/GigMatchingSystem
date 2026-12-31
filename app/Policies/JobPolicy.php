@@ -53,8 +53,7 @@ class JobPolicy
 
     /**
      * UC11 Close Job: open or hidden listings. An in-progress job ends
-     * through Confirm Payment instead, because accepted work cannot be
-     * cancelled.
+     * through Finish job instead.
      */
     public function close(User $user, Job $job): bool
     {

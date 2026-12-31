@@ -11,7 +11,7 @@ use Illuminate\Console\Command;
 /**
  * Automatic closing (UC11). A job whose end date has passed with nobody
  * accepted is closed. Pending applications are cancelled and emailed. Jobs in
- * progress are left alone, because they close when payment is confirmed.
+ * progress are left alone, because they close when they are Completed.
  */
 class CloseEndedJobs extends Command
 {

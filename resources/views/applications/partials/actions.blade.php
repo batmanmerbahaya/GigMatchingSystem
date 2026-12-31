@@ -45,28 +45,30 @@
 @endif
 
 @if ($application->isAt(ApplicationStage::Accepted))
-    @if ($isWorker)
-        @can('submitWork', $application)
-            <p class="text-muted text-small">{{ $words->workerHint() }}</p>
-        @endcan
-    @else
-        <p class="text-muted text-small">{{ $words->employerHint((int) config('gigs.auto_approve_days')) }}</p>
-    @endif
-@endif
-
-@if ($application->isAt(ApplicationStage::Completed))
-    @can('confirmPayment', $application)
-        <div class="alert alert-warning alert-with-action">
-            <span>The job is Completed. Please pay the Gig Worker directly, then confirm the payment here.</span>
-            <form method="POST" action="{{ route('employer.applications.confirm-payment', $application) }}"
-                  data-confirm="Confirm that you have paid {{ $application->worker->name }}? The job will be closed."
-                  data-confirm-ok="Yes, I have paid">
-                @csrf
-                @method('PATCH')
-                <button type="submit" class="btn btn-primary btn-sm">Confirm payment</button>
-            </form>
+    @php
+        $me = auth()->user();
+        $completesAt = $application->autoCompletesAt()?->format('j M Y, g:i A');
+    @endphp
+    @if ($application->awaitsResponseFrom($me))
+        <div class="alert alert-warning alert-with-action" role="status">
+            <span>
+                {{ $otherParty->displayName() }} has clicked Finish job. Please respond.
+                If you do not respond by {{ $completesAt }}, the job is Completed automatically.
+            </span>
+            <a href="#work" class="btn btn-primary btn-sm">Respond</a>
         </div>
-    @else
-        <p class="text-muted text-small">The job is Completed. Awaiting payment confirmation from the Contract Entity.</p>
-    @endcan
+    @elseif ($application->awaitsOtherParty($me))
+        <div class="alert alert-info">
+            You clicked Finish job on {{ $application->finishedAt($me)->format('j M Y, g:i A') }}.
+            Awaiting a response from {{ $otherParty->displayName() }}.
+            If there is no response by {{ $completesAt }}, the job is Completed automatically.
+        </div>
+    @elseif ($isWorker && $application->wasNotFinished())
+        <div class="alert alert-warning alert-with-action" role="status">
+            <span>{{ $otherParty->displayName() }} has answered Not finished. Review the note, complete the remaining work, then click Finish job again.</span>
+            <a href="#thread" class="btn btn-outline btn-sm">View note</a>
+        </div>
+    @elseif (! $job->hasStarted())
+        <p class="text-muted text-small">The job starts on {{ $job->start_date->format('j M Y') }}. Both parties can click Finish job from that day.</p>
+    @endif
 @endif

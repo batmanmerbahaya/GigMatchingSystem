@@ -11,7 +11,7 @@ use Illuminate\Http\RedirectResponse;
 
 /**
  * UC18 Post Comment. Comments are plain text and cannot be edited or
- * deleted. The thread is read-only once payment is Confirmed. A comment can
+ * deleted. The thread is read-only once the job is Completed. A comment can
  * reply to another one; the reply is shown under it, indented.
  */
 class CommentController extends Controller

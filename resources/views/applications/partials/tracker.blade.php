@@ -1,7 +1,6 @@
 {{-- Job tracker: one step per main stage, each with its timestamp (spec section 4). --}}
 @php
     $steps = \App\Enums\ApplicationStage::mainFlow();
-    $pending = $application->submissions->first(fn ($submission) => $submission->isPending());
 @endphp
 
 <ol class="tracker" aria-label="Job progress">
@@ -15,8 +14,6 @@
             <span class="tracker-time">
                 @if ($reachedAt)
                     {{ $reachedAt->format('j M Y, g:i A') }}
-                @elseif ($step === \App\Enums\ApplicationStage::Rated)
-                    Optional
                 @else
                     Not yet
                 @endif
@@ -25,8 +22,8 @@
     @endforeach
 </ol>
 
-@if ($pending && $application->isAt(\App\Enums\ApplicationStage::Accepted))
-    <p class="text-muted text-small">{{ $words->pendingNote($pending->submitted_at->format('j M Y, g:i A'), $pending->autoApprovesAt()->format('j M Y, g:i A')) }}</p>
+@if ($application->isAt(\App\Enums\ApplicationStage::Completed) && $application->approval_method === \App\Enums\ApprovalMethod::Automatic)
+    <p class="text-muted text-small">The job was Completed automatically because only one party clicked Finish job.</p>
 @endif
 
 @if ($application->stage->isEarlyEnding())

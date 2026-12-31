@@ -100,12 +100,12 @@ class PageRenderTest extends TestCase
     public function test_history_rating_returns_to_history(): void
     {
         $worker = User::where('email', 'worker@example.com')->firstOrFail();
-        $paid = $worker->applications()->where('stage', 'confirmed')->firstOrFail();
+        $done = $worker->applications()->where('stage', 'completed')->firstOrFail();
 
         $this->actingAs($worker)
-            ->post(route('reviews.store', $paid), ['rating' => 5, 'return' => 'history'])
+            ->post(route('reviews.store', $done), ['rating' => 5, 'return' => 'history'])
             ->assertRedirect(route('worker.history'));
 
-        $this->assertDatabaseHas('reviews', ['application_id' => $paid->id, 'reviewer_id' => $worker->id, 'rating' => 5]);
+        $this->assertDatabaseHas('reviews', ['application_id' => $done->id, 'reviewer_id' => $worker->id, 'rating' => 5]);
     }
 }

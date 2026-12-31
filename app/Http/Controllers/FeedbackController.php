@@ -2,17 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\ApplicationStage;
 use App\Http\Requests\StoreReviewRequest;
 use App\Models\Application;
 use App\Models\Review;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\DB;
 
 /**
- * UC19 Give Feedback. Optional, after payment is Confirmed, one rating
- * per party per job. The first rating moves the tracker to Rated.
+ * UC19 Give Feedback. Optional, once the job is Completed, one rating per
+ * party per job. It does not change the job tracker.
  */
 class FeedbackController extends Controller
 {
@@ -21,17 +19,11 @@ class FeedbackController extends Controller
         $user = $request->user();
 
         try {
-            DB::transaction(function () use ($request, $application, $user) {
-                $review = new Review($request->validated());
-                $review->application_id = $application->id;
-                $review->reviewer_id = $user->id;
-                $review->reviewee_id = $application->otherParty($user)->id;
-                $review->save();
-
-                if ($application->isAt(ApplicationStage::Confirmed)) {
-                    $application->moveTo(ApplicationStage::Rated);
-                }
-            });
+            $review = new Review($request->validated());
+            $review->application_id = $application->id;
+            $review->reviewer_id = $user->id;
+            $review->reviewee_id = $application->otherParty($user)->id;
+            $review->save();
         } catch (UniqueConstraintViolationException) {
             return back()->with('error', 'You have already rated this job.');
         }

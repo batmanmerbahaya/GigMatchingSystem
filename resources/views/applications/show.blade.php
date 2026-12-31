@@ -8,7 +8,7 @@
         use App\Enums\ApplicationStage;
         $worker = $application->worker;
         $employer = $job->employer;
-        // "Submit work" for online jobs, "Mark the job as done" for in-person jobs.
+        // Hints for the note and files, by category.
         $words = \App\Support\WorkWording::for($job);
     @endphp
 
@@ -97,7 +97,7 @@
             @include('applications.partials.thread')
         @endif
 
-        @if ($application->isAt(ApplicationStage::Confirmed, ApplicationStage::Rated))
+        @if ($application->isAt(ApplicationStage::Completed))
             @include('applications.partials.feedback')
         @endif
     </div>

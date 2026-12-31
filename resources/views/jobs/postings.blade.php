@@ -27,11 +27,10 @@
             @foreach ($jobs as $job)
                 @php
                     $worker = $job->contract?->worker;
-                    $checking = $job->contract?->submissions->first()?->status === \App\Enums\SubmissionStatus::Pending
-                        && $job->contract->stage === \App\Enums\ApplicationStage::Accepted;
-                    $toPay = $job->contract?->stage === \App\Enums\ApplicationStage::Completed;
+                    $toRespond = $job->contract?->worker_finished_at !== null;
+                    $waiting = $job->contract?->employer_finished_at !== null;
                 @endphp
-                <li @class(['post', 'needs' => $job->waiting_count > 0 || $checking || $toPay])>
+                <li @class(['post', 'needs' => $job->waiting_count > 0 || $toRespond])>
                     <div class="post-main">
                         <x-cat-tile :category="$job->category" />
                         <div>
@@ -43,7 +42,7 @@
                     <div class="post-stub">
                         <span>
                             @if ($worker)
-                                <b>{{ $worker->name }}</b>{{ $checking ? 'submitted work for review' : ($toPay ? 'pending payment' : 'Gig Worker') }}
+                                <b>{{ $worker->name }}</b>{{ $toRespond ? 'clicked Finish job' : ($waiting ? 'has not responded yet' : 'Gig Worker') }}
                             @elseif ($job->waiting_count > 0)
                                 <b>{{ $job->waiting_count }} pending</b>{{ Str::plural('applicant', $job->waiting_count) }}
                             @else

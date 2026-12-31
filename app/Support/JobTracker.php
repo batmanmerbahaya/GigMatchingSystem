@@ -15,11 +15,10 @@ use App\Models\User;
 use App\Notifications\ApplicationAccepted;
 use App\Notifications\ApplicationCancelled;
 use App\Notifications\ApplicationRejected;
-use App\Notifications\ChangesRequested;
+use App\Notifications\FinishJobClicked;
 use App\Notifications\JobCompleted;
 use App\Notifications\NewApplication;
-use App\Notifications\NewSubmission;
-use App\Notifications\SubmissionApproved;
+use App\Notifications\NotFinished;
 use Closure;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
@@ -41,8 +40,8 @@ use RuntimeException;
  * saved or sent. The job is always locked before its application, so two moves
  * can never wait for each other.
  *
- * Callers still check who the user is, with the policies. Confirm Payment
- * (UC14) and Give Feedback (UC19) are not here yet.
+ * Callers still check who the user is, with the policies. Give Feedback (UC19)
+ * is not here, because it does not move the job.
  */
 final class JobTracker
 {
@@ -126,20 +125,17 @@ final class JobTracker
     }
 
     /**
-     * UC06 Submit Work. The files go to the private "local" disk; only their
-     * path is saved in the database.
+     * UC06 Finish job, by the Gig Worker, with an optional note and files. If
+     * the Contract Entity has clicked already, the job is Completed. The files
+     * go to the private "local" disk; only their path is saved in the database.
      *
      * @param  array<int, UploadedFile>  $files
+     * @return bool whether the job is now Completed
      */
-    public static function submitWork(Application $application, string $note, array $files = []): Submission
+    public static function finishAsWorker(Application $application, ?string $note, array $files = []): bool
     {
-        $submission = self::onApplication($application, function (Application $application, Job $job) use ($note, $files) {
-            self::check($application->worker, 'submitWork', $application, $application->hasPendingSubmission()
-                ? WorkWording::for($job)->choose(
-                    'You already have a submission awaiting review.',
-                    'You have already marked this job as completed. It is awaiting confirmation from the Contract Entity.',
-                )
-                : 'Work can no longer be submitted for this job.');
+        $finished = self::onApplication($application, function (Application $application, Job $job) use ($note, $files) {
+            self::check($application->worker, 'finish', $application, self::whyNotFinish($application, $application->worker));
 
             $submission = new Submission(['note' => $note]);
             $submission->application_id = $application->id;
@@ -162,61 +158,83 @@ final class JobTracker
                 ]);
             }
 
-            return $submission->setRelation('application', $application);
+            $application->worker_finished_at = now();
+            $application->save();
+
+            return self::completeIfBothFinished($application, $job);
         });
 
-        Notifier::send($submission->application->job->employer, new NewSubmission($submission));
-
-        return $submission;
+        return self::tellFinished($finished, $finished->job->employer);
     }
 
     /**
-     * UC13 Approve Submission, by the Contract Entity or by the scheduled
-     * task. The job is then Completed, and the completion time is when the
-     * approved work was submitted, not when it was approved.
+     * UC13 Finish job, by the Contract Entity. If the Gig Worker has clicked
+     * already, the job is Completed.
+     *
+     * @return bool whether the job is now Completed
      */
-    public static function approve(Submission $submission, ApprovalMethod $method): void
+    public static function finishAsEmployer(Application $application): bool
     {
-        $approved = self::onSubmission($submission, function (Submission $submission, Application $application) use ($method) {
-            $submission->status = SubmissionStatus::Approved;
-            $submission->save();
+        $finished = self::onApplication($application, function (Application $application, Job $job) {
+            self::check($job->employer, 'finish', $application, self::whyNotFinish($application, $job->employer));
 
-            $application->approved_at = now();
-            $application->approval_method = $method;
-            $application->moveTo(ApplicationStage::Completed, $submission->submitted_at);
+            $application->employer_finished_at = now();
+            $application->save();
 
-            return $submission;
+            return self::completeIfBothFinished($application, $job);
         });
 
-        $application = $approved->application;
-
-        Notifier::send($application->worker, new SubmissionApproved($approved, $method));
-
-        // After a manual approval the page itself tells the Contract Entity.
-        if ($method === ApprovalMethod::Automatic) {
-            Notifier::send($application->job->employer, new JobCompleted($application));
-        }
+        return self::tellFinished($finished, $finished->worker);
     }
 
     /**
-     * UC13 request changes. The comment is saved to the thread, linked to the
-     * submission, and the worker can submit again.
+     * UC13 Not finished. This counts as the Contract Entity's response: the
+     * Gig Worker's click is taken away and the days stop. The note is saved to
+     * the thread, linked to the submission, so the worker knows what is missing.
      */
-    public static function requestChanges(Submission $submission, string $body): void
+    public static function notFinished(Submission $submission, string $note): void
     {
-        $comment = self::onSubmission($submission, function (Submission $submission, Application $application) use ($body) {
+        $comment = self::onApplication($submission->application, function (Application $application, Job $job) use ($submission, $note) {
+            $submission = Submission::query()->whereKey($submission->id)->lockForUpdate()->firstOrFail();
+            $submission->setRelation('application', $application);
+
+            self::check($job->employer, 'notFinished', $submission, $application->isAt(ApplicationStage::Completed)
+                ? 'This job is already Completed.'
+                : 'You have already responded to this.');
+
             $submission->status = SubmissionStatus::ChangesRequested;
             $submission->save();
 
-            $comment = new Comment(['body' => $body, 'submission_id' => $submission->id]);
+            $application->worker_finished_at = null;
+            $application->finish_reminded_at = null;
+            $application->save();
+
+            $comment = new Comment(['body' => $note, 'submission_id' => $submission->id]);
             $comment->application_id = $application->id;
-            $comment->user_id = $application->job->user_id;
+            $comment->user_id = $job->user_id;
             $comment->save();
 
-            return $comment->setRelation('submission', $submission);
+            return $comment->setRelation('application', $application);
         });
 
-        Notifier::send($comment->submission->application->worker, new ChangesRequested($comment->submission, $comment));
+        Notifier::send($comment->application->worker, new NotFinished($comment->application, $comment));
+    }
+
+    /**
+     * By the scheduled task: one party clicked Finish job and the other did
+     * not respond in time.
+     */
+    public static function completeUnanswered(Application $application): void
+    {
+        $completed = self::onApplication($application, function (Application $application, Job $job) {
+            if ($application->autoCompletesAt()?->isFuture() ?? true) {
+                throw new MoveNotPossible('This job is not due to be completed automatically.');
+            }
+
+            return self::complete($application, $job, ApprovalMethod::Automatic);
+        });
+
+        self::tellCompleted($completed);
     }
 
     /**
@@ -240,7 +258,7 @@ final class JobTracker
     /**
      * UC20 Delete Account: open jobs are closed, pending applications are
      * cancelled and the user is anonymised. Refused while the user has
-     * accepted work that is not yet Confirmed.
+     * accepted work that is not yet Completed.
      */
     public static function deleteAccount(User $user): void
     {
@@ -253,7 +271,7 @@ final class JobTracker
             $jobs = Job::query()->whereKey($jobIds)->orderBy('id')->lockForUpdate()->get();
 
             if ($user->hasUnfinishedWork()) {
-                throw new MoveNotPossible('You cannot delete your account while you have accepted work that is not yet confirmed.');
+                throw new MoveNotPossible('You cannot delete your account while you have an accepted job that is not yet Completed.');
             }
 
             $cancelled = collect();
@@ -273,6 +291,59 @@ final class JobTracker
         });
 
         self::tellCancelled($cancelled, ApplicationCancelled::ACCOUNT_DELETED);
+    }
+
+    private static function completeIfBothFinished(Application $application, Job $job): Application
+    {
+        return $application->worker_finished_at !== null && $application->employer_finished_at !== null
+            ? self::complete($application, $job, ApprovalMethod::Manual)
+            : $application;
+    }
+
+    /**
+     * The last step. The job closes at the same moment.
+     */
+    private static function complete(Application $application, Job $job, ApprovalMethod $method): Application
+    {
+        $application->submissions()->where('status', SubmissionStatus::Pending->value)->update(['status' => SubmissionStatus::Approved->value]);
+
+        $application->approved_at = now();
+        $application->approval_method = $method;
+        $application->moveTo(ApplicationStage::Completed);
+
+        $job->status = JobStatus::Closed;
+        $job->save();
+
+        return $application;
+    }
+
+    /**
+     * After the first click the other party is asked to respond. After the
+     * second, both are told that the job is Completed.
+     */
+    private static function tellFinished(Application $application, User $other): bool
+    {
+        $completed = $application->isAt(ApplicationStage::Completed);
+
+        $completed
+            ? self::tellCompleted($application)
+            : Notifier::send($other, new FinishJobClicked($application));
+
+        return $completed;
+    }
+
+    private static function tellCompleted(Application $application): void
+    {
+        Notifier::send([$application->worker, $application->job->employer], new JobCompleted($application));
+    }
+
+    private static function whyNotFinish(Application $application, User $user): string
+    {
+        return match (true) {
+            $application->isAt(ApplicationStage::Completed) => 'This job is already Completed.',
+            $application->finishedAt($user) !== null => 'You have already clicked Finish job.',
+            default => 'Finish job is available from the start date of the job.',
+        };
     }
 
     private static function closeListing(Job $job, string $reason): int
@@ -335,29 +406,6 @@ final class JobTracker
             $locked = Application::query()->whereKey($application->id)->lockForUpdate()->firstOrFail();
 
             return $move($locked->setRelation('job', $job), $job);
-        });
-    }
-
-    /**
-     * A response to a submission, which must still be waiting for one.
-     *
-     * @template T
-     *
-     * @param  Closure(Submission, Application): T  $move
-     * @return T
-     */
-    private static function onSubmission(Submission $submission, Closure $move): mixed
-    {
-        return self::onApplication($submission->application, function (Application $application, Job $job) use ($submission, $move) {
-            $locked = Submission::query()->whereKey($submission->id)->lockForUpdate()->firstOrFail();
-            $locked->setRelation('application', $application);
-
-            self::check($job->employer, 'respond', $locked, WorkWording::for($job)->choose(
-                'This submission has already been answered.',
-                'This report has already been answered.',
-            ));
-
-            return $move($locked, $application);
         });
     }
 }

@@ -2,7 +2,7 @@
 
 @section('title', 'History')
 @section('page-title', 'History')
-@section('page-subtitle', 'Finished jobs and applications that ended. Once payment is confirmed, you may rate the Contract Entity here.')
+@section('page-subtitle', 'Completed jobs and applications that ended. You may rate the Contract Entity of a completed job here.')
 
 @section('content')
     @php
@@ -56,7 +56,7 @@
             <div class="empty-state">
                 <span class="tile t-all" aria-hidden="true"><x-icon name="history" /></span>
                 <h3 class="empty-state-title">No records yet</h3>
-                <p class="empty-state-text">Jobs appear here once payment is confirmed or the application ends.</p>
+                <p class="empty-state-text">Jobs appear here once they are Completed or the application ends.</p>
             </div>
         @else
             <div class="h-head" aria-hidden="true"><span></span><span>Job</span><span>Pay</span><span>Stage</span><span>Date</span><span></span></div>
@@ -65,7 +65,7 @@
                 @php
                     $job = $application->job;
                     $employerName = $job->employer->displayName();
-                    $date = $application->ended_at ?? $application->rated_at ?? $application->confirmed_at ?? $application->applied_at;
+                    $date = $application->ended_at ?? $application->completed_at ?? $application->applied_at;
                     $month = $date?->format('F Y');
                     $myReview = $application->reviews->firstWhere('reviewer_id', $user->id);
                     $theirReview = $application->reviews->first(fn ($review) => $review->reviewer_id !== $user->id);
@@ -89,7 +89,7 @@
                                 @if ($myReview)
                                     You rated {{ $employerName }} <x-stars :rating="$myReview->rating" />
                                 @else
-                                    <x-icon name="check-circle" />{{ $employerName }} confirmed your payment.
+                                    <x-icon name="check-circle" />The job is Completed.
                                 @endif
                                 &middot;
                                 @if ($theirReview)

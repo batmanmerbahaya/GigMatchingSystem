@@ -7,7 +7,8 @@ use App\Enums\ApprovalMethod;
 use App\Enums\JobStatus;
 use App\Enums\SubmissionStatus;
 use App\Models\Application;
-use App\Models\Submission;
+use App\Notifications\FinishJobClicked;
+use App\Notifications\JobCompleted;
 use Closure;
 use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -57,15 +58,15 @@ class JobTrackerClashTest extends TestCase
         DB::table('jobs')->where('id', $application->job_id)->update(['status' => JobStatus::InProgress->value]);
     }
 
-    private function approvedByTheTask(Submission $submission): void
+    private function completedByTheTask(Application $application): void
     {
-        DB::table('submissions')->where('id', $submission->id)->update(['status' => SubmissionStatus::Approved->value]);
-        DB::table('applications')->where('id', $submission->application_id)->update([
+        DB::table('submissions')->where('application_id', $application->id)->update(['status' => SubmissionStatus::Approved->value]);
+        DB::table('applications')->where('id', $application->id)->update([
             'stage' => ApplicationStage::Completed->value,
-            'completed_at' => $submission->submitted_at,
-            'approved_at' => now(),
+            'completed_at' => now(),
             'approval_method' => ApprovalMethod::Automatic->value,
         ]);
+        DB::table('jobs')->where('id', $application->job_id)->update(['status' => JobStatus::Closed->value]);
     }
 
     public function test_withdrawing_is_refused_when_the_worker_was_just_accepted(): void
@@ -147,64 +148,80 @@ class JobTrackerClashTest extends TestCase
         $this->assertNotSame(ApplicationStage::Cancelled, $application->refresh()->stage);
     }
 
-    public function test_requesting_changes_is_refused_when_the_task_just_approved_the_work(): void
+    public function test_both_parties_clicking_at_once_completes_the_job(): void
     {
-        $submission = Submission::factory()->create();
-        $this->justAfterChecking('respond', fn () => $this->approvedByTheTask($submission));
+        $application = Application::factory()->started()->create();
+        $this->justAfterChecking('view', fn () => DB::table('applications')->where('id', $application->id)->update(['employer_finished_at' => now()]));
 
-        $this->actingAs($submission->application->job->employer)
-            ->patch(route('employer.submissions.request-changes', $submission), ['comment' => 'Please fix the logo.'])
-            ->assertSessionHas('error');
+        $this->actingAs($application->worker)
+            ->post(route('worker.applications.finish', $application))
+            ->assertSessionHas('status', 'The job is Completed. You may now submit your feedback.');
 
-        $this->assertSame(SubmissionStatus::Approved, $submission->refresh()->status);
+        $this->assertSame(ApplicationStage::Completed, $application->refresh()->stage);
+        $this->assertSame(JobStatus::Closed, $application->job->refresh()->status);
+        Notification::assertSentToTimes($application->worker, JobCompleted::class, 1);
+        Notification::assertSentToTimes($application->job->employer, JobCompleted::class, 1);
+    }
+
+    public function test_not_finished_is_refused_when_the_task_just_completed_the_job(): void
+    {
+        $application = Application::factory()->started()->workerFinished()->create();
+        $this->justAfterChecking('view', fn () => $this->completedByTheTask($application));
+
+        $this->actingAs($application->job->employer)
+            ->patch(route('employer.submissions.not-finished', $application->submissions->first()), ['comment' => 'Please fix the logo.'])
+            ->assertSessionHas('error', 'This job is already Completed.');
+
+        $this->assertSame(ApplicationStage::Completed, $application->refresh()->stage);
         $this->assertDatabaseCount('comments', 0);
         Notification::assertNothingSent();
     }
 
-    public function test_approving_is_refused_when_the_task_just_approved_the_work(): void
+    public function test_finish_job_is_refused_when_the_task_just_completed_the_job(): void
     {
-        $submission = Submission::factory()->create();
-        $this->justAfterChecking('respond', fn () => $this->approvedByTheTask($submission));
+        $application = Application::factory()->started()->workerFinished()->create();
+        $this->justAfterChecking('view', fn () => $this->completedByTheTask($application));
 
-        $this->actingAs($submission->application->job->employer)
-            ->patch(route('employer.submissions.approve', $submission))
-            ->assertSessionHas('error');
+        $this->actingAs($application->job->employer)
+            ->patch(route('employer.applications.finish', $application))
+            ->assertSessionHas('error', 'This job is already Completed.');
 
-        $this->assertSame(ApprovalMethod::Automatic, $submission->application->refresh()->approval_method);
+        $this->assertSame(ApprovalMethod::Automatic, $application->refresh()->approval_method);
+        $this->assertNull($application->employer_finished_at);
         Notification::assertNothingSent();
     }
 
-    public function test_the_task_leaves_work_alone_when_changes_were_just_requested(): void
+    public function test_the_task_leaves_a_job_alone_that_was_just_marked_not_finished(): void
     {
-        $submission = Submission::factory()->create(['submitted_at' => now()->subDays(8)]);
+        $application = Application::factory()->started()->workerFinished()->create();
+        $this->travelTo($application->job->end_date->addDays(8));
         $done = false;
 
-        // The task has just read which submissions are due.
-        DB::listen(function ($query) use ($submission, &$done) {
-            if (! $done && str_contains($query->sql, 'submitted_at') && str_starts_with($query->sql, 'select')) {
+        // The task has just read which jobs are due.
+        DB::listen(function ($query) use ($application, &$done) {
+            if (! $done && str_contains($query->sql, 'worker_finished_at') && str_starts_with($query->sql, 'select')) {
                 $done = true;
-                DB::table('submissions')->where('id', $submission->id)
-                    ->update(['status' => SubmissionStatus::ChangesRequested->value]);
+                DB::table('applications')->where('id', $application->id)->update(['worker_finished_at' => null]);
             }
         });
 
-        $this->artisan('gigs:auto-approve')->assertSuccessful();
+        $this->artisan('gigs:auto-complete')->expectsOutput('Completed 0 job(s) automatically.')->assertSuccessful();
 
         $this->assertTrue($done);
-        $this->assertSame(SubmissionStatus::ChangesRequested, $submission->refresh()->status);
-        $this->assertSame(ApplicationStage::Accepted, $submission->application->refresh()->stage);
+        $this->assertSame(ApplicationStage::Accepted, $application->refresh()->stage);
+        $this->assertNull($application->worker_finished_at);
         Notification::assertNothingSent();
     }
 
-    public function test_work_clicked_twice_is_sent_once(): void
+    public function test_finish_job_clicked_twice_is_recorded_once(): void
     {
-        $application = Application::factory()->accepted()->create();
-        $this->justAfterChecking('submitWork', fn () => Submission::factory()->for($application)->create());
+        $application = Application::factory()->started()->create();
 
-        $this->actingAs($application->worker)
-            ->post(route('worker.submissions.store', $application), ['note' => 'All done.'])
-            ->assertSessionHas('error');
+        $this->actingAs($application->worker)->post(route('worker.applications.finish', $application), ['note' => 'All done.']);
+        $this->actingAs($application->worker)->post(route('worker.applications.finish', $application), ['note' => 'All done.'])
+            ->assertSessionHas('error', 'You have already clicked Finish job.');
 
         $this->assertDatabaseCount('submissions', 1);
+        Notification::assertSentToTimes($application->job->employer, FinishJobClicked::class, 1);
     }
 }

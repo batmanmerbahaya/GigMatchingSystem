@@ -7,7 +7,9 @@ use App\Enums\ApprovalMethod;
 use App\Enums\JobStatus;
 use App\Models\Application;
 use App\Models\Job;
+use App\Models\Submission;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -48,24 +50,47 @@ class ApplicationFactory extends Factory
     }
 
     /**
-     * Work submitted a day ago and approved since. The completion time is
-     * the time of the submission.
+     * Accepted, for a job that started yesterday and ends tomorrow. The state
+     * brings its own job, so it does not go together with for().
+     */
+    public function started(): static
+    {
+        return $this->accepted()->state(fn (array $attributes) => ['job_id' => Job::factory()->started()]);
+    }
+
+    /**
+     * Only the Gig Worker has clicked Finish job.
+     */
+    public function workerFinished(?CarbonInterface $at = null): static
+    {
+        $at ??= now();
+
+        return $this->state(fn (array $attributes) => ['worker_finished_at' => $at])
+            ->afterCreating(function (Application $application) use ($at) {
+                Submission::factory()->for($application)->create(['submitted_at' => $at]);
+            });
+    }
+
+    /**
+     * Only the Contract Entity has clicked Finish job.
+     */
+    public function employerFinished(?CarbonInterface $at = null): static
+    {
+        return $this->state(fn (array $attributes) => ['employer_finished_at' => $at ?? now()]);
+    }
+
+    /**
+     * Both parties clicked Finish job, so the job is closed.
      */
     public function completed(): static
     {
         return $this->accepted()->state(fn (array $attributes) => [
             'stage' => ApplicationStage::Completed,
-            'completed_at' => now()->subDay(),
+            'worker_finished_at' => now()->subDay(),
+            'employer_finished_at' => now()->subHours(12),
+            'completed_at' => now()->subHours(12),
             'approved_at' => now()->subHours(12),
             'approval_method' => ApprovalMethod::Manual,
-        ]);
-    }
-
-    public function confirmed(): static
-    {
-        return $this->completed()->state(fn (array $attributes) => [
-            'stage' => ApplicationStage::Confirmed,
-            'confirmed_at' => now()->subHour(),
         ])->afterCreating(function (Application $application) {
             $application->job->forceFill(['status' => JobStatus::Closed])->save();
         });

@@ -122,7 +122,7 @@ class DatabaseSeeder extends Seeder
             ]);
         }
 
-        // In progress: accepted, one submission sent back, a newer one pending.
+        // In progress: one Finish job click was answered Not finished, and the worker has clicked again.
         $poster = $this->job($employer, 'Poster design for kopitiam promotion', JobCategory::DesignDigital, 'Jasin', 180, PayType::Fixed, -2, 7,
             "We need an A3 poster for our new breakfast set promotion, to put up at the shop and post on Facebook.\n\n"
             ."It should show three breakfast sets with photos and prices, our logo, opening hours and address. We will send the photos and menu details after you are accepted.\n\n"
@@ -149,8 +149,9 @@ class DatabaseSeeder extends Seeder
         $reply->user_id = $worker->id;
         $reply->save();
         Submission::factory()->for($contract)->create(['note' => 'Second draft with the bigger prices and your logo colours.']);
+        $contract->forceFill(['worker_finished_at' => now()])->save();
 
-        // Payment confirmed and ready for feedback from both sides. The job was on the
+        // Completed and ready for feedback from both sides. The job was on the
         // last full weekend, so it is already over on whichever day this runs.
         $sunday = today()->previous(Carbon::SUNDAY);
         $saturday = $sunday->copy()->subDay();
@@ -159,18 +160,19 @@ class DatabaseSeeder extends Seeder
             "My family is holding an engagement weekend at my aunt's house in Melaka Tengah, and I need someone to run the coffee corner on Saturday and Sunday.\n\n"
             ."You will make espresso drinks for about 60 guests and keep the counter clean. We rent the machine and buy the beans. Work is from 9 AM to 5 PM.\n\n"
             .'You should already know how to pull a shot and steam milk.', postedDaysAgo: 7 - $startsIn);
-        $paid = Application::factory()->confirmed()->for($barista)->for($worker, 'worker')->create([
+        $done = Application::factory()->completed()->for($barista)->for($worker, 'worker')->create([
             'message' => 'I worked as a barista at a cafe in Ayer Keroh for six months and can make all the usual espresso drinks. I am free both days.',
             'applied_at' => $saturday->copy()->subDays(5)->setTime(10, 0),
             'accepted_at' => $saturday->copy()->subDays(4)->setTime(9, 0),
-            'completed_at' => $sunday->copy()->setTime(17, 30),
+            'worker_finished_at' => $sunday->copy()->setTime(17, 30),
+            'employer_finished_at' => $sunday->copy()->setTime(18, 0),
+            'completed_at' => $sunday->copy()->setTime(18, 0),
             'approved_at' => $sunday->copy()->setTime(18, 0),
-            'confirmed_at' => $sunday->copy()->setTime(20, 0),
         ]);
-        Submission::factory()->for($paid)->create([
+        Submission::factory()->for($done)->create([
             'note' => 'Served coffee from 9 AM to 5 PM on both days. The machine is cleaned and the leftover beans are in the kitchen.',
             'status' => SubmissionStatus::Approved,
-            'submitted_at' => $paid->completed_at,
+            'submitted_at' => $done->worker_finished_at,
         ]);
 
         // A closed job whose pending applicant was cancelled.

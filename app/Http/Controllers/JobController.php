@@ -185,11 +185,7 @@ class JobController extends Controller
     {
         $jobs = $request->user()->jobs()
             ->where('status', '!=', JobStatus::Closed->value)
-            ->with([
-                'location',
-                'contract.worker',
-                'contract.submissions' => fn ($query) => $query->orderByDesc('submitted_at')->orderByDesc('id'),
-            ])
+            ->with('location', 'contract.worker')
             ->withCount(['applications as waiting_count' => fn (Builder $query) => $query
                 ->where('stage', ApplicationStage::Applied->value)])
             ->latest()

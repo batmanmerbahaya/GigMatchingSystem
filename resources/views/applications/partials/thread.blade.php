@@ -1,5 +1,5 @@
 {{--
-    Comment thread (spec section 6): opens at Accepted, read-only from Confirmed.
+    Comment thread (spec section 6): opens at Accepted, read-only from Completed.
     Replies sit under the comment they answer, indented. New comments go at the bottom in time order.
 --}}
 @php
@@ -47,7 +47,7 @@
                                 <option value="">The job in general</option>
                                 @foreach ($application->submissions as $submission)
                                     <option value="{{ $submission->id }}" @selected((int) old('submission_id') === $submission->id)>
-                                        {{ $words->item($submissionNumbers[$submission->id]) }}
+                                        Finish job note {{ $submissionNumbers[$submission->id] }}
                                     </option>
                                 @endforeach
                             </select>
@@ -58,7 +58,7 @@
                 </div>
             </form>
         @else
-            <p class="text-muted text-small">The thread is read-only because payment has been confirmed.</p>
+            <p class="text-muted text-small">The thread is read-only because the job is Completed.</p>
         @endif
     </div>
 </section>
