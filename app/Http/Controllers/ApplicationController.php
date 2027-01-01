@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\ApplicationStage;
+use App\Enums\Turn;
 use App\Exceptions\MoveNotPossible;
 use App\Http\Requests\ApplyJobRequest;
 use App\Http\Requests\CancelJobRequest;
@@ -11,6 +12,7 @@ use App\Http\Requests\WithdrawRequest;
 use App\Models\Application;
 use App\Models\Job;
 use App\Support\JobTracker;
+use App\Support\NextStep;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -28,10 +30,9 @@ class ApplicationController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
-        $inProgress = [ApplicationStage::Applied, ApplicationStage::Accepted];
 
         $applications = $user->applications()
-            ->whereIn('stage', $inProgress)
+            ->whereIn('stage', ApplicationStage::activeStages())
             ->with([
                 'job.location',
                 'job.employer.contractEntity',
@@ -42,7 +43,7 @@ class ApplicationController extends Controller
 
         // Summary tiles: how many applications sit at each stage.
         $stageCounts = $user->applications()
-            ->whereIn('stage', $inProgress)
+            ->whereIn('stage', ApplicationStage::activeStages())
             ->toBase()
             ->selectRaw('stage, count(*) as total')
             ->groupBy('stage')
@@ -54,8 +55,9 @@ class ApplicationController extends Controller
             // The Contract Entity clicked Finish job and is waiting for this worker.
             'toRespond' => $user->applications()
                 ->where('stage', ApplicationStage::Accepted->value)
-                ->whereNotNull('employer_finished_at')
-                ->whereNull('worker_finished_at')
+                ->with('job.employer', 'notFinishedNotes')
+                ->get()
+                ->filter(fn (Application $application) => NextStep::forApplication($application, $user)->turn === Turn::Respond)
                 ->count(),
         ]);
     }
@@ -66,15 +68,14 @@ class ApplicationController extends Controller
      */
     public function history(Request $request): View
     {
-        $finished = ApplicationStage::finishedStages();
-        $ended = [ApplicationStage::Withdrawn, ApplicationStage::Rejected, ApplicationStage::Cancelled];
+        $ended = ApplicationStage::earlyEndings();
         $show = in_array($request->query('show'), ['done', 'ended'], true) ? $request->query('show') : 'all';
 
         $applications = $request->user()->applications()
             ->whereIn('stage', match ($show) {
-                'done' => $finished,
+                'done' => [ApplicationStage::Completed],
                 'ended' => $ended,
-                default => [...$finished, ...$ended],
+                default => [ApplicationStage::Completed, ...$ended],
             })
             ->with('job.location', 'job.employer.contractEntity', 'reviews')
             ->orderByRaw('COALESCE(ended_at, completed_at, applied_at) DESC')

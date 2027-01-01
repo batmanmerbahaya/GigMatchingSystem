@@ -45,7 +45,7 @@ class SendFinishReminders extends Command
                 continue;
             }
 
-            $late = $application->worker_finished_at === null ? $application->worker : $application->job->employer;
+            $late = $application->awaitsResponseFrom($application->worker) ? $application->worker : $application->job->employer;
 
             if (Notifier::send($late, new FinishReminder($application))) {
                 $sent++;

@@ -100,6 +100,15 @@ class Job extends Model
     }
 
     /**
+     * Scope: adds waiting_count, the number of applications still at Applied.
+     */
+    public function scopeWithWaitingCount(Builder $query): Builder
+    {
+        return $query->withCount(['applications as waiting_count' => fn (Builder $applications) => $applications
+            ->where('stage', ApplicationStage::Applied->value)]);
+    }
+
+    /**
      * Still takes applications: the status is open and the end date has not passed.
      */
     public function isOpen(): bool

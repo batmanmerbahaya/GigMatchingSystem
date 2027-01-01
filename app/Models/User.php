@@ -145,7 +145,7 @@ class User extends Authenticatable implements MustVerifyEmail
     public function hasUnfinishedWork(): bool
     {
         return $this->applicationsAsParty()
-            ->whereIn('stage', ApplicationStage::unfinishedStages())
+            ->where('stage', ApplicationStage::Accepted->value)
             ->exists();
     }
 

@@ -1,18 +1,21 @@
 {{-- The one next step available to the viewer at the current stage. --}}
 @php
-    use App\Enums\ApplicationStage;
+    use App\Enums\Turn;
+
+    $me = auth()->user();
+    $next = \App\Support\NextStep::forApplication($application, $me);
 @endphp
 
 @can('withdraw', $application)
     <div class="alert alert-info alert-with-action">
-        <span>Awaiting the Contract Entity's decision. You may withdraw until you are accepted.</span>
+        <span>{{ $next->turn === Turn::EndDatePassed ? $next->text() : "Awaiting the Contract Entity's decision. You may withdraw until you are accepted." }}</span>
         @include('applications.partials.withdraw', ['button' => 'Withdraw application', 'buttonClass' => 'btn btn-outline btn-sm'])
     </div>
 @endcan
 
-@if (! $isWorker && $application->isAt(ApplicationStage::Applied))
+@if (! $isWorker && in_array($next->turn, [Turn::Decision, Turn::EndDatePassed], true))
     <div class="alert alert-info alert-with-action">
-        @if ($job->isOpen())
+        @if ($next->turn === Turn::Decision)
             <span>This applicant is awaiting your decision.</span>
             <span class="inline-actions">
                 <form method="POST" action="{{ route('employer.applications.accept', $application) }}"
@@ -25,17 +28,14 @@
                 @include('applications.partials.reject')
             </span>
         @else
-            <span>The end date of this job has passed, so its applicants can no longer be accepted. The job closes automatically.</span>
+            <span>{{ $next->text() }}</span>
         @endif
     </div>
 @endif
 
-@if ($application->isAt(ApplicationStage::Accepted))
-    @php
-        $me = auth()->user();
-        $completesAt = $application->autoCompletesAt()?->format('j M Y, g:i A');
-    @endphp
-    @if ($application->awaitsResponseFrom($me))
+@php $completesAt = $application->autoCompletesAt()?->format('j M Y, g:i A'); @endphp
+@switch ($next->turn)
+    @case (Turn::Respond)
         <div class="alert alert-warning alert-with-action" role="status">
             <span>
                 {{ $otherParty->displayName() }} has clicked Finish job. Please respond.
@@ -43,20 +43,23 @@
             </span>
             <a href="#work" class="btn btn-primary btn-sm">Respond</a>
         </div>
-    @elseif ($application->awaitsOtherParty($me))
+        @break
+    @case (Turn::AwaitingResponse)
         <div class="alert alert-info">
             You clicked Finish job on {{ $application->finishedAt($me)->format('j M Y, g:i A') }}.
             Awaiting a response from {{ $otherParty->displayName() }}.
             If there is no response by {{ $completesAt }}, the job is Completed automatically.
         </div>
-    @elseif ($isWorker && $application->wasNotFinished())
+        @break
+    @case (Turn::NotFinished)
         <div class="alert alert-warning alert-with-action" role="status">
             <span>{{ $otherParty->displayName() }} has answered Not finished{{ ($why = $application->notFinishedNotes->first()->returnReasonText()) ? ": {$why}" : '' }}. Complete the remaining work, then click Finish job again.</span>
             @if (filled($application->notFinishedNotes->first()->body))
                 <a href="#work" class="btn btn-outline btn-sm">View note</a>
             @endif
         </div>
-    @elseif (! $job->hasStarted())
+        @break
+    @case (Turn::NotStarted)
         <div class="alert alert-info alert-with-action">
             <span>
                 The job starts on {{ $job->start_date->format('j M Y') }}. Both parties can click Finish job from that day.
@@ -68,5 +71,5 @@
             </span>
             @include('applications.partials.cancel-job')
         </div>
-    @endif
-@endif
+        @break
+@endswitch

@@ -26,11 +26,10 @@
         <ul class="posts">
             @foreach ($jobs as $job)
                 @php
+                    $next = \App\Support\NextStep::forPosting($job, auth()->user());
                     $worker = $job->contract?->worker;
-                    $toRespond = $job->contract?->worker_finished_at !== null;
-                    $waiting = $job->contract?->employer_finished_at !== null;
                 @endphp
-                <li @class(['post', 'needs' => $job->waiting_count > 0 || $toRespond])>
+                <li @class(['post', 'needs' => $next->needsViewer()])>
                     <div class="post-main">
                         <x-cat-tile :category="$job->category" />
                         <div>
@@ -42,7 +41,13 @@
                     <div class="post-stub">
                         <span>
                             @if ($worker)
-                                <b>{{ $worker->name }}</b>{{ $toRespond ? 'clicked Finish job' : ($waiting ? 'has not responded yet' : 'Gig Worker') }}
+                                <b>{{ $worker->name }}</b>{{ match ($next->turn) {
+                                    \App\Enums\Turn::Respond => 'clicked Finish job',
+                                    \App\Enums\Turn::AwaitingResponse => 'has not responded yet',
+                                    default => 'Gig Worker',
+                                } }}
+                            @elseif ($next->turn === \App\Enums\Turn::EndDatePassed)
+                                <b>End date passed</b>closes automatically
                             @elseif ($job->waiting_count > 0)
                                 <b>{{ $job->waiting_count }} pending</b>{{ Str::plural('applicant', $job->waiting_count) }}
                             @else

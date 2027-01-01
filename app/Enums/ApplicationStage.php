@@ -55,28 +55,28 @@ enum ApplicationStage: string
     }
 
     /**
-     * Accepted work that is not yet Completed. It blocks account deletion.
+     * Stages that can still move on. The others are in History.
      *
      * @return array<int, self>
      */
-    public static function unfinishedStages(): array
+    public static function activeStages(): array
     {
-        return [self::Accepted];
+        return [self::Applied, self::Accepted];
     }
 
     /**
-     * Stages that count as a finished job.
+     * Stages that ended before the job was Completed.
      *
      * @return array<int, self>
      */
-    public static function finishedStages(): array
+    public static function earlyEndings(): array
     {
-        return [self::Completed];
+        return [self::Withdrawn, self::Rejected, self::Cancelled];
     }
 
     public function isEarlyEnding(): bool
     {
-        return in_array($this, [self::Withdrawn, self::Rejected, self::Cancelled], true);
+        return in_array($this, self::earlyEndings(), true);
     }
 
     /**

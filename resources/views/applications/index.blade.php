@@ -45,7 +45,7 @@
                     $job = $application->job;
                     $employerName = $job->employer->displayName();
                     $step = array_search($application->stage, $flow, true) + 1;
-                    $next = \App\Support\UpNext::workerNext($application, auth()->user());
+                    $next = \App\Support\NextStep::forApplication($application, auth()->user())->text();
                 @endphp
 
                 <article class="app-card">

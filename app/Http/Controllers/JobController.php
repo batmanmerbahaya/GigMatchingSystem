@@ -130,7 +130,7 @@ class JobController extends Controller
         return Job::query()
             ->whereHas('applications', fn (Builder $query) => $query
                 ->where('user_id', $worker->id)
-                ->whereIn('stage', ApplicationStage::unfinishedStages()))
+                ->where('stage', ApplicationStage::Accepted->value))
             ->orderBy('start_date')
             ->get(['id', 'title', 'start_date', 'end_date']);
     }
@@ -193,8 +193,7 @@ class JobController extends Controller
         $jobs = $request->user()->jobs()
             ->where('status', '!=', JobStatus::Closed->value)
             ->with('location', 'contract.worker')
-            ->withCount(['applications as waiting_count' => fn (Builder $query) => $query
-                ->where('stage', ApplicationStage::Applied->value)])
+            ->withWaitingCount()
             ->latest()
             ->paginate(10);
 

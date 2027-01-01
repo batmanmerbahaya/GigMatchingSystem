@@ -303,7 +303,7 @@ final class JobTracker
         // Read before the transaction, so that everything after the locks is up to date.
         $jobIds = $user->isContractEntity()
             ? $user->jobs()->where('status', '!=', JobStatus::Closed->value)->pluck('id')
-            : $user->applications()->whereIn('stage', [ApplicationStage::Applied, ...ApplicationStage::unfinishedStages()])->pluck('job_id');
+            : $user->applications()->whereIn('stage', ApplicationStage::activeStages())->pluck('job_id');
 
         $cancelled = DB::transaction(function () use ($user, $jobIds) {
             $jobs = Job::query()->whereKey($jobIds)->orderBy('id')->lockForUpdate()->get();

@@ -12,7 +12,8 @@ use Illuminate\Support\Collection;
 
 /**
  * The "Coming up" tickets on Find Jobs and My Postings: this user's next jobs,
- * soonest first. A pale date means the job is not certain yet.
+ * soonest first. A pale date means the job is not certain yet. NextStep says
+ * what each one is waiting for.
  */
 final class ComingUp
 {
@@ -34,26 +35,16 @@ final class ComingUp
     private static function forWorker(User $worker): Collection
     {
         return $worker->applications()
-            ->whereIn('stage', [ApplicationStage::Applied, ApplicationStage::Accepted])
+            ->whereIn('stage', ApplicationStage::activeStages())
             ->whereHas('job', fn ($query) => $query->whereDate('end_date', '>=', today()))
-            ->with('job.location', 'job.employer')
+            ->with('job.location', 'job.employer', 'notFinishedNotes')
             ->get()
             ->map(fn (Application $application) => [
                 'job' => $application->job,
                 'url' => route('applications.show', $application),
                 'sure' => $application->stage !== ApplicationStage::Applied,
-                'note' => self::workerNote($application, $worker),
+                'note' => NextStep::forApplication($application, $worker)->note(),
             ]);
-    }
-
-    private static function workerNote(Application $application, User $worker): string
-    {
-        return match (true) {
-            $application->isAt(ApplicationStage::Applied) => 'Pending decision',
-            $application->awaitsResponseFrom($worker) => 'Please respond',
-            $application->awaitsOtherParty($worker) => 'Awaiting response',
-            default => 'In progress',
-        };
     }
 
     private static function forEmployer(User $employer): Collection
@@ -62,17 +53,13 @@ final class ComingUp
             ->whereIn('status', [JobStatus::Open, JobStatus::InProgress])
             ->whereDate('end_date', '>=', today())
             ->with('location', 'contract.worker')
-            ->withCount(['applications as waiting_count' => fn ($query) => $query->where('stage', ApplicationStage::Applied->value)])
+            ->withWaitingCount()
             ->get()
             ->map(fn (Job $job) => [
                 'job' => $job,
                 'url' => route('employer.jobs.show', $job),
                 'sure' => $job->status === JobStatus::InProgress,
-                'note' => match (true) {
-                    $job->contract !== null => 'In progress with '.$job->contract->worker->name,
-                    $job->waiting_count > 0 => $job->waiting_count.' '.($job->waiting_count === 1 ? 'applicant' : 'applicants').' pending',
-                    default => 'No applicants yet',
-                },
+                'note' => NextStep::forPosting($job, $employer)->note(),
             ]);
     }
 
