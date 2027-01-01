@@ -227,8 +227,14 @@ img {
 
 .btn-primary:hover {
     background-color: var(--teal-700);
-    transform: translateY(-1px);
-    box-shadow: 0 8px 18px rgba(15, 118, 110, 0.25);
+}
+
+/* Movement is for a mouse. On a touch screen it would stay after the tap. */
+@media (hover: hover) and (pointer: fine) {
+    .btn-primary:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 8px 18px rgba(15, 118, 110, 0.25);
+    }
 }
 
 .btn-outline {
@@ -643,8 +649,13 @@ img {
 }
 
 .acct-row:hover .acct-go {
-    transform: translateX(3px);
     color: var(--teal-700);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .acct-row:hover .acct-go {
+        transform: translateX(3px);
+    }
 }
 
 .acct-tab {
@@ -1892,8 +1903,10 @@ img {
     color: var(--amber-500);
 }
 
-.rate-input label:hover {
-    transform: scale(1.1);
+@media (hover: hover) and (pointer: fine) {
+    .rate-input label:hover {
+        transform: scale(1.1);
+    }
 }
 
 .rate-input input:focus-visible + label {
@@ -2028,6 +2041,17 @@ input[type="file"].form-input {
     gap: 0 14px;
 }
 
+/* Category takes two places, so State and District are beside each other. */
+@media (min-width: 1040px) {
+    .form-grid.has-state {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .form-grid.has-state > :first-child {
+        grid-column: span 2;
+    }
+}
+
 /* A line above both dates */
 .form-grid > .form-across {
     grid-column: 1 / -1;
@@ -2122,6 +2146,32 @@ input[type="radio"] {
 
 .data-table tbody tr:hover td {
     background-color: var(--cream);
+}
+
+/* A long message: the start, and the rest on request */
+.long-text summary {
+    list-style: none;
+    cursor: pointer;
+}
+
+.long-text summary::-webkit-details-marker {
+    display: none;
+}
+
+.long-text summary b {
+    color: var(--teal-700);
+    text-decoration: underline;
+    white-space: nowrap;
+}
+
+.long-text[open] .long-start,
+.long-text[open] .long-more,
+.long-text:not([open]) .long-less {
+    display: none;
+}
+
+.long-text p {
+    margin: 6px 0 0;
 }
 
 .table-actions {
@@ -2520,15 +2570,36 @@ input[type="radio"] {
     font-weight: 800;
 }
 
-.party-phone {
-    margin: 10px 0 4px;
-    font-weight: 700;
+/* The other party on the tracker: who they are on the left, how to reach them on the right. */
+.party {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 16px 40px;
 }
 
-.party-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 16px;
+.party-who {
+    flex: 1 1 320px;
+    min-width: 0;
+}
+
+.party-reach {
+    flex: 0 1 300px;
+}
+
+.party-phone {
+    margin: 2px 0 6px;
+    font-size: 20px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.party-phone a {
+    display: inline-block;
+    margin-block: -8px;
+    padding-block: 8px;
+    color: var(--teal-700);
+    text-underline-offset: 3px;
 }
 
 .locked-details {
@@ -2859,6 +2930,73 @@ input[type="radio"] {
     .detail-layout {
         grid-template-columns: 1fr;
     }
+
+    /* Applicants: the table is too wide here, so each row becomes a card with its buttons in view. */
+    .data-table,
+    .data-table tbody {
+        display: block;
+    }
+
+    .data-table thead {
+        display: none;
+    }
+
+    .data-table tr {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 10px 12px;
+        align-items: center;
+        padding: 18px 22px;
+        border-bottom: 1px solid var(--line);
+    }
+
+    .data-table tr:last-child {
+        border-bottom: 0;
+    }
+
+    .data-table td {
+        grid-column: 1 / -1;
+        min-width: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    .data-table tbody tr:hover td {
+        background: none;
+    }
+
+    /* The date and the stage share one line. */
+    .data-table td:nth-child(4) {
+        grid-column: 1;
+        font-size: 13px;
+        color: var(--ink-muted);
+        white-space: nowrap;
+    }
+
+    .data-table td:nth-child(4)::before {
+        content: "Applied ";
+    }
+
+    .data-table td:nth-child(5) {
+        grid-column: 2;
+        justify-self: end;
+        text-align: right;
+    }
+
+    .data-table .table-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .data-table .table-actions:not(:has(*)) {
+        display: none;
+    }
+
+    .data-table .table-actions > .btn,
+    .data-table .table-actions > form > .btn {
+        width: 100%;
+        min-height: 44px;
+    }
 }
 
 @media (max-width: 640px) {
@@ -2875,9 +3013,37 @@ input[type="radio"] {
         padding: 20px 16px 56px;
     }
 
-    .sum-row,
-    .sum-row.is-two {
-        grid-template-columns: 1fr;
+    /* Side by side: the number and its icon, and the label below. */
+    .sum-row {
+        gap: 8px;
+    }
+
+    .sum-tile {
+        position: relative;
+        align-items: flex-start;
+        padding: 12px;
+    }
+
+    .sum-ic {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        width: 24px;
+        height: 24px;
+        border-radius: var(--r-sm);
+    }
+
+    .sum-ic .i {
+        width: 14px;
+        height: 14px;
+    }
+
+    .sum-text {
+        gap: 4px;
+    }
+
+    .sum-text span {
+        line-height: 1.35;
     }
 
     .facts {
@@ -2895,6 +3061,48 @@ input[type="radio"] {
 
     .role-picker {
         grid-template-columns: 1fr;
+    }
+
+    /* Everything that is tapped is big enough for a thumb. */
+    .btn,
+    .form-input,
+    .form-select {
+        min-height: 44px;
+    }
+
+    .btn-sm {
+        min-height: 40px;
+    }
+
+    .brand,
+    .landing-brand,
+    .back-link,
+    .pagination-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
+
+    /* The words stay where they are. Only the area around them grows. */
+    .auth-link,
+    .rating-link,
+    .file-link {
+        display: inline-block;
+        margin-block: -13px;
+        padding-block: 13px;
+    }
+
+    /* iPhones zoom the page when the text of a field is smaller than this. */
+    .form-input,
+    .form-select,
+    .form-textarea {
+        font-size: 16px;
+    }
+
+    .seg a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
     }
 
     /* The tracker becomes a vertical list. */

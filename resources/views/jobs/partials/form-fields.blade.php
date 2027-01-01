@@ -38,7 +38,7 @@
         @enderror
     </div>
 
-    <div class="form-group">
+    <div class="form-group" data-place>
         <label for="location_id" class="form-label">Location</label>
         <select id="location_id" name="location_id" class="form-select @error('location_id') is-invalid @enderror" required>
             <option value="" disabled @selected(old('location_id', $job?->location_id) === null)>Select a district</option>

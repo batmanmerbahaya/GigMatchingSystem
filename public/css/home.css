@@ -620,7 +620,12 @@
 .end-btn:hover {
     background: #FFCB45;
     color: #1F2A2A;
-    transform: translateY(-1px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .end-btn:hover {
+        transform: translateY(-1px);
+    }
 }
 
 .end-btn:focus-visible {

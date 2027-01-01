@@ -13,8 +13,8 @@ use App\Support\DayPart;
 use App\Support\UpNext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
@@ -149,6 +149,55 @@ class TicketInterfaceTest extends TestCase
 
         $this->travelTo($job->start_date->copy()->addHours(9));
         $this->actingAs($application->worker)->get($tracker)->assertSee('id="files"', false)->assertSee('id="work"', false);
+    }
+
+    public function test_the_tracker_shows_only_the_other_party(): void
+    {
+        $worker = User::factory()->gigWorker()->create(['phone_number' => '018-3334444']);
+        $application = Application::factory()->for($worker, 'worker')->started()->create();
+        $employer = $application->job->employer;
+        $employer->update(['phone_number' => '017-1112222']);
+
+        foreach ([[$worker, '017-1112222', '018-3334444'], [$employer, '018-3334444', '017-1112222']] as [$viewer, $theirs, $own]) {
+            $this->actingAs($viewer)->get(route('applications.show', $application))->assertOk()
+                ->assertSee($theirs)->assertDontSee($own)->assertSee('can also see your phone number.');
+        }
+    }
+
+    public function test_post_a_job_asks_before_typed_details_are_lost(): void
+    {
+        $employer = User::factory()->contractEntity()->create();
+        $job = Job::factory()->for($employer, 'employer')->create();
+
+        foreach ([route('employer.jobs.create'), route('employer.jobs.edit', $job)] as $url) {
+            $this->actingAs($employer)->get($url)->assertOk()->assertSee('data-guard', false)->assertDontSee('data-unsaved', false);
+        }
+
+        $this->from(route('employer.jobs.create'))->followingRedirects()
+            ->post(route('employer.jobs.store'), ['title' => 'Cafe helper'])->assertSee('data-unsaved', false);
+    }
+
+    public function test_an_unverified_worker_can_resend_the_link_beside_apply(): void
+    {
+        $worker = User::factory()->gigWorker()->unverified()->create();
+
+        $this->actingAs($worker)->openPanel(Job::factory()->create())->assertOk()
+            ->assertSeeInOrder(['Verify your email address to apply for this job.', route('verification.send'), 'Resend link'], false);
+    }
+
+    public function test_applicants_are_shown_ten_at_a_time(): void
+    {
+        $job = Job::factory()->create();
+        Application::factory()->count(11)->for($job)->create(['message' => 'Short message.', 'applied_at' => now()->subDay()]);
+        $last = Application::factory()->for($job)->create(['message' => str_repeat('I can work on both days. ', 20), 'applied_at' => now()]);
+        $page = fn (string $query = '') => $this->actingAs($job->employer)->get(route('employer.jobs.show', $job).$query)->assertOk();
+
+        $page()->assertSee('<span class="section-count">12</span>', false)->assertDontSee($last->worker->name)->assertDontSee('Read more');
+        $page('?page=2')->assertSee($last->worker->name)->assertSee('Read more');
+
+        // The accepted applicant is named on every page of the list.
+        $this->patch(route('employer.applications.accept', $last));
+        $page()->assertSee('You accepted <strong>'.e($last->worker->name).'</strong>', false);
     }
 
     public function test_a_long_amount_is_smaller_on_find_jobs(): void
@@ -366,5 +415,25 @@ class TicketInterfaceTest extends TestCase
 
         $this->actingAs($worker)->get(route('worker.jobs.index', ['sort' => 'pay_high', 'pay_type' => 'hourly']))
             ->assertOk()->assertDontSee('Per hour, per day and fixed pay are mixed here');
+    }
+
+    public function test_the_phone_number_can_be_pressed_to_call(): void
+    {
+        $application = Application::factory()->started()->create();
+        $application->worker->update(['phone_number' => '018-333 4444']);
+        $application->job->employer->update(['phone_number' => null]);
+
+        $this->actingAs($application->job->employer)->get(route('applications.show', $application))->assertOk()
+            ->assertSee('<a href="tel:0183334444">018-333 4444</a>', false);
+        $this->actingAs($application->worker)->get(route('applications.show', $application))->assertOk()
+            ->assertSee('Not provided')->assertDontSee('href="tel:', false);
+    }
+
+    public function test_the_logo_link_has_a_name_when_its_words_are_hidden(): void
+    {
+        $name = 'aria-label="'.config('app.name').', home"';
+
+        $this->get(route('home'))->assertOk()->assertSee($name, false);
+        $this->actingAs(User::factory()->gigWorker()->create())->get(route('worker.applications.index'))->assertOk()->assertSee($name, false);
     }
 }

@@ -282,12 +282,13 @@ class JobController extends Controller
         $applications = $job->applications()
             ->with('worker.gigWorker')
             ->orderBy('applied_at')
-            ->get();
+            ->orderBy('id')
+            ->paginate(10);
 
         return view('jobs.manage', [
             'job' => $job,
             'applications' => $applications,
-            'contract' => $applications->first(fn ($application) => $application->isContract()),
+            'contract' => $job->contract()->with('worker')->first(),
         ]);
     }
 

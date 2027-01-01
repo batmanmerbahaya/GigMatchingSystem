@@ -77,9 +77,9 @@ class NextStepTest extends TestCase
         $application = $this->application(2, 3);
         $with = 'In progress with Ali Ahmad';
 
-        $this->assertTurns($application, [Turn::NotStarted, 'In progress'], [Turn::NotStarted, $with]);
+        $this->assertTurns($application, [Turn::NotStarted, 'Accepted'], [Turn::NotStarted, $with]);
         $this->travel(2)->days();
-        $this->assertTurns($application, [Turn::InProgress, 'In progress'], [Turn::InProgress, $with]);
+        $this->assertTurns($application, [Turn::InProgress, 'Accepted'], [Turn::InProgress, $with]);
     }
 
     public function test_the_party_who_has_not_clicked_finish_job_is_asked_to_respond(): void

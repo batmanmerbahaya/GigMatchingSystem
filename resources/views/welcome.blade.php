@@ -14,7 +14,7 @@
 <body class="landing-body" data-time="{{ \App\Support\DayPart::current() }}">
     <header class="landing-header">
         <div class="landing-header-inner">
-            <a href="{{ route('home') }}" class="landing-brand">
+            <a href="{{ route('home') }}" class="landing-brand" aria-label="{{ config('app.name') }}, home">
                 <x-logo />
                 <span class="brand-name">{{ config('app.name') }}</span>
             </a>
@@ -140,7 +140,7 @@
                 <div class="feature-card">
                     <span class="tile t-food" aria-hidden="true"><x-icon name="shield" /></span>
                     <h2 class="feature-title">Safety and trust</h2>
-                    <p class="feature-text">Phone numbers stay private until a Gig Worker is accepted, and both parties can read reviews before they decide.</p>
+                    <p class="feature-text">Every account needs a verified email address before it can post or apply. Submitted files can be seen only by the two parties of the job.</p>
                 </div>
             </section>
         </div>

@@ -254,8 +254,10 @@ button.fd-seg[aria-expanded="true"] {
     color: var(--ink);
 }
 
-.fd-cat:hover .tile {
-    transform: translateY(-2px);
+@media (hover: hover) and (pointer: fine) {
+    .fd-cat:hover .tile {
+        transform: translateY(-2px);
+    }
 }
 
 .fd-cat[aria-current="true"] {
@@ -1123,8 +1125,14 @@ button.fd-seg[aria-expanded="true"] {
 }
 
 /* Point at a ticket and its stub starts to tear off. */
-.gc:is(:hover, :has(.gc-title:focus-visible)) .gc-stub {
+.gc:has(.gc-title:focus-visible) .gc-stub {
     transform: translateX(5px) rotate(1.2deg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .gc:hover .gc-stub {
+        transform: translateX(5px) rotate(1.2deg);
+    }
 }
 
 .gc-top {

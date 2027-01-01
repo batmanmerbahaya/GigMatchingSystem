@@ -23,7 +23,7 @@
 
 <header class="topnav" data-topnav>
     <div class="topnav-inner">
-        <a href="{{ route('dashboard') }}" class="brand">
+        <a href="{{ route('dashboard') }}" class="brand" aria-label="{{ config('app.name') }}, home">
             <x-logo />
             <span class="brand-name">{{ config('app.name') }}</span>
         </a>

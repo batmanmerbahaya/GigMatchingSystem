@@ -201,10 +201,30 @@
         }
     }
 
+    // Asks in the styled dialog, and runs then() only if the answer is yes.
+    var afterYes = null;
+
+    function ask(question, then) {
+        var dialog = document.querySelector('[data-confirm-dialog]');
+        if (!dialog || typeof dialog.showModal !== 'function') {
+            if (window.confirm(question.title + ' ' + question.text)) {
+                then();
+            }
+            return;
+        }
+        var ok = dialog.querySelector('[data-confirm-ok]');
+        dialog.querySelector('#confirm-title').textContent = question.title;
+        dialog.querySelector('#confirm-text').textContent = question.text;
+        dialog.querySelector('[data-confirm-icon]').classList.toggle('is-danger', !!question.danger);
+        ok.textContent = question.ok || 'Confirm';
+        ok.className = 'btn ' + (question.danger ? 'btn-danger-solid' : 'btn-primary');
+        dialog.querySelector('[data-confirm-cancel]').textContent = question.cancel || 'Cancel';
+        afterYes = then;
+        openDialog(dialog);
+    }
+
     function initConfirm() {
         var dialog = document.querySelector('[data-confirm-dialog]');
-        var pendingForm = null;
-        var pendingSubmitter = null;
 
         document.addEventListener('submit', function (event) {
             var form = event.target;
@@ -221,26 +241,17 @@
             if (form.hasAttribute('data-confirm') && !form.hasAttribute('data-confirmed')) {
                 event.preventDefault();
                 var message = form.getAttribute('data-confirm');
-
-                if (!dialog || typeof dialog.showModal !== 'function') {
-                    if (window.confirm(message)) {
-                        form.setAttribute('data-confirmed', '');
-                        submitForm(form, event.submitter);
-                    }
-                    return;
-                }
-
                 var mark = message.indexOf('?');
-                var danger = form.getAttribute('data-confirm-tone') === 'danger';
-                var ok = dialog.querySelector('[data-confirm-ok]');
-                dialog.querySelector('#confirm-title').textContent = mark === -1 ? message : message.slice(0, mark + 1);
-                dialog.querySelector('#confirm-text').textContent = mark === -1 ? '' : message.slice(mark + 1).trim();
-                dialog.querySelector('[data-confirm-icon]').classList.toggle('is-danger', danger);
-                ok.textContent = form.getAttribute('data-confirm-ok') || 'Confirm';
-                ok.className = 'btn ' + (danger ? 'btn-danger-solid' : 'btn-primary');
-                pendingForm = form;
-                pendingSubmitter = event.submitter || null;
-                openDialog(dialog);
+                var submitter = event.submitter || null;
+                ask({
+                    title: mark === -1 ? message : message.slice(0, mark + 1),
+                    text: mark === -1 ? '' : message.slice(mark + 1).trim(),
+                    ok: form.getAttribute('data-confirm-ok'),
+                    danger: form.getAttribute('data-confirm-tone') === 'danger'
+                }, function () {
+                    form.setAttribute('data-confirmed', '');
+                    submitForm(form, submitter);
+                });
                 return;
             }
 
@@ -253,21 +264,81 @@
         }
 
         dialog.querySelector('[data-confirm-ok]').addEventListener('click', function () {
-            var form = pendingForm;
-            var submitter = pendingSubmitter;
-            pendingForm = null;
-            pendingSubmitter = null;
+            var then = afterYes;
+            afterYes = null;
             closeDialog(dialog);
-            if (form) {
-                form.setAttribute('data-confirmed', '');
-                submitForm(form, submitter);
+            if (then) {
+                then();
             }
         });
 
         dialog.querySelector('[data-confirm-cancel]').addEventListener('click', function () {
-            pendingForm = null;
+            afterYes = null;
             closeDialog(dialog);
         });
+    }
+
+    /* ----------------------------------------------------------------------
+       Post a Job and Edit job: ask before leaving when something was typed and not sent
+       ---------------------------------------------------------------------- */
+
+    function initGuard() {
+        var form = document.querySelector('form[data-guard]');
+        var leaving = false;
+        if (!form) {
+            return;
+        }
+
+        function unsaved() {
+            // data-unsaved: the server sent the form back with a mistake, so nothing in it is saved.
+            return !leaving && (form.hasAttribute('data-unsaved') || Array.from(form.elements).some(function (field) {
+                if (field.tagName === 'SELECT') {
+                    var first = Array.from(field.options).findIndex(function (option) { return option.defaultSelected; });
+                    return field.selectedIndex !== Math.max(first, 0);
+                }
+                return field.type !== 'hidden' && 'defaultValue' in field && field.value !== field.defaultValue;
+            }));
+        }
+
+        function stop(event, go) {
+            event.preventDefault();
+            event.stopPropagation();
+            ask({
+                title: 'Leave this page?',
+                text: 'The details you entered have not been saved and will be lost.',
+                ok: 'Yes, leave',
+                cancel: 'Stay on this page',
+                danger: true
+            }, function () {
+                leaving = true;
+                go();
+            });
+        }
+
+        // Before every other listener, so the loading screen does not start either.
+        document.addEventListener('click', function (event) {
+            var link = event.target.closest('a[href]');
+            if (link && isPlainClick(event) && link.target !== '_blank' && link.getAttribute('href').charAt(0) !== '#' && unsaved()) {
+                stop(event, function () { link.click(); });
+            }
+        }, true);
+
+        document.addEventListener('submit', function (event) {
+            if (event.target !== form && unsaved()) { // Log out
+                stop(event, function () { submitForm(event.target); });
+            }
+        }, true);
+
+        form.addEventListener('submit', function () { leaving = true; });
+
+        // Back, refresh and closing the tab: only the browser's own question is possible here.
+        window.addEventListener('beforeunload', function (event) {
+            if (unsaved()) {
+                event.preventDefault();
+                event.returnValue = '';
+            }
+        });
+        window.addEventListener('pageshow', function () { leaving = false; });
     }
 
     /* ----------------------------------------------------------------------
@@ -411,6 +482,50 @@
 
         root.querySelectorAll('[data-reopen]').forEach(function (dialog) {
             openDialog(dialog);
+        });
+
+        // Location in two short lists: the state, then its districts. Without JavaScript it is one long list.
+        root.querySelectorAll('[data-place]').forEach(function (group) {
+            var district = group.querySelector('select');
+            var hint = district.options[0].cloneNode(true);
+            var states = Array.from(district.querySelectorAll('optgroup')).map(function (each) {
+                return { name: each.label, options: Array.from(each.children) };
+            });
+            var box = document.createElement('div');
+            var label = document.createElement('label');
+            var state = document.createElement('select');
+            box.className = 'form-group';
+            label.className = 'form-label';
+            label.htmlFor = state.id = 'state';
+            label.textContent = 'State';
+            state.className = 'form-select';
+            state.required = true;
+            var none = new Option('Select a state', '', true, true);
+            none.disabled = true;
+            state.add(none);
+            var current = states.find(function (each) { return each.options.some(function (option) { return option.defaultSelected; }); });
+            states.forEach(function (each) {
+                each.options.forEach(function (option) { option.textContent = option.textContent.trim().replace(', ' + each.name, ''); });
+                state.add(new Option(each.name, each.name, each === current, each === current));
+            });
+            if (current) { none.defaultSelected = false; }
+
+            function fill(keep) {
+                var found = states.find(function (each) { return each.name === state.value; });
+                var options = found ? found.options : [];
+                hint.textContent = found ? 'Select a district' : 'Select a state first';
+                district.replaceChildren.apply(district, [hint].concat(options));
+                district.disabled = !found;
+                if (!keep) {
+                    district.selectedIndex = options.length === 1 ? 1 : 0;
+                }
+            }
+            state.addEventListener('change', function () { fill(false); });
+            group.querySelector('label').textContent = 'District';
+            box.append(label, state);
+            group.before(box);
+            group.parentElement.classList.add('has-state');
+            fill(true);
         });
 
         // The number of characters used, beside the help under the field.
@@ -625,6 +740,7 @@
         initModals();
         initTopnav();
         initConfirm();
+        initGuard();
         initReasonDialogs();
         initFlash();
         initNavSkeletons();

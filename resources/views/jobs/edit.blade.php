@@ -11,7 +11,7 @@
                 <p class="panel-subtitle">Editing is only possible until the first application arrives.</p>
             </div>
         </div>
-        <form method="POST" action="{{ route('employer.jobs.update', $job) }}" class="panel-body">
+        <form method="POST" action="{{ route('employer.jobs.update', $job) }}" class="panel-body" data-guard @if ($errors->any()) data-unsaved @endif>
             @csrf
             @method('PUT')
             @include('jobs.partials.form-fields', ['job' => $job])

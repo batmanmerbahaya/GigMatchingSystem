@@ -12,7 +12,7 @@
         $flow = ApplicationStage::mainFlow();
         $tiles = [
             ['tone' => 'applied', 'icon' => 'clock', 'label' => 'Pending decision', 'count' => $stageCounts['applied'] ?? 0],
-            ['tone' => 'accepted', 'icon' => 'briefcase', 'label' => 'In progress', 'count' => $stageCounts['accepted'] ?? 0],
+            ['tone' => 'accepted', 'icon' => 'briefcase', 'label' => 'Accepted', 'count' => $stageCounts['accepted'] ?? 0],
             ['tone' => 'rating', 'icon' => 'info', 'label' => 'Awaiting your response', 'count' => $toRespond],
         ];
     @endphp

@@ -52,7 +52,13 @@
         @elseif (! $job->isOpen())
             <p class="text-muted">This job is no longer open for applications.</p>
         @elseif (! auth()->user()->hasVerifiedEmail())
-            <div class="alert alert-warning">Verify your email address to apply for this job.</div>
+            <div class="alert alert-warning alert-with-action">
+                <span>Verify your email address to apply for this job.</span>
+                <form method="POST" action="{{ route('verification.send') }}">
+                    @csrf
+                    <button type="submit" class="btn btn-outline btn-sm">Resend link</button>
+                </form>
+            </div>
         @else
             <h3 class="detail-section-title">Interested in this job?</h3>
             @if ($clashes->isNotEmpty())

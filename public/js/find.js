@@ -150,6 +150,8 @@
         const districtList = $('[data-wh-district]', holder);
         function where() {
             const keep = [stateList.scrollTop, districtList.scrollTop];
+            const list = [stateList, districtList].find((column) => column.contains(document.activeElement));
+            const text = list ? document.activeElement.textContent : '';
             stateList.replaceChildren(
                 row('Anywhere', !state.value, () => { state.value = ''; district.value = ''; changed(); }),
                 ...[...places.keys()].map((name) => row(name, state.value === name, () => {
@@ -167,6 +169,9 @@
                 districtList.replaceChildren(make('p', 'wh-tip', 'Choose a state to see its districts.'));
             }
             [stateList.scrollTop, districtList.scrollTop] = keep;
+            // The buttons are new, so the keyboard goes back to the one that was chosen.
+            const again = list && $$('button', list).find((button) => button.textContent === text);
+            if (again) { again.focus({ preventScroll: true }); }
         }
         if (district.value && !state.value) { state.value = district.selectedOptions[0].parentElement.dataset.state; }
 
@@ -335,6 +340,9 @@
             p.style.setProperty('--left', `${Math.max(0, Math.min(r.left - o.left, o.width - p.offsetWidth))}px`);
             p.classList.add('is-open');
             changed();
+            // The keyboard goes into the panel: to the current choice, or the first one.
+            const first = $('[aria-pressed="true"]', p) || $('button[aria-pressed], .is-from', p);
+            if (first) { first.focus({ preventScroll: true }); }
         };
         ['where', 'when', 'pay'].forEach((name) => opener(name).addEventListener('click', () => show(name)));
         back.addEventListener('click', apply);

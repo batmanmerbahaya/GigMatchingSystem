@@ -79,7 +79,7 @@
                     <h2 class="panel-title">Applicants</h2>
                     <p class="panel-subtitle">Accepting one applicant rejects the others automatically.</p>
                 </div>
-                <span class="section-count">{{ $applications->count() }}</span>
+                <span class="section-count">{{ $applications->total() }}</span>
             </div>
 
             @if ($applications->isEmpty())
@@ -114,7 +114,16 @@
                                         </div>
                                     </td>
                                     <td><x-rating :user="$application->worker" /></td>
-                                    <td class="text-prewrap">{{ $application->message ?: '-' }}</td>
+                                    <td>
+                                        @if (Str::length($application->message) > 160)
+                                            <details class="long-text">
+                                                <summary><span class="long-start">{{ Str::limit($application->message, 140, '…', true) }}</span> <b class="long-more">Read more</b><b class="long-less">Show less</b></summary>
+                                                <p class="text-prewrap">{{ $application->message }}</p>
+                                            </details>
+                                        @else
+                                            <span class="text-prewrap">{{ $application->message ?: '-' }}</span>
+                                        @endif
+                                    </td>
                                     <td>{{ $application->applied_at->format('j M Y') }}</td>
                                     <td>
                                         <x-badge :status="$application->stage" />
@@ -146,5 +155,6 @@
                 </div>
             @endif
         </div>
+        {{ $applications->links() }}
     </div>
 @endsection

@@ -792,6 +792,11 @@
 }
 
 @media (max-width: 640px) {
+    .slip-pager button {
+        width: 44px;
+        height: 44px;
+    }
+
     .oops {
         grid-template-columns: minmax(0, 1fr);
     }

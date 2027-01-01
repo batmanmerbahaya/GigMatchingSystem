@@ -67,48 +67,44 @@
             </div>
         @endif
 
-        {{-- Both parties, with phones only after acceptance. --}}
-        <div class="party-grid">
-            <div class="panel">
-                <div class="panel-body">
-                    <p class="party-role">Gig Worker</p>
+        {{-- The other party, with the phone number only after acceptance. --}}
+        <div class="panel" id="party">
+            <div class="panel-body party">
+                <div class="party-who">
+                    <p class="party-role">{{ $otherParty->role->label() }}</p>
                     <div class="poster-row">
-                        <x-avatar :user="$worker" size="md" />
-                        <p class="party-name">{{ $worker->name }}</p>
+                        <x-avatar :user="$otherParty" size="md" />
+                        <p class="party-name">{{ $otherParty->displayName() }}</p>
                     </div>
-                    <x-rating :user="$worker" />
-                    @if ($application->isContract())
-                        <p class="party-phone">Phone: {{ $worker->phone_number ?: 'Not provided' }}</p>
+                    @if ($otherParty->displayName() !== $otherParty->name)
+                        <p class="text-muted text-small">Contact: {{ $otherParty->name }}</p>
                     @endif
-                    @if (filled($worker->gigWorker?->bio))
+                    <x-rating :user="$otherParty" />
+                    @if (! $isWorker && filled($worker->gigWorker?->bio))
                         <p class="text-muted text-small text-prewrap">{{ $worker->gigWorker->bio }}</p>
                     @endif
                 </div>
-            </div>
-            <div class="panel">
-                <div class="panel-body">
-                    <p class="party-role">Contract Entity</p>
-                    <div class="poster-row">
-                        <x-avatar :user="$employer" size="md" />
-                        <p class="party-name">{{ $employer->displayName() }}</p>
-                    </div>
-                    @if ($employer->displayName() !== $employer->name)
-                        <p class="text-muted text-small">Contact: {{ $employer->name }}</p>
-                    @endif
-                    <x-rating :user="$employer" />
+                <div class="party-reach">
+                    <p class="party-role">Phone</p>
                     @if ($application->isContract())
-                        <p class="party-phone">Phone: {{ $employer->phone_number ?: 'Not provided' }}</p>
+                        <p class="party-phone">
+                            @if (filled($otherParty->phone_number))
+                                <a href="tel:{{ preg_replace('/[^\d+]/', '', $otherParty->phone_number) }}">{{ $otherParty->phone_number }}</a>
+                            @else
+                                Not provided
+                            @endif
+                        </p>
+                        <p class="text-muted text-small">{{ $otherParty->displayName() }} can also see your phone number.</p>
+                    @else
+                        <p class="text-muted text-small">
+                            {{ $application->wasCancelledAfterAcceptance()
+                                ? 'Phone numbers are hidden because the job was cancelled.'
+                                : 'Phone numbers are shown to both parties once the Gig Worker is accepted.' }}
+                        </p>
                     @endif
                 </div>
             </div>
         </div>
-        @unless ($application->isContract())
-            <p class="text-muted text-small">
-                {{ $application->wasCancelledAfterAcceptance()
-                    ? 'Phone numbers are hidden because the job was cancelled.'
-                    : 'Phone numbers are shown to both parties once the Gig Worker is accepted.' }}
-            </p>
-        @endunless
 
         {{-- Before the start date there is nothing to do here, and the message above says when there is. --}}
         @php $completed = $application->isAt(ApplicationStage::Completed); @endphp

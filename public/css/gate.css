@@ -829,8 +829,19 @@
         display: none;
     }
 
-    .stub-print dt {
+    /* Nothing typed yet: the role starts at the left edge. */
+    .stub-print > div:has(> dd:empty) {
         display: none;
+    }
+
+    .stub-print > div:nth-child(1) dt {
+        display: none;
+    }
+
+    .stub-print > div:nth-child(2) {
+        display: flex;
+        flex-shrink: 0;
+        gap: 6px;
     }
 
     .stub-print dd {

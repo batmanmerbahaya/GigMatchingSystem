@@ -94,7 +94,7 @@ final class NextStep
             Turn::Respond => 'Please respond',
             Turn::AwaitingResponse => 'Awaiting response',
             Turn::NotFinished => 'Not finished',
-            Turn::NotStarted, Turn::InProgress => $worker ? 'In progress' : 'In progress with '.$this->application->worker->name,
+            Turn::NotStarted, Turn::InProgress => $worker ? 'Accepted' : 'In progress with '.$this->application->worker->name,
             Turn::Completed => 'Completed',
             Turn::Ended => 'Ended',
         };

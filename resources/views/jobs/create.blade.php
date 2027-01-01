@@ -18,7 +18,7 @@
                 </p>
             </div>
         </div>
-        <form method="POST" action="{{ route('employer.jobs.store') }}" class="panel-body">
+        <form method="POST" action="{{ route('employer.jobs.store') }}" class="panel-body" data-guard @if ($errors->any()) data-unsaved @endif>
             @csrf
             @include('jobs.partials.form-fields', ['job' => $job])
             <div class="form-actions">
