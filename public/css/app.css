@@ -297,6 +297,13 @@ img {
     box-shadow: none;
 }
 
+/* A button gives way a little while it is pressed. */
+@media (prefers-reduced-motion: no-preference) {
+    .btn:active:not(:disabled):not(.is-busy) {
+        transform: scale(.97);
+    }
+}
+
 /* --------------------------------------------------------------------------
    Top navigation bar and account menu
    -------------------------------------------------------------------------- */
@@ -755,6 +762,30 @@ img {
     display: flex;
     flex-direction: column;
     gap: 2px;
+}
+
+.back-link {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: -8px 0 2px -8px;
+    padding: 6px 12px 6px 8px;
+    border-radius: var(--r-md);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--teal-700);
+    text-decoration: none;
+    transition: background-color 0.15s ease;
+}
+
+.back-link:hover {
+    background-color: var(--teal-50);
+}
+
+.back-link .i {
+    width: 17px;
+    height: 17px;
 }
 
 .page-title {
@@ -1903,6 +1934,22 @@ p.form-hint {
     margin: 6px 0 0;
 }
 
+/* Help on the left and the number of characters on the right (app.js) */
+.form-under {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.form-count {
+    flex: none;
+    margin-left: auto;
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-muted);
+}
+
 .form-input,
 .form-select,
 .form-textarea {
@@ -1979,6 +2026,12 @@ input[type="file"].form-input {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
     gap: 0 14px;
+}
+
+/* A line above both dates */
+.form-grid > .form-across {
+    grid-column: 1 / -1;
+    margin: 4px 0 12px;
 }
 
 .form-actions {

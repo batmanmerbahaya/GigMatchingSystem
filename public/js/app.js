@@ -413,6 +413,23 @@
             openDialog(dialog);
         });
 
+        // The number of characters used, beside the help under the field.
+        root.querySelectorAll('[data-count]').forEach(function (field) {
+            var line = field.parentElement.querySelector('.form-under');
+            if (!line || line.querySelector('.form-count')) {
+                return;
+            }
+            var count = document.createElement('span');
+            var show = function () {
+                count.textContent = field.value.length.toLocaleString('en') + ' / ' + field.maxLength.toLocaleString('en');
+            };
+            count.className = 'form-count';
+            count.setAttribute('aria-hidden', 'true');
+            line.append(count);
+            field.addEventListener('input', show);
+            show();
+        });
+
         // Submit Work: warn before uploading more files than allowed.
         root.querySelectorAll('input[type="file"][data-max-files]').forEach(function (input) {
             var max = parseInt(input.getAttribute('data-max-files'), 10);
@@ -477,14 +494,98 @@
        Start
        ---------------------------------------------------------------------- */
 
+    /* ----------------------------------------------------------------------
+       Passwords: the eye and the checklist, for Log in / Sign up (gate.js) and Profile
+       ---------------------------------------------------------------------- */
+
+    // The same three rules the server uses (AppServiceProvider).
+    var PASSWORD_RULES = [
+        function (v) { return Array.from(v).length >= 8; },
+        function (v) { return /\p{L}/u.test(v); },
+        function (v) { return /\p{N}/u.test(v); }
+    ];
+
+    function goodPassword(value) {
+        return PASSWORD_RULES.every(function (test) { return test(value); });
+    }
+
+    function tickRules(form, value) {
+        var list = form.querySelector('[data-rules]');
+        if (list) {
+            PASSWORD_RULES.forEach(function (test, i) { list.children[i].classList.toggle('is-ok', test(value)); });
+        }
+    }
+
+    function initEye(eye, input) {
+        eye.addEventListener('click', function () {
+            var open = input.type === 'password';
+            input.type = open ? 'text' : 'password';
+            eye.setAttribute('aria-pressed', String(open));
+            eye.setAttribute('aria-label', open ? 'Hide password' : 'Show password');
+        });
+    }
+
+    // Profile: the same help as Sign up. The server checks everything again.
+    function initPasswordForm(form) {
+        var fresh = form.querySelector('[data-check="new-password"]');
+        var again = form.querySelector('[data-check="again"]');
+
+        function mark(input, state, text) {
+            var note = input.closest('.form-group').querySelector('[data-note]');
+            input.closest('[data-field]').setAttribute('data-state', state);
+            input.classList.toggle('is-invalid', state === 'bad');
+            input.setAttribute('aria-invalid', String(state === 'bad'));
+            note.firstElementChild.textContent = text || '';
+            note.hidden = !text;
+        }
+
+        function check(input, strict) {
+            var good = input === fresh ? goodPassword(input.value) : input === again && input.value !== '' && input.value === fresh.value;
+            if (good) {
+                mark(input, 'ok');
+            } else if (strict && input.value && input === fresh) {
+                mark(input, 'bad', 'Use at least 8 characters, with a letter and a number.');
+            } else if (strict && input.value && input === again) {
+                mark(input, 'bad', 'The passwords do not match.');
+            } else {
+                mark(input, '');
+            }
+        }
+
+        form.classList.add('is-live');
+        form.querySelectorAll('[data-field] input').forEach(function (input) {
+            var caps = input.closest('.form-group').querySelector('[data-caps]');
+            initEye(input.parentElement.querySelector('[data-eye]'), input);
+            input.addEventListener('input', function () {
+                check(input, false);
+                if (input === fresh) {
+                    tickRules(form, input.value);
+                    if (again.value) { check(again, true); }
+                }
+            });
+            ['keydown', 'keyup'].forEach(function (type) {
+                input.addEventListener(type, function (event) {
+                    if (event.getModifierState) { caps.hidden = !event.getModifierState('CapsLock'); }
+                });
+            });
+            input.addEventListener('blur', function () {
+                caps.hidden = true;
+                if (input.value && (input === fresh || input === again)) { check(input, true); }
+            });
+        });
+    }
+
     // Shared with the other script files.
     window.GigApp = {
         delay: delay,
         fetchPage: fetchPage,
+        goodPassword: goodPassword,
+        initEye: initEye,
         initWithin: initWithin,
         isPlainClick: isPlainClick,
         showNavSkeleton: showNavSkeleton,
-        templateContent: templateContent
+        templateContent: templateContent,
+        tickRules: tickRules
     };
 
     /* ----------------------------------------------------------------------
@@ -497,7 +598,7 @@
         }
 
         var first = null;
-        document.querySelectorAll('.form-error').forEach(function (message, index) {
+        document.querySelectorAll('.form-error, .note-bad:not([hidden])').forEach(function (message, index) {
             var group = message.closest('.form-group');
             var field = group && (group.querySelector('.is-invalid') || group.querySelector('input:not([type="hidden"]), select, textarea'));
             if (!field) {
@@ -505,7 +606,10 @@
             }
             message.id = message.id || 'form-error-' + index;
             field.setAttribute('aria-invalid', 'true');
-            field.setAttribute('aria-describedby', ((field.getAttribute('aria-describedby') || '') + ' ' + message.id).trim());
+            var described = (field.getAttribute('aria-describedby') || '').split(' ').filter(Boolean);
+            if (described.indexOf(message.id) === -1) {
+                field.setAttribute('aria-describedby', described.concat(message.id).join(' '));
+            }
             if (!first && message.getClientRects().length) {
                 first = { field: field, group: group };
             }
@@ -525,6 +629,7 @@
         initFlash();
         initNavSkeletons();
         initWithin(document);
+        document.querySelectorAll('[data-password-form]').forEach(initPasswordForm);
         initFormErrors();
         initRatingDialog();
     });

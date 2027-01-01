@@ -118,41 +118,20 @@
             <div class="panel-header">
                 <div>
                     <h2 class="panel-title">Update password</h2>
-                    <p class="panel-subtitle">Use a long, random password to keep your account secure.</p>
+                    <p class="panel-subtitle">Enter your current password, then choose a new one.</p>
                 </div>
             </div>
-            <form method="POST" action="{{ route('password.update') }}" class="panel-body">
+            <form method="POST" action="{{ route('password.update') }}" class="panel-body" data-password-form>
                 @csrf
                 @method('PUT')
 
-                <div class="form-group">
-                    <label for="current_password" class="form-label">Current password</label>
-                    <input id="current_password" name="current_password" type="password"
-                           class="form-input @error('current_password', 'updatePassword') is-invalid @enderror"
-                           autocomplete="current-password">
-                    @error('current_password', 'updatePassword')
-                        <p class="form-error">{{ $message }}</p>
-                    @enderror
-                </div>
-
-                <div class="form-group">
-                    <label for="password" class="form-label">New password</label>
-                    <input id="password" name="password" type="password"
-                           class="form-input @error('password', 'updatePassword') is-invalid @enderror"
-                           autocomplete="new-password">
-                    @error('password', 'updatePassword')
-                        <p class="form-error">{{ $message }}</p>
-                    @enderror
-                </div>
-
-                <div class="form-group">
-                    <label for="password_confirmation" class="form-label">Confirm password</label>
-                    <input id="password_confirmation" name="password_confirmation" type="password"
-                           class="form-input" autocomplete="new-password">
-                    @error('password_confirmation', 'updatePassword')
-                        <p class="form-error">{{ $message }}</p>
-                    @enderror
-                </div>
+                <x-gate-field id="current_password" name="current_password" type="password" label="Current password"
+                              :error="$errors->updatePassword->first('current_password')" required autocomplete="current-password" />
+                <x-gate-field id="password" name="password" type="password" label="New password" check="new-password"
+                              :error="$errors->updatePassword->first('password')" required autocomplete="new-password" />
+                @include('auth.partials.rules')
+                <x-gate-field id="password_confirmation" name="password_confirmation" type="password" label="Confirm new password" check="again"
+                              :error="$errors->updatePassword->first('password_confirmation')" required autocomplete="new-password" />
 
                 <div class="form-actions">
                     <button type="submit" class="btn btn-primary">Update password</button>
@@ -172,7 +151,7 @@
                     </p>
                 </div>
             </div>
-            <form method="POST" action="{{ route('profile.destroy') }}" class="panel-body"
+            <form method="POST" action="{{ route('profile.destroy') }}" class="panel-body" data-password-form
                   data-confirm="Delete your account? You will not be able to log in again."
                   data-confirm-ok="Yes, delete account" data-confirm-tone="danger">
                 @csrf
@@ -184,15 +163,8 @@
                     </div>
                 @endif
 
-                <div class="form-group">
-                    <label for="delete_password" class="form-label">Confirm with your password</label>
-                    <input id="delete_password" name="password" type="password"
-                           class="form-input @error('password', 'userDeletion') is-invalid @enderror"
-                           autocomplete="current-password" required>
-                    @error('password', 'userDeletion')
-                        <p class="form-error">{{ $message }}</p>
-                    @enderror
-                </div>
+                <x-gate-field id="delete_password" name="password" type="password" label="Confirm with your password"
+                              :error="$errors->userDeletion->first('password')" required autocomplete="current-password" />
 
                 <div class="form-actions">
                     <button type="submit" class="btn btn-danger" @disabled($hasUnfinishedWork)>Delete account</button>

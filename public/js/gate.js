@@ -142,18 +142,17 @@
        2. Boxes
        ---------------------------------------------------------------------- */
 
-    // The same three rules the server uses (AppServiceProvider).
-    const RULES = [(v) => [...v].length >= 8, (v) => /\p{L}/u.test(v), (v) => /\p{N}/u.test(v)];
     const signup = one('[data-face="signup"] form');
     const role = () => one('[name="role"]:checked', signup);
-    const business = () => role().value === 'contract_entity' && one('[name="entity_type"]:checked', signup).value === 'business';
+    const firmType = () => one('[name="entity_type"]:checked', signup).value === 'business';
+    const business = () => role().value === 'contract_entity' && firmType();
     const newPassword = (b) => one('[data-check="new-password"]', b.form).value;
     const CHECK = {
         'email': (v) => (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) ? '' : 'Enter a valid email, for example name@example.com.'),
         'name': (v) => (v.trim() ? '' : 'Enter your full name.'),
         'organisation': (v) => (business() && !v.trim() ? 'Enter the organisation name for a business account.' : ''),
         'phone': (v) => (/^(\+?60|0)1[0-9]-?[0-9]{7,8}$/.test(v.replace(/ /g, '')) ? '' : 'Enter a Malaysian mobile number, for example 012-3456789.'),
-        'new-password': (v) => (RULES.every((test) => test(v)) ? '' : 'Use at least 8 characters, with a letter and a number.'),
+        'new-password': (v) => (app.goodPassword(v) ? '' : 'Use at least 8 characters, with a letter and a number.'),
         'again': (v, b) => (v && v === newPassword(b) ? '' : 'The passwords do not match.'),
     };
 
@@ -186,8 +185,7 @@
         b.input.addEventListener('input', () => {
             check(b, b.field.dataset.state === 'bad');
             if (b.check === 'new-password') {
-                const list = one('[data-rules]', b.form);
-                if (list) { RULES.forEach((test, i) => list.children[i].classList.toggle('is-ok', test(b.input.value))); }
+                app.tickRules(b.form, b.input.value);
                 const again = boxes.find((x) => x.form === b.form && x.check === 'again');
                 if (again && again.input.value) { check(again, true); }
             }
@@ -196,14 +194,7 @@
         });
         b.input.addEventListener('blur', () => { if (b.input.value && b.field.dataset.state !== 'bad') { check(b, true); } });
 
-        if (b.eye) {
-            b.eye.addEventListener('click', () => {
-                const open = b.input.type === 'password';
-                b.input.type = open ? 'text' : 'password';
-                b.eye.setAttribute('aria-pressed', String(open));
-                b.eye.setAttribute('aria-label', open ? 'Hide password' : 'Show password');
-            });
-        }
+        if (b.eye) { app.initEye(b.eye, b.input); }
         if (b.caps) {
             let on = false;
             const caps = (state) => { if (state !== on) { on = state; fold(b.caps, state); } };
@@ -237,6 +228,7 @@
 
     if (signup) {
         const section = one('[data-role-section]', signup);
+        const organisation = one('[data-organisation]', signup);
         const print = Object.fromEntries(all('[data-print]').map((el) => [el.dataset.print, el]));
         const put = (key, text) => {
             print[key].textContent = text;
@@ -267,9 +259,11 @@
                 const open = role().value === 'contract_entity';
                 if (section.hidden === open || section.classList.contains('is-folding')) { fold(section, open); }
             }
+            if (event.target.name === 'entity_type') { fold(organisation, firmType()); }
             if (['role', 'entity_type'].includes(event.target.name)) { check(boxIn(signup, 'organisation_name'), false); if (!wrong(boxIn(signup, 'organisation_name'))) { mark(boxIn(signup, 'organisation_name'), ''); } }
         });
         section.hidden = role().value !== 'contract_entity'; // the browser may have put back an earlier choice
+        organisation.hidden = !firmType();
         fill();
     }
 

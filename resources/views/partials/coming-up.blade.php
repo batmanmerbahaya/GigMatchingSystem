@@ -1,4 +1,5 @@
-{{-- Coming up: one ticket per job, with the date on a green torn stub. Pale means it is not certain yet. --}}
+{{-- Coming up: one ticket per job, with the date on a green torn stub. Pale means it is not certain yet, and
+    orange words mean that this user has to act. --}}
 @php $shown = $comingUp->take(\App\Support\ComingUp::SHOWN); @endphp
 
 <section class="coming" aria-label="Coming up">
@@ -11,7 +12,7 @@
 
     <ul class="cu">
         @foreach ($shown as $item)
-            <li @class(['is-wait' => ! $item['sure']])>
+            <li @class(['is-wait' => ! $item['sure'], 'needs' => $item['needs']])>
                 <a href="{{ $item['url'] }}" class="cu-in" data-skeleton="detail">
                     <span class="cu-date">{{ $item['today'] ? 'Today' : $item['date']->format('D') }}<b>{{ $item['date']->format('j') }}</b>{{ $item['date']->format('M') }}</span>
                     <span class="cu-body">

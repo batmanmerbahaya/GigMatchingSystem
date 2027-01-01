@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Enums\ApplicationStage;
 use App\Enums\JobStatus;
+use App\Enums\Turn;
 use App\Models\Application;
 use App\Models\Job;
 use App\Models\User;
@@ -20,7 +21,7 @@ final class ComingUp
     public const SHOWN = 2;
 
     /**
-     * @return Collection<int, array{job: Job, url: string, sure: bool, note: string, date: Carbon, today: bool, when: string}>
+     * @return Collection<int, array{job: Job, url: string, sure: bool, note: string, needs: bool, date: Carbon, today: bool, when: string}>
      */
     public static function for(User $user): Collection
     {
@@ -43,8 +44,7 @@ final class ComingUp
                 'job' => $application->job,
                 'url' => route('applications.show', $application),
                 'sure' => $application->stage !== ApplicationStage::Applied,
-                'note' => NextStep::forApplication($application, $worker)->note(),
-            ]);
+            ] + self::next(NextStep::forApplication($application, $worker)));
     }
 
     private static function forEmployer(User $employer): Collection
@@ -59,8 +59,18 @@ final class ComingUp
                 'job' => $job,
                 'url' => route('employer.jobs.show', $job),
                 'sure' => $job->status === JobStatus::InProgress,
-                'note' => NextStep::forPosting($job, $employer)->note(),
-            ]);
+            ] + self::next(NextStep::forPosting($job, $employer)));
+    }
+
+    /**
+     * The few words on the ticket, and whether this user has to act on them now. A job
+     * in progress needs nothing until it is over, so it is not marked.
+     *
+     * @return array{note: string, needs: bool}
+     */
+    private static function next(NextStep $next): array
+    {
+        return ['note' => $next->note(), 'needs' => $next->needsViewer() && $next->turn !== Turn::InProgress];
     }
 
     /**

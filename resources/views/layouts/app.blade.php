@@ -57,6 +57,7 @@
 
         @hasSection('page-title')
             <div class="page-head">
+                @yield('back')
                 <h1 class="page-title">@yield('page-title')</h1>
                 @hasSection('page-subtitle')
                     <p class="page-subtitle">@yield('page-subtitle')</p>

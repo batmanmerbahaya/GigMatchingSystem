@@ -7,9 +7,11 @@
         <div>
             <h2 class="panel-title">{{ $words->filesLabel() }}</h2>
             <p class="panel-subtitle">
-                {{ $isWorker
-                    ? 'Share a draft or your finished work. The Contract Entity does not have to respond until you click Finish job.'
-                    : 'Drafts and finished work from the Gig Worker. You do not have to respond until the Gig Worker clicks Finish job.' }}
+                {{ match (true) {
+                    $completed => $isWorker ? 'The files you submitted for this job.' : 'The files the Gig Worker submitted for this job.',
+                    $isWorker => 'Share a draft or your finished work. The Contract Entity does not have to respond until you click Finish job.',
+                    default => 'Drafts and finished work from the Gig Worker. You do not have to respond until the Gig Worker clicks Finish job.',
+                } }}
             </p>
         </div>
     </div>
@@ -49,8 +51,6 @@
                     <button type="submit" class="btn btn-outline">Submit files</button>
                 </div>
             </form>
-        @elseif ($isWorker && $application->isAt(\App\Enums\ApplicationStage::Accepted) && ! $job->hasStarted())
-            <p class="text-muted">You may submit files from {{ $job->start_date->format('j M Y') }}, when the job starts.</p>
         @elseif ($application->submissions->isEmpty())
             <p class="text-muted">No files have been submitted.</p>
         @endcan

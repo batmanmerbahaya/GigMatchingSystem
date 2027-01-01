@@ -31,6 +31,18 @@ class PasswordUpdateTest extends TestCase
         $this->assertTrue(Hash::check('NewPassword123', $user->refresh()->password));
     }
 
+    public function test_update_password_has_the_same_help_as_sign_up(): void
+    {
+        $user = User::factory()->create();
+        $page = $this->actingAs($user)->get('/profile')->assertOk()->assertSee('data-rules', false)->getContent();
+
+        $this->assertSame(4, substr_count($page, 'data-eye')); // three here, and one under Delete account
+
+        $this->from('/profile')->followingRedirects()
+            ->put('/password', ['current_password' => 'wrong', 'password' => 'NewPassword123', 'password_confirmation' => 'NewPassword123'])
+            ->assertSee('The password is incorrect.');
+    }
+
     public function test_correct_password_must_be_provided_to_update_password(): void
     {
         $user = User::factory()->create();

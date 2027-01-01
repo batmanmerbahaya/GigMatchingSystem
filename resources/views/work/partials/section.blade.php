@@ -3,8 +3,6 @@
     The Contract Entity may answer Not finished. Each answer stays here with its reason and note.
 --}}
 @php
-    use App\Enums\ApplicationStage;
-
     $canFinish = auth()->user()->can('finish', $application);
     $canReturn = auth()->user()->can('notFinished', $application);
 @endphp
@@ -13,7 +11,7 @@
     <div class="panel-header">
         <div>
             <h2 class="panel-title">Finish job</h2>
-            <p class="panel-subtitle">Finish job means that the job is over. The job is Completed once both parties have clicked it.</p>
+            <p class="panel-subtitle">{{ $completed ? 'The Not finished answers given before the job was Completed.' : 'Finish job means that the job is over. The job is Completed once both parties have clicked it.' }}</p>
         </div>
     </div>
     <div class="panel-body stack">
@@ -73,12 +71,8 @@
                     </details>
                 @endif
             </div>
-        @elseif ($application->isAt(ApplicationStage::Accepted) && ! $job->hasStarted())
-            <p class="text-muted">The button appears on {{ $job->start_date->format('j M Y') }}, when the job starts.</p>
-        @elseif ($application->isAt(ApplicationStage::Accepted))
+        @elseif (! $completed)
             <p class="text-muted">You have clicked Finish job. Awaiting a response from {{ $otherParty->displayName() }}.</p>
-        @else
-            <p class="text-muted">The job is Completed.</p>
         @endif
 
         @foreach ($application->notFinishedAnswers as $answer)

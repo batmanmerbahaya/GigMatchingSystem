@@ -43,7 +43,7 @@
         </div>
     </div>
     <div class="gc-stub">
-        <span class="gc-pay"><b>{{ config('gigs.currency') }} {{ $amount }}</b><span>{{ $unit }}</span></span>
+        <span @class(['gc-pay', 'is-long' => strlen($amount) > 5])><b>{{ config('gigs.currency') }} {{ $amount }}</b><span>{{ $unit }}</span></span>
         <span class="gc-go" aria-hidden="true"><x-icon name="arrow" /></span>
     </div>
 </article>

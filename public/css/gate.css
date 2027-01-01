@@ -523,6 +523,10 @@
     padding-block: 9px;
 }
 
+.org-part:not([hidden]) {
+    display: flow-root;
+}
+
 .step-head {
     display: flex;
     align-items: center;
@@ -594,6 +598,10 @@
         display: grid !important;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         column-gap: 14px;
+    }
+
+    .auth-form:has([value="business"]:checked) .org-part[hidden] {
+        display: flow-root !important;
     }
 }
 

@@ -61,6 +61,10 @@ class NextStepTest extends TestCase
         $this->assertSame($owner[0], NextStep::forPosting($posting, $this->aisyah)->turn);
         $this->assertSame($worker[1], ComingUp::for($this->ali)->first()['note'] ?? null);
         $this->assertSame($owner[1], ComingUp::for($this->aisyah)->first()['note'] ?? null);
+
+        // Orange in Coming up only when it is this person's turn.
+        $this->assertSame(in_array($worker[0], [Turn::Respond, Turn::NotFinished], true), ComingUp::for($this->ali)->first()['needs'] ?? false);
+        $this->assertSame(in_array($owner[0], [Turn::Respond, Turn::Decision], true), ComingUp::for($this->aisyah)->first()['needs'] ?? false);
     }
 
     public function test_an_application_waits_for_the_contract_entity(): void

@@ -399,7 +399,7 @@
     font-weight: 700;
 }
 
-.is-wait .cu-when b {
+.needs .cu-when b {
     color: var(--warn-fg);
 }
 

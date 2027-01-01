@@ -29,7 +29,7 @@ class FinishReminder extends GigNotification
                 'date' => $this->application->finishedAt($other)->format('j M Y'),
             ]))
             ->line(($toWorker ? 'Please click Finish job.' : 'Please click Finish job or Not finished.')
-                .' If there is no response by '.$this->application->autoCompletesAt()->format('j M Y, g:i A').', the job is Completed automatically.')
+                .' If there is no response by '.$this->application->autoCompletesLabel().', the job is Completed automatically.')
             ->action('Respond', route('applications.show', $this->application).'#work');
     }
 }

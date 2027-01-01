@@ -19,7 +19,26 @@ class RegistrationTest extends TestCase
         // PRO-06
         $this->get('/register')->assertOk()
             ->assertSee('Your role, name and email cannot be changed later.')
-            ->assertSee('The account type and organisation name cannot be changed later.');
+            ->assertSee('The account type cannot be changed later.')
+            ->assertSee('The organisation name cannot be changed later.');
+    }
+
+    public function test_the_organisation_name_is_only_for_a_business(): void
+    {
+        $closed = '/data-organisation\s+hidden/';
+        $this->assertMatchesRegularExpression($closed, $this->get('/register')->getContent());
+
+        $data = ['role' => 'contract_entity', 'name' => 'Owner', 'email' => 'owner@test.com', 'phone_number' => '0123456789',
+            'password' => 'Password123', 'password_confirmation' => 'Password123', 'organisation_name' => ''];
+
+        // Sent back with a mistake: the box is open, so the message can be seen.
+        $page = $this->from('/register')->followingRedirects()->post('/register', ['entity_type' => 'business'] + $data)
+            ->assertSee('Enter the organisation name for a business account.');
+        $this->assertDoesNotMatchRegularExpression($closed, $page->getContent());
+
+        // Typed, then changed to Individual: the name is not kept.
+        $this->post('/register', ['entity_type' => 'individual', 'organisation_name' => 'Kedai Runcit Ali'] + $data);
+        $this->assertNull(User::where('email', 'owner@test.com')->first()->contractEntity->organisation_name);
     }
 
     public function test_a_gig_worker_can_register_and_use_the_account_before_verifying(): void

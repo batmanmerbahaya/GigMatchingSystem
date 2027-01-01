@@ -2,6 +2,14 @@
 
 @section('title', 'Job Tracker')
 @section('page-title', 'Job Tracker')
+@section('back')
+    {{-- The list this job is on: a job that has ended is in History. --}}
+    @php $ended = $isWorker ? ! in_array($application->stage, \App\Enums\ApplicationStage::activeStages(), true) : $job->status === \App\Enums\JobStatus::Closed; @endphp
+    <x-back-link :ended="$ended" />
+@endsection
+@if ($ended)
+    @section('list', $isWorker ? 'worker.history' : 'employer.history')
+@endif
 
 @section('content')
     @php
@@ -102,9 +110,12 @@
             </p>
         @endunless
 
-        @if ($application->isContract())
-            @include('work.partials.files')
-            @include('work.partials.section')
+        {{-- Before the start date there is nothing to do here, and the message above says when there is. --}}
+        @php $completed = $application->isAt(ApplicationStage::Completed); @endphp
+        @if ($application->isContract() && ($completed || $job->hasStarted()))
+            {{-- A Completed job keeps only what was written: the files, and any Not finished answers. --}}
+            @includeUnless($completed && $application->submissions->isEmpty(), 'work.partials.files')
+            @includeUnless($completed && $application->notFinishedAnswers->isEmpty(), 'work.partials.section')
         @endif
 
         @if ($application->canBeReviewed())

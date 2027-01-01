@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Enums\PayType;
+use App\Enums\Reason;
 use App\Models\Application;
 use App\Models\Job;
+use App\Models\Submission;
 use App\Models\User;
 use App\Support\ComingUp;
 use App\Support\DayPart;
@@ -80,6 +82,89 @@ class TicketInterfaceTest extends TestCase
             ->assertOk()
             ->assertSee('Please open the verification link sent to your email address')
             ->assertSee('Resend link');
+    }
+
+    public function test_one_job_leads_back_to_the_list_it_is_on(): void
+    {
+        $going = Application::factory()->started()->create();
+        $over = Application::factory()->completed()->create();
+
+        foreach ([[$going, 'worker.applications.index', 'employer.jobs.index'], [$over, 'worker.history', 'employer.history']] as [$application, $workerList, $ownerList]) {
+            $tracker = route('applications.show', $application);
+            $link = fn (string $list) => '<a href="'.route($list).'" class="back-link"';
+
+            $this->actingAs($application->worker)->get($tracker)->assertSee($link($workerList), false);
+            $this->actingAs($application->job->employer)->get($tracker)->assertSee($link($ownerList), false);
+            $this->get(route('employer.jobs.show', $application->job))->assertSee($link($ownerList), false);
+        }
+    }
+
+    public function test_the_menu_marks_the_list_one_job_is_on(): void
+    {
+        $going = Application::factory()->started()->create();
+        $over = Application::factory()->completed()->create();
+
+        foreach ([[$going, 'worker.applications.index', 'employer.jobs.index'], [$over, 'worker.history', 'employer.history']] as [$application, $workerList, $ownerList]) {
+            $tracker = route('applications.show', $application);
+
+            foreach ([[$application->worker, $tracker, $workerList], [$application->job->employer, $tracker, $ownerList], [$application->job->employer, route('employer.jobs.show', $application->job), $ownerList]] as [$user, $page, $list]) {
+                $html = $this->actingAs($user)->get($page)->assertOk()->getContent();
+                // Once in the top menu and once in the bottom bar, and nothing else is marked.
+                $this->assertSame(2, substr_count($html, 'aria-current="page"'));
+                $this->assertSame(2, preg_match_all('/<a href="'.preg_quote(route($list), '/').'"\s+class="on"\s+aria-current="page"/', $html));
+            }
+        }
+    }
+
+    public function test_a_completed_job_shows_no_empty_boxes(): void
+    {
+        $bare = Application::factory()->completed()->create();
+        $full = Application::factory()->completed()->create();
+        Submission::factory()->for($full)->create();
+        $full->notFinishedAnswers()->create(['reason' => Reason::Other, 'note' => 'Use the new logo.']);
+        $going = Application::factory()->started()->create();
+
+        foreach (['worker', 'employer'] as $party) {
+            $see = fn (Application $application) => $this->actingAs($party === 'worker' ? $application->worker : $application->job->employer)
+                ->get(route('applications.show', $application))->assertOk();
+
+            $see($bare)->assertDontSee('id="files"', false)->assertDontSee('id="work"', false)->assertSee('id="feedback"', false);
+            $see($full)->assertSee('submitted for this job.')->assertSee('Use the new logo.')
+                ->assertDontSee('Share a draft')->assertDontSee('do not have to respond');
+            $see($going)->assertSee('id="files"', false)->assertSee('id="work"', false);
+        }
+    }
+
+    public function test_a_job_that_has_not_started_says_so_once(): void
+    {
+        $job = Job::factory()->create(['start_date' => today()->addDays(3), 'end_date' => today()->addDays(4)]);
+        $application = Application::factory()->for($job)->accepted()->create();
+        $tracker = route('applications.show', $application);
+        $starts = 'The job starts on '.$job->start_date->format('j M Y').'.';
+
+        foreach ([[$application->worker, 'you may submit files'], [$job->employer, 'the Gig Worker may submit files']] as [$party, $words]) {
+            $this->actingAs($party)->get($tracker)->assertOk()->assertSee($starts)->assertSee($words)
+                ->assertDontSee('id="files"', false)->assertDontSee('id="work"', false);
+        }
+
+        $this->travelTo($job->start_date->copy()->addHours(9));
+        $this->actingAs($application->worker)->get($tracker)->assertSee('id="files"', false)->assertSee('id="work"', false);
+    }
+
+    public function test_a_long_amount_is_smaller_on_find_jobs(): void
+    {
+        $worker = User::factory()->gigWorker()->create();
+        $job = Job::factory()->create(['pay_rate' => 9999]);
+        $this->actingAs($worker)->get('/worker/jobs')->assertSee('RM 9,999')->assertDontSee('gc-pay is-long');
+
+        $job->update(['pay_rate' => 999999.99]);
+        $this->get('/worker/jobs')->assertSee('RM 999,999.99')->assertSee('gc-pay is-long');
+    }
+
+    public function test_the_30_day_rule_is_above_both_dates(): void
+    {
+        $this->actingAs(User::factory()->contractEntity()->create())->get(route('employer.jobs.create'))->assertOk()
+            ->assertSeeInOrder(['A job can last at most', 'id="start_date"', 'id="end_date"'], false);
     }
 
     public function test_the_stub_takes_the_full_width_when_nothing_is_coming_up(): void

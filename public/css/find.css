@@ -369,6 +369,21 @@ button.fd-seg[aria-expanded="true"] {
     background: var(--teal-700);
 }
 
+/* Pressed, like .btn. Search is joined to the bar, so it gets darker instead of smaller. */
+.find .fd-go:active {
+    filter: brightness(.88);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .find .fd-show {
+        transition: transform .15s ease;
+    }
+
+    .find .fd-show:active:not(:disabled) {
+        transform: scale(.97);
+    }
+}
+
 /* Where */
 .wh {
     display: grid;
@@ -1259,6 +1274,12 @@ button.fd-seg[aria-expanded="true"] {
     white-space: nowrap;
     color: var(--ink);
     font-variant-numeric: tabular-nums;
+}
+
+/* From RM 120.50 or RM 10,000: smaller, and a very long amount continues under RM. */
+.gc-pay.is-long b {
+    font-size: 15.5px;
+    white-space: normal;
 }
 
 .gc-go {

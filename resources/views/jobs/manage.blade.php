@@ -2,6 +2,13 @@
 
 @section('title', $job->title)
 @section('page-title', 'Posted Job')
+@section('back')
+    <x-back-link :ended="$job->status === \App\Enums\JobStatus::Closed" />
+@endsection
+
+@if ($job->status === \App\Enums\JobStatus::Closed)
+    @section('list', 'employer.history')
+@endif
 
 @section('content')
     <div class="stack">

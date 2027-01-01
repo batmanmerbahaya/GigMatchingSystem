@@ -1,6 +1,6 @@
 {{--
-    A text box on the ticket, with room for a tick, an eye (passwords), a Caps Lock warning and a message.
-    check: what gate.js checks while typing. The server checks everything again.
+    A text box on the Log in / Sign up ticket, and the password boxes on Profile, with room for a tick, an eye (passwords), a Caps Lock warning and a message.
+    check: what gate.js (on Profile, app.js) checks while typing. The server checks everything again.
 --}}
 @props(['id', 'name', 'label', 'type' => 'text', 'value' => '', 'error' => null, 'hint' => null, 'beside' => null, 'check' => null, 'group' => null])
 

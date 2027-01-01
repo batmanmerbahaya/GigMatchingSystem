@@ -6,7 +6,7 @@
     $user = auth()->user();
     $links = $user->isContractEntity()
         ? [
-            ['route' => 'employer.jobs.index', 'active' => ['employer.jobs.index', 'employer.jobs.show', 'employer.jobs.edit'], 'icon' => 'briefcase', 'label' => 'My Postings', 'short' => 'My Postings', 'skeleton' => 'posts'],
+            ['route' => 'employer.jobs.index', 'active' => ['employer.jobs.index', 'employer.jobs.show', 'employer.jobs.edit', 'applications.show'], 'icon' => 'briefcase', 'label' => 'My Postings', 'short' => 'My Postings', 'skeleton' => 'posts'],
             ['route' => 'employer.jobs.create', 'active' => ['employer.jobs.create'], 'icon' => 'plus', 'label' => 'Post a Job', 'short' => 'Post a Job', 'skeleton' => 'form'],
             ['route' => 'employer.history', 'active' => ['employer.history'], 'icon' => 'history', 'label' => 'History', 'short' => 'History', 'skeleton' => 'table'],
         ]
@@ -15,6 +15,10 @@
             ['route' => 'worker.applications.index', 'active' => ['worker.applications.*', 'applications.show'], 'icon' => 'file', 'label' => 'My Applications', 'short' => 'Applications', 'skeleton' => 'list'],
             ['route' => 'worker.history', 'active' => ['worker.history'], 'icon' => 'history', 'label' => 'History', 'short' => 'History', 'skeleton' => 'table'],
         ];
+
+    // One job belongs to the list its Back link names: a job that has ended is in History.
+    $list = trim($__env->yieldContent('list'));
+    $isActive = fn (array $link) => $list !== '' ? $link['route'] === $list : request()->routeIs(...$link['active']);
 @endphp
 
 <header class="topnav" data-topnav>
@@ -26,7 +30,7 @@
 
         <nav class="tnav" aria-label="Main navigation">
             @foreach ($links as $link)
-                @php $active = request()->routeIs(...$link['active']); @endphp
+                @php $active = $isActive($link); @endphp
                 <a href="{{ route($link['route']) }}" @class(['on' => $active]) @if ($active) aria-current="page" @endif
                    data-skeleton="{{ $link['skeleton'] }}">
                     <x-icon :name="$link['icon']" />{{ $link['label'] }}
@@ -68,7 +72,7 @@
 {{-- Phones and tablets: the pages in a bar frozen to the bottom of the screen. --}}
 <nav class="bnav" aria-label="Pages" data-bottom-nav>
     @foreach ($links as $link)
-        @php $active = request()->routeIs(...$link['active']); @endphp
+        @php $active = $isActive($link); @endphp
         <a href="{{ route($link['route']) }}" @class(['on' => $active]) @if ($active) aria-current="page" @endif
            data-skeleton="{{ $link['skeleton'] }}">
             <x-icon :name="$link['icon']" /><span>{{ $link['short'] }}</span>

@@ -229,6 +229,19 @@ class Application extends Model
     }
 
     /**
+     * The same moment in words, to follow "by". Midnight is written as the end
+     * of the day before, because "12 Jan, 12:00 AM" reads like the end of 12 Jan.
+     */
+    public function autoCompletesLabel(): ?string
+    {
+        $at = $this->autoCompletesAt();
+
+        return $at?->format('H:i') === '00:00'
+            ? 'the end of '.$at->copy()->subDay()->format('j M Y')
+            : $at?->format('j M Y, g:i A');
+    }
+
+    /**
      * Scope: jobs where one party clicked Finish job and has now waited at
      * least this many days, counted like autoCompletesAt().
      */

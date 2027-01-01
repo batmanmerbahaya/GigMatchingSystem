@@ -15,6 +15,7 @@ use App\Notifications\NotFinished;
 use App\Support\UpNext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -330,7 +331,26 @@ class FinishJobTest extends TestCase
         foreach ([$application->worker, $application->job->employer] as $party) {
             $this->actingAs($party)->get(route('applications.show', $application))
                 ->assertOk()
-                ->assertSee($application->autoCompletesAt()->format('j M Y, g:i A'));
+                ->assertSee('by '.$application->autoCompletesLabel());
         }
+    }
+
+    public function test_a_midnight_deadline_names_the_day_before(): void
+    {
+        $this->travelTo('2027-01-04 15:40:00');
+        $days = (int) config('gigs.auto_complete_days');
+        $job = fn (string $end) => Job::factory()->state(['start_date' => '2027-01-02', 'end_date' => $end]);
+
+        // Clicked before the end date: the days are counted from midnight.
+        $early = Application::factory()->for($job('2027-01-06'))->accepted()->create(['worker_finished_at' => now()]);
+        $last = Carbon::parse('2027-01-06')->addDays($days - 1)->format('j M Y');
+        $this->assertSame("the end of {$last}", $early->autoCompletesLabel());
+        $this->actingAs($early->job->employer)->get(route('applications.show', $early))
+            ->assertSee("If you do not respond by the end of {$last}, the job is Completed automatically.")
+            ->assertDontSee('12:00 AM');
+
+        // Clicked after it: the real time.
+        $late = Application::factory()->for($job('2027-01-03'))->accepted()->create(['worker_finished_at' => now()]);
+        $this->assertSame(now()->addDays($days)->format('j M Y').', 3:40 PM', $late->autoCompletesLabel());
     }
 }

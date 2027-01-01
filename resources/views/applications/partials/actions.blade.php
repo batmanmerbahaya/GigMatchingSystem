@@ -33,7 +33,7 @@
     </div>
 @endif
 
-@php $completesAt = $application->autoCompletesAt()?->format('j M Y, g:i A'); @endphp
+@php $completesAt = $application->autoCompletesLabel(); @endphp
 @switch ($next->turn)
     @case (Turn::Respond)
         <div class="alert alert-warning alert-with-action" role="status">
@@ -62,7 +62,10 @@
     @case (Turn::NotStarted)
         <div class="alert alert-info alert-with-action">
             <span>
-                The job starts on {{ $job->start_date->format('j M Y') }}. Both parties can click Finish job from that day.
+                The job starts on {{ $job->start_date->format('j M Y') }}.
+                {{ $isWorker
+                    ? 'From that day, you may submit files and click Finish job.'
+                    : 'From that day, the Gig Worker may submit files, and both parties may click Finish job.' }}
                 @if ($isWorker)
                     If you cannot come, please contact the Contract Entity, who can cancel the job before then.
                 @else

@@ -52,10 +52,14 @@
                             </label>
                         @endforeach
                     </div>
+                    <p class="form-hint">The account type cannot be changed later.</p>
                 </div>
-                <x-gate-field id="organisation_name" name="organisation_name" label="Organisation name" beside="(for a business)" check="organisation"
-                              hint="The account type and organisation name cannot be changed later."
-                              :value="$old('organisation_name')" :error="$error('organisation_name')" maxlength="150" autocomplete="organization" />
+                {{-- Business only: unfolds when that type is chosen. --}}
+                <div class="org-part" data-organisation @if ($old('entity_type') !== 'business') hidden @endif>
+                    <x-gate-field id="organisation_name" name="organisation_name" label="Organisation name" check="organisation"
+                                  hint="The organisation name cannot be changed later."
+                                  :value="$old('organisation_name')" :error="$error('organisation_name')" maxlength="150" autocomplete="organization" />
+                </div>
             </div>
 
             <x-gate-field id="name" name="name" label="Full name" check="name" group="is-wide" :value="$old('name')" :error="$error('name')"
