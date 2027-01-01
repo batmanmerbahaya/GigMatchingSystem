@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Enums\Reason;
 use App\Models\Application;
-use App\Models\Comment;
 use App\Models\Job;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
@@ -25,15 +24,13 @@ class RemovedFeaturesTest extends TestCase
         $application = Application::factory()->started()->create();
         $employer = $application->job->employer;
 
-        foreach ([['Old chat message', null], ['The back page is missing.', Reason::PartlyDone], ['Use the new logo.', Reason::Other]] as [$body, $reason]) {
-            $comment = new Comment(['body' => $body]);
-            $comment->forceFill(['application_id' => $application->id, 'user_id' => $employer->id, 'return_reason' => $reason])->save();
+        foreach ([['The back page is missing.', Reason::PartlyDone], ['Use the new logo.', Reason::Other]] as [$body, $reason]) {
+            $application->notFinishedAnswers()->create(['reason' => $reason, 'note' => $body]);
         }
 
         foreach ([[$application->worker, $employer->displayName()], [$employer, 'You']] as [$viewer, $who]) {
             $this->actingAs($viewer)->get(route('applications.show', $application))->assertOk()
                 ->assertSeeInOrder(['id="work"', $who.' answered Not finished', 'Use the new logo.', 'Reason: Only part of the work was done', 'The back page is missing.'], false)
-                ->assertDontSee('Old chat message')
                 ->assertDontSee('Post comment')
                 ->assertDontSee('id="thread"', false);
         }

@@ -46,7 +46,7 @@ class FinishJobTest extends TestCase
     private function notFinished(Application $application, string $note = 'The chairs are still outside.')
     {
         return $this->actingAs($application->job->employer)
-            ->patch(route('employer.applications.not-finished', $application), ['reason' => 'work_not_done', 'comment' => $note]);
+            ->patch(route('employer.applications.not-finished', $application), ['reason' => 'work_not_done', 'note' => $note]);
     }
 
     /** DON-01, DON-10, DON-16 */
@@ -101,8 +101,8 @@ class FinishJobTest extends TestCase
 
         $this->actingAs(User::factory()->gigWorker()->create())->post(route('worker.applications.finish', $application))->assertForbidden();
         $this->actingAs(User::factory()->contractEntity()->create())->patch(route('employer.applications.finish', $application))->assertForbidden();
-        $this->patch(route('employer.applications.not-finished', $application), ['reason' => 'work_not_done', 'comment' => 'x'])->assertForbidden();
-        $this->actingAs($application->worker)->patch(route('employer.applications.not-finished', $application), ['reason' => 'work_not_done', 'comment' => 'x'])->assertForbidden();
+        $this->patch(route('employer.applications.not-finished', $application), ['reason' => 'work_not_done', 'note' => 'x'])->assertForbidden();
+        $this->actingAs($application->worker)->patch(route('employer.applications.not-finished', $application), ['reason' => 'work_not_done', 'note' => 'x'])->assertForbidden();
 
         // Somebody who only applied has nothing to finish.
         $applied = Application::factory()->for(Job::factory()->started())->create();
@@ -149,11 +149,11 @@ class FinishJobTest extends TestCase
             $this->assertSame(ApplicationStage::Accepted, $application->stage);
             $this->assertNull($application->worker_finished_at);
             $this->assertNull($application->autoCompletesAt());
-            $this->assertDatabaseHas('comments', ['application_id' => $application->id, 'body' => "Round {$round}"]);
+            $this->assertDatabaseHas('not_finished_answers', ['application_id' => $application->id, 'note' => "Round {$round}"]);
         }
 
         Notification::assertSentToTimes($application->worker, NotFinished::class, 3);
-        $this->assertSame(3, $application->notFinishedNotes()->count());
+        $this->assertSame(3, $application->notFinishedAnswers()->count());
         $this->assertDatabaseCount('submissions', 0);
         $this->actingAs($application->worker)->get(route('worker.applications.index'))->assertSee('has answered Not finished');
 
@@ -172,11 +172,11 @@ class FinishJobTest extends TestCase
 
         $url = route('employer.applications.not-finished', $application);
 
-        $this->actingAs($application->job->employer)->patch($url, ['reason' => 'other', 'comment' => ' '])
-            ->assertSessionHasErrors(['comment' => 'Please write what remains to be done when you choose Other.']);
+        $this->actingAs($application->job->employer)->patch($url, ['reason' => 'other', 'note' => ' '])
+            ->assertSessionHasErrors(['note' => 'Please write what remains to be done when you choose Other.']);
         $this->assertNotNull($application->refresh()->worker_finished_at);
 
-        $this->patch($url, ['reason' => 'partly_done', 'comment' => ''])->assertSessionHasNoErrors();
+        $this->patch($url, ['reason' => 'partly_done', 'note' => ''])->assertSessionHasNoErrors();
         $this->assertNull($application->refresh()->worker_finished_at);
 
         Notification::assertSentTo($application->worker, function (NotFinished $mail) use ($application) {

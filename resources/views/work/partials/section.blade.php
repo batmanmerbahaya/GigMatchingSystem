@@ -42,7 +42,7 @@
                 @endif
 
                 @if ($canReturn)
-                    <details class="inline-details" @if ($errors->hasAny(['reason', 'comment'])) open @endif>
+                    <details class="inline-details" @if ($errors->hasAny(['reason', 'note'])) open @endif>
                         <summary class="btn btn-outline btn-sm">Not finished</summary>
                         <form method="POST" action="{{ route('employer.applications.not-finished', $application) }}">
                             @csrf
@@ -61,9 +61,9 @@
                             </div>
                             <div class="form-group">
                                 <label for="not-finished" class="form-label">What remains to be done? <span class="form-hint">(required for Other)</span></label>
-                                <textarea id="not-finished" name="comment" rows="3" maxlength="2000" data-reason-note
-                                          class="form-textarea @error('comment') is-invalid @enderror">{{ old('comment') }}</textarea>
-                                @error('comment')
+                                <textarea id="not-finished" name="note" rows="3" maxlength="2000" data-reason-note
+                                          class="form-textarea @error('note') is-invalid @enderror">{{ old('note') }}</textarea>
+                                @error('note')
                                     <p class="form-error">{{ $message }}</p>
                                 @enderror
                                 <p class="form-hint">Only you and the Gig Worker can read the reason and this note. Both are included in the email to the Gig Worker.</p>
@@ -81,15 +81,15 @@
             <p class="text-muted">The job is Completed.</p>
         @endif
 
-        @foreach ($application->notFinishedNotes as $note)
+        @foreach ($application->notFinishedAnswers as $answer)
             <div class="review-card">
                 <p class="review-heading">{{ $isWorker ? $otherParty->displayName() : 'You' }} answered Not finished</p>
-                <span class="text-muted text-small">{{ $note->created_at->format('j M Y, g:i A') }}</span>
-                @if ($why = $note->returnReasonText())
+                <span class="text-muted text-small">{{ $answer->created_at->format('j M Y, g:i A') }}</span>
+                @if ($why = $answer->reasonText())
                     <p class="detail-text">Reason: {{ $why }}</p>
                 @endif
-                @if (filled($note->body))
-                    <p class="detail-text text-prewrap">{{ $note->body }}</p>
+                @if (filled($answer->note))
+                    <p class="detail-text text-prewrap">{{ $answer->note }}</p>
                 @endif
             </div>
         @endforeach

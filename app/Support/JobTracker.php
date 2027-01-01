@@ -8,8 +8,8 @@ use App\Enums\JobStatus;
 use App\Enums\Reason;
 use App\Exceptions\MoveNotPossible;
 use App\Models\Application;
-use App\Models\Comment;
 use App\Models\Job;
+use App\Models\NotFinishedAnswer;
 use App\Models\Submission;
 use App\Models\User;
 use App\Notifications\ApplicationAccepted;
@@ -210,12 +210,12 @@ final class JobTracker
     /**
      * UC13 Not finished. This counts as the Contract Entity's response: the
      * Gig Worker's click is taken away and the days stop. The reason and the
-     * note are saved as one comment, so the worker knows what is missing. The
+     * note are saved as one answer, so the worker knows what is missing. The
      * note is optional, except for Other, where it is the reason.
      */
     public static function notFinished(Application $application, Reason $reason, ?string $note = null): void
     {
-        $comment = self::onApplication($application, function (Application $application, Job $job) use ($reason, $note) {
+        $answer = self::onApplication($application, function (Application $application, Job $job) use ($reason, $note) {
             self::check($job->employer, 'notFinished', $application, $application->isAt(ApplicationStage::Completed)
                 ? 'This job is already Completed.'
                 : 'You have already responded to this.');
@@ -224,16 +224,14 @@ final class JobTracker
             $application->finish_reminded_at = null;
             $application->save();
 
-            $comment = new Comment(['body' => $note ?? '']);
-            $comment->return_reason = $reason;
-            $comment->application_id = $application->id;
-            $comment->user_id = $job->user_id;
-            $comment->save();
+            $answer = new NotFinishedAnswer(['reason' => $reason, 'note' => $note]);
+            $answer->application_id = $application->id;
+            $answer->save();
 
-            return $comment->setRelation('application', $application);
+            return $answer->setRelation('application', $application);
         });
 
-        Notifier::send($comment->application->worker, new NotFinished($comment->application, $comment));
+        Notifier::send($answer->application->worker, new NotFinished($answer->application, $answer));
     }
 
     /**
@@ -343,7 +341,6 @@ final class JobTracker
      */
     private static function complete(Application $application, Job $job, ApprovalMethod $method): Application
     {
-        $application->approved_at = now();
         $application->approval_method = $method;
         $application->moveTo(ApplicationStage::Completed);
 

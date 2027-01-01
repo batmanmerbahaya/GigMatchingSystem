@@ -53,8 +53,8 @@
         @break
     @case (Turn::NotFinished)
         <div class="alert alert-warning alert-with-action" role="status">
-            <span>{{ $otherParty->displayName() }} has answered Not finished{{ ($why = $application->notFinishedNotes->first()->returnReasonText()) ? ": {$why}" : '' }}. Complete the remaining work, then click Finish job again.</span>
-            @if (filled($application->notFinishedNotes->first()->body))
+            <span>{{ $otherParty->displayName() }} has answered Not finished{{ ($why = $application->notFinishedAnswers->first()->reasonText()) ? ": {$why}" : '' }}. Complete the remaining work, then click Finish job again.</span>
+            @if (filled($application->notFinishedAnswers->first()->note))
                 <a href="#work" class="btn btn-outline btn-sm">View note</a>
             @endif
         </div>

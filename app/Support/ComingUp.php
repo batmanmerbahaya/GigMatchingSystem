@@ -37,7 +37,7 @@ final class ComingUp
         return $worker->applications()
             ->whereIn('stage', ApplicationStage::activeStages())
             ->whereHas('job', fn ($query) => $query->whereDate('end_date', '>=', today()))
-            ->with('job.location', 'job.employer', 'notFinishedNotes')
+            ->with('job.location', 'job.employer', 'notFinishedAnswers')
             ->get()
             ->map(fn (Application $application) => [
                 'job' => $application->job,

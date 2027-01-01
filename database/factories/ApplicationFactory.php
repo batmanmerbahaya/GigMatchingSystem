@@ -83,7 +83,6 @@ class ApplicationFactory extends Factory
             'worker_finished_at' => now()->subDay(),
             'employer_finished_at' => now()->subHours(12),
             'completed_at' => now()->subHours(12),
-            'approved_at' => now()->subHours(12),
             'approval_method' => ApprovalMethod::Manual,
         ])->afterCreating(function (Application $application) {
             $application->job->forceFill(['status' => JobStatus::Closed])->save();

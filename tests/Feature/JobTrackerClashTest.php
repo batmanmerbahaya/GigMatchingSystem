@@ -174,7 +174,7 @@ class JobTrackerClashTest extends TestCase
             ->assertSessionHas('error', 'This job is already Completed.');
 
         $this->assertSame(ApplicationStage::Completed, $application->refresh()->stage);
-        $this->assertDatabaseCount('comments', 0);
+        $this->assertDatabaseCount('not_finished_answers', 0);
         Notification::assertNothingSent();
     }
 

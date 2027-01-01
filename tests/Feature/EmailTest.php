@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Reason;
 use App\Models\Application;
 use App\Models\Job;
 use App\Models\User;
@@ -90,7 +91,7 @@ class EmailTest extends TestCase
         $application = Application::factory()->completed()->create();
         $this->assertStringEndsWith('#feedback', (new JobCompleted($application))->toMail($application->worker)->actionUrl);
 
-        $note = $application->comments()->make(['body' => 'The logo is missing.']);
+        $note = $application->notFinishedAnswers()->make(['reason' => Reason::Other, 'note' => 'The logo is missing.']);
         $this->assertStringEndsWith('#work', (new NotFinished($application, $note))->toMail($application->worker)->actionUrl);
     }
 
@@ -101,7 +102,7 @@ class EmailTest extends TestCase
         $employer = $application->job->employer;
 
         $this->actingAs($worker)->post(route('worker.applications.finish', $application));
-        $this->actingAs($employer)->patch(route('employer.applications.not-finished', $application), ['reason' => 'work_not_done', 'comment' => self::TRICK]);
+        $this->actingAs($employer)->patch(route('employer.applications.not-finished', $application), ['reason' => 'work_not_done', 'note' => self::TRICK]);
         $this->actingAs($employer)->patch(route('employer.applications.finish', $application));
         $this->actingAs($worker)->post(route('worker.applications.finish', $application));
 

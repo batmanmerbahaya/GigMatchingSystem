@@ -42,7 +42,6 @@ class Application extends Model
             'finish_reminded_at' => 'datetime',
             'completed_at' => 'datetime',
             'ended_at' => 'datetime',
-            'approved_at' => 'datetime',
         ];
     }
 
@@ -64,17 +63,12 @@ class Application extends Model
         return $this->hasMany(Submission::class);
     }
 
-    public function comments(): HasMany
-    {
-        return $this->hasMany(Comment::class);
-    }
-
     /**
      * The Contract Entity's Not finished answers, newest first.
      */
-    public function notFinishedNotes(): HasMany
+    public function notFinishedAnswers(): HasMany
     {
-        return $this->comments()->whereNotNull('return_reason')->latest('id');
+        return $this->hasMany(NotFinishedAnswer::class)->latest('id');
     }
 
     public function reviews(): HasMany
@@ -215,7 +209,7 @@ class Application extends Model
     {
         return $this->isAt(ApplicationStage::Accepted)
             && $this->worker_finished_at === null
-            && $this->notFinishedNotes->isNotEmpty();
+            && $this->notFinishedAnswers->isNotEmpty();
     }
 
     /**

@@ -54,7 +54,7 @@ These live in `config/gigs.php`. The two in capital letters are set in `.env`.
 
 ## Database
 
-Ten tables: users, gig_workers, contract_entities, locations, jobs, applications, submissions, submission_files, comments, reviews. Category is an ENUM on jobs, so there is no category table. Locations are seeded with Malaysian states and districts.
+Ten tables: users, gig_workers, contract_entities, locations, jobs, applications, submissions, submission_files, not_finished_answers, reviews. Category is an ENUM on jobs, so there is no category table. Locations are seeded with Malaysian states and districts.
 
 Where Laravel conventions are kept, the ERD names map like this:
 
@@ -90,7 +90,7 @@ Laravel's database queue also wants a table called `jobs`, so the queue stays on
 | UC15 | Manage Profile | ProfileController@edit and @update |
 | UC16 | View History | ApplicationController@history and JobController@history |
 | UC17 | Track Job Progress | ApplicationController@show |
-| UC18 | Post Comment | Removed on 1 January 2027. The comments table holds the Not finished notes |
+| UC18 | Post Comment | Removed on 1 January 2027. The answers Not finished are in the not_finished_answers table |
 | UC19 | Give Feedback, also reading reviews | FeedbackController@store and @index |
 | UC20 | Delete Account | ProfileController@destroy |
 

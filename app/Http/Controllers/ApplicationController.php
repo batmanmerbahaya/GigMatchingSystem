@@ -36,7 +36,7 @@ class ApplicationController extends Controller
             ->with([
                 'job.location',
                 'job.employer.contractEntity',
-                'notFinishedNotes',
+                'notFinishedAnswers',
             ])
             ->orderByDesc('applied_at')
             ->paginate(10);
@@ -55,7 +55,7 @@ class ApplicationController extends Controller
             // The Contract Entity clicked Finish job and is waiting for this worker.
             'toRespond' => $user->applications()
                 ->where('stage', ApplicationStage::Accepted->value)
-                ->with('job.employer', 'notFinishedNotes')
+                ->with('job.employer', 'notFinishedAnswers')
                 ->get()
                 ->filter(fn (Application $application) => NextStep::forApplication($application, $user)->turn === Turn::Respond)
                 ->count(),
@@ -122,7 +122,7 @@ class ApplicationController extends Controller
             'worker.gigWorker',
             'submissions' => fn ($query) => $query->orderByDesc('submitted_at')->orderByDesc('id'),
             'submissions.files',
-            'notFinishedNotes',
+            'notFinishedAnswers',
             'reviews.reviewer',
         ]);
 

@@ -21,6 +21,8 @@ class FinishJobMigrationTest extends TestCase
 
     private const NEXT = 'migrations/2027_01_01_000001_separate_files_from_finish_job.php';
 
+    private const ANSWERS = 'migrations/2027_01_01_000004_turn_comments_into_not_finished_answers.php';
+
     private const LAST = 'migrations/2027_01_01_000003_simplify_comments.php';
 
     public function test_old_jobs_keep_their_place_in_the_new_stages(): void
@@ -30,6 +32,8 @@ class FinishJobMigrationTest extends TestCase
         $migration = require database_path(self::FILE);
         $next = require database_path(self::NEXT);
         $last = require database_path(self::LAST);
+        $answers = require database_path(self::ANSWERS);
+        $answers->down();
         $last->down();
         $next->down();
         $migration->down();
@@ -58,6 +62,22 @@ class FinishJobMigrationTest extends TestCase
         $this->assertFalse(Schema::hasColumn('submissions', 'approval_reminded_at'));
         $next->up();
         $last->up();
+        $answers->up();
+    }
+
+    public function test_the_approved_date_is_gone_and_can_come_back_from_the_completed_date(): void
+    {
+        $completed = Application::factory()->completed()->create();
+        $accepted = Application::factory()->accepted()->create();
+        $migration = require database_path('migrations/2027_01_01_000005_remove_approved_at_from_applications.php');
+        $this->assertFalse(Schema::hasColumn('applications', 'approved_at'));
+
+        $migration->down();
+        $this->assertSame($completed->completed_at->toDateTimeString(), DB::table('applications')->find($completed->id)->approved_at);
+        $this->assertNull(DB::table('applications')->find($accepted->id)->approved_at);
+
+        $migration->up();
+        $this->assertFalse(Schema::hasColumn('applications', 'approved_at'));
     }
 
     /**
@@ -69,6 +89,8 @@ class FinishJobMigrationTest extends TestCase
         $employer = $application->job->user_id;
         $next = require database_path(self::NEXT);
         $last = require database_path(self::LAST);
+        $answers = require database_path(self::ANSWERS);
+        $answers->down();
         $last->down();
         $next->down();
         $this->assertSame(['pending'], DB::table('submissions')->pluck('status')->all());
@@ -98,5 +120,18 @@ class FinishJobMigrationTest extends TestCase
         $last->up();
         $this->assertEqualsCanonicalizing(['id', 'application_id', 'user_id', 'body', 'return_reason', 'created_at'], Schema::getColumnListing('comments'));
         $this->assertSame('files_missing', DB::table('comments')->find($withReason)->return_reason);
+
+        // Only the answers stay, in their own table. An empty note becomes no note.
+        DB::table('comments')->where('id', $withReason)->update(['body' => '']);
+        $answers->up();
+        $this->assertFalse(Schema::hasTable('comments'));
+        $this->assertEqualsCanonicalizing(['id', 'application_id', 'reason', 'note', 'created_at'], Schema::getColumnListing('not_finished_answers'));
+        $this->assertSame([$noReason => 'Bigger prices, please.', $withReason => null], DB::table('not_finished_answers')->orderBy('id')->pluck('note', 'id')->all());
+        $this->assertSame([$noReason => 'other', $withReason => 'files_missing'], DB::table('not_finished_answers')->orderBy('id')->pluck('reason', 'id')->all());
+
+        // And back: the writer is the owner of the job again.
+        $answers->down();
+        $this->assertSame([$employer, $employer], DB::table('comments')->pluck('user_id')->all());
+        $answers->up();
     }
 }

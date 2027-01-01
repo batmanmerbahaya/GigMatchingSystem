@@ -9,9 +9,9 @@ use App\Enums\JobStatus;
 use App\Enums\PayType;
 use App\Enums\Reason;
 use App\Models\Application;
-use App\Models\Comment;
 use App\Models\Job;
 use App\Models\Location;
+use App\Models\NotFinishedAnswer;
 use App\Models\Review;
 use App\Models\Submission;
 use App\Models\User;
@@ -163,10 +163,8 @@ class DatabaseSeeder extends Seeder
             'message' => 'I am a graphic design student and have made posters for my college club and a local bakery. I can send the first draft within two days.',
         ]);
         $this->submit($contract, 'poster-draft-1.png', 'First draft of the poster, A3 size. Let me know what you would like to change.', now()->subDay());
-        $answer = new Comment(['body' => 'Please make the price bigger and use our logo colours.']);
-        $answer->return_reason = Reason::NotAsDescribed;
+        $answer = new NotFinishedAnswer(['reason' => Reason::NotAsDescribed, 'note' => 'Please make the price bigger and use our logo colours.']);
         $answer->application_id = $contract->id;
-        $answer->user_id = $employer->id;
         $answer->created_at = now()->subHours(12);
         $answer->save();
         $this->submit($contract, 'poster-draft-2.png', 'Second draft with the bigger prices and your logo colours.', now()->subHour());
@@ -188,7 +186,6 @@ class DatabaseSeeder extends Seeder
             'worker_finished_at' => $sunday->copy()->setTime(17, 30),
             'employer_finished_at' => $sunday->copy()->setTime(18, 0),
             'completed_at' => $sunday->copy()->setTime(18, 0),
-            'approved_at' => $sunday->copy()->setTime(18, 0),
         ]);
 
         // A closed job whose pending applicant was cancelled.
@@ -288,7 +285,6 @@ class DatabaseSeeder extends Seeder
             'worker_finished_at' => $end->copy()->setTime(17, 30),
             'employer_finished_at' => $automatic ? null : $completed,
             'completed_at' => $completed,
-            'approved_at' => $completed,
             'approval_method' => $automatic ? ApprovalMethod::Automatic : ApprovalMethod::Manual,
         ]);
     }

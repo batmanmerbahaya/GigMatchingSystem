@@ -162,23 +162,23 @@ class ReasonTest extends TestCase
         $url = route('employer.applications.not-finished', $application);
 
         $this->actingAs($application->job->employer);
-        $this->patch($url, ['comment' => 'The last page is blank.'])->assertSessionHasErrors('reason');
-        $this->patch($url, ['reason' => 'both_agreed', 'comment' => 'The last page is blank.'])->assertSessionHasErrors('reason');
-        $this->patch($url, ['reason' => 'other'])->assertSessionHasErrors('comment')->assertSessionDoesntHaveErrors('reason_note');
-        $this->patch($url, ['reason' => 'files_missing', 'comment' => 'The last page is blank.'])->assertSessionHasNoErrors();
+        $this->patch($url, ['note' => 'The last page is blank.'])->assertSessionHasErrors('reason');
+        $this->patch($url, ['reason' => 'both_agreed', 'note' => 'The last page is blank.'])->assertSessionHasErrors('reason');
+        $this->patch($url, ['reason' => 'other'])->assertSessionHasErrors('note')->assertSessionDoesntHaveErrors('reason_note');
+        $this->patch($url, ['reason' => 'files_missing', 'note' => 'The last page is blank.'])->assertSessionHasNoErrors();
 
         $reason = Reason::FilesMissing->label();
-        $this->assertSame(Reason::FilesMissing, $application->notFinishedNotes()->first()->return_reason);
+        $this->assertSame(Reason::FilesMissing, $application->notFinishedAnswers()->first()->reason);
         $this->assertEmailSays($application->worker, NotFinished::class, 'Reason: '.$reason, 'Note: The last page is blank.');
         $this->actingAs($application->worker)->get(route('applications.show', $application))->assertSee($reason);
 
         // Second round, with Other.
         $this->post(route('worker.applications.finish', $application));
         $this->actingAs($application->job->employer)
-            ->patch($url, ['reason' => 'other', 'comment' => 'Wrong logo.'])->assertSessionHasNoErrors();
-        $second = $application->notFinishedNotes()->first();
-        $this->assertSame(Reason::Other, $second->return_reason);
-        $this->assertNull($second->returnReasonText());
+            ->patch($url, ['reason' => 'other', 'note' => 'Wrong logo.'])->assertSessionHasNoErrors();
+        $second = $application->notFinishedAnswers()->first();
+        $this->assertSame(Reason::Other, $second->reason);
+        $this->assertNull($second->reasonText());
     }
 
     public function test_the_system_saves_its_own_cause_when_nobody_is_asked(): void

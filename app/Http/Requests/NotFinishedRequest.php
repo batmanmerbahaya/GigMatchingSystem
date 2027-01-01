@@ -28,7 +28,7 @@ class NotFinishedRequest extends ReasonRequest
     {
         return [
             'reason' => parent::rules()['reason'],
-            'comment' => ['nullable', 'required_if:reason,'.Reason::Other->value, 'string', 'max:2000'],
+            'note' => ['nullable', 'required_if:reason,'.Reason::Other->value, 'string', 'max:2000'],
         ];
     }
 
@@ -37,14 +37,6 @@ class NotFinishedRequest extends ReasonRequest
      */
     public function messages(): array
     {
-        return parent::messages() + ['comment.required_if' => 'Please write what remains to be done when you choose Other.'];
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    public function attributes(): array
-    {
-        return ['comment' => 'note'];
+        return parent::messages() + ['note.required_if' => 'Please write what remains to be done when you choose Other.'];
     }
 }

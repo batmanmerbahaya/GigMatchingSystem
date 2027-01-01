@@ -44,7 +44,7 @@ final class UpNext
                 ->orWhere(fn ($completed) => self::toReview($completed, $worker)))
             ->with([
                 'job.employer.contractEntity',
-                'notFinishedNotes',
+                'notFinishedAnswers',
             ])
             ->orderByDesc('applied_at')
             ->orderByDesc('id')
