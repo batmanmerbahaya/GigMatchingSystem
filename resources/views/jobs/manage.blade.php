@@ -18,7 +18,7 @@
                 <div class="title-cell">
                     <x-cat-tile :category="$job->category" />
                     <div class="title-cell-text">
-                        <h2 class="panel-title">{{ $job->title }}</h2>
+                        <h2 class="detail-title">{{ $job->title }}</h2>
                         <p class="gig-card-category">{{ $job->category->label() }}</p>
                     </div>
                 </div>

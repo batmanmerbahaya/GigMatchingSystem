@@ -7,6 +7,7 @@
 @section('content')
     @php
         use App\Enums\ApplicationStage;
+        use App\Enums\Turn;
 
         $flow = ApplicationStage::mainFlow();
         $tiles = [
@@ -39,57 +40,36 @@
             <a href="{{ route('worker.jobs.index') }}" class="btn btn-primary btn-sm" data-skeleton="jobs">Find jobs</a>
         </div>
     @else
-        <div class="apps-list">
+        <ul class="posts">
             @foreach ($applications as $application)
                 @php
                     $job = $application->job;
-                    $employerName = $job->employer->displayName();
                     $step = array_search($application->stage, $flow, true) + 1;
-                    $next = \App\Support\NextStep::forApplication($application, auth()->user())->text();
+                    $next = \App\Support\NextStep::forApplication($application, auth()->user());
                 @endphp
 
-                <article class="app-card">
-                    <div class="app-top">
-                        <x-cat-tile :category="$job->category" />
-                        <div class="app-main">
-                            <div class="app-title-row">
-                                <h2 class="app-title">
-                                    <a href="{{ route('applications.show', $application) }}" data-skeleton="detail">{{ $job->title }}</a>
-                                </h2>
-                                <x-badge :status="$application->stage" />
-                            </div>
-                            <span class="app-sub">{{ $employerName }} &middot; {{ $job->location->label() }}</span>
-                            <div class="app-meta">
-                                <x-pay :job="$job" />
-                                <span class="app-meta-item"><x-icon name="calendar" />{{ $job->dateRangeLabel() }}</span>
-                                <span class="app-meta-item"><x-icon name="clock" />Applied {{ $application->applied_at->format('j M Y') }}</span>
-                            </div>
-                        </div>
-                    </div>
+                <x-job-ticket :job="$job" :url="route('applications.show', $application)" :status="$application->stage" :level="2"
+                              :needs="in_array($next->turn, [Turn::Respond, Turn::NotFinished], true)"
+                              :details="[$job->employer->displayName(), $job->location->label(), $job->dateRangeLabel(), 'Applied '.$application->applied_at->format('j M Y')]">
+                    <x-slot:note><span class="h-why"><x-icon name="info" />{{ $next->text() }}</span></x-slot:note>
 
-                    <div class="app-progress">
-                        <div class="steps-bar" aria-hidden="true">
+                    <span>
+                        <b>Step {{ $step }} of {{ count($flow) }}</b>
+                        <span class="steps-bar" aria-hidden="true">
                             @foreach ($flow as $index => $flowStage)
-                                <span @class(['on' => $index < $step])></span>
+                                <i @class(['on' => $index < $step])></i>
                             @endforeach
-                        </div>
-                        <span class="steps-label">Step {{ $step }} of {{ count($flow) }} &middot; {{ $application->stage->label() }}</span>
+                        </span>
+                    </span>
+                    <div class="post-acts">
+                        @can('withdraw', $application)
+                            @include('applications.partials.withdraw', ['button' => 'Withdraw', 'buttonClass' => 'btn btn-danger btn-sm'])
+                        @endcan
+                        <a href="{{ route('applications.show', $application) }}" class="btn btn-soft btn-sm" data-skeleton="detail">Open job tracker</a>
                     </div>
-
-                    <div class="app-bottom">
-                        <p class="app-next"><x-icon name="info" /><span>{{ $next }}</span></p>
-                        <div class="app-actions">
-                            @can('withdraw', $application)
-                                @include('applications.partials.withdraw', ['button' => 'Withdraw', 'buttonClass' => 'btn btn-danger btn-sm'])
-                            @endcan
-                            <a href="{{ route('applications.show', $application) }}" class="btn btn-soft btn-sm" data-skeleton="detail">
-                                Open job tracker <x-icon name="arrow" />
-                            </a>
-                        </div>
-                    </div>
-                </article>
+                </x-job-ticket>
             @endforeach
-        </div>
+        </ul>
 
         {{ $applications->links() }}
     @endif

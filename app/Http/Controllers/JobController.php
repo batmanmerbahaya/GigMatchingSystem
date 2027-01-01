@@ -21,12 +21,16 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class JobController extends Controller
 {
+    /** Jobs on one page of Find Jobs. */
+    private const PER_PAGE = 9;
+
     /**
      * UC01 Search Job: keyword, faceted filters and sort. Only open jobs
      * appear. There is no ranking or recommendation.
@@ -93,7 +97,7 @@ class JobController extends Controller
 
         $jobs = $query->orderByDesc('id')
             ->with('location', 'employer.contractEntity')
-            ->paginate(9)
+            ->paginate(self::PER_PAGE)
             ->withQueryString();
 
         // The worker's own stage on the listed jobs, shown as a badge on each card.
@@ -164,10 +168,11 @@ class JobController extends Controller
     }
 
     /**
-     * UC02 View Job Details, with Apply (UC03).
+     * UC02 View Job Details, with Apply (UC03): the side panel of Find Jobs asks for this.
+     * Opened as an ordinary address, it leads to Find Jobs with the job open in that panel.
      * Phone numbers are never shown here.
      */
-    public function show(Request $request, Job $job): View|RedirectResponse
+    public function show(Request $request, Job $job): Response|RedirectResponse
     {
         $user = $request->user();
 
@@ -176,13 +181,38 @@ class JobController extends Controller
             return redirect()->route('worker.jobs.index')->with('error', 'This job is no longer open.');
         }
 
+        $application = $job->applications()->where('user_id', $user->id)->first();
+
+        if (! $request->ajax()) {
+            // A job that is no longer open is not on Find Jobs, but its applicants still have the job tracker.
+            return $job->isOpen()
+                ? redirect()->to($this->findJobsUrl($job))
+                : redirect()->route('applications.show', $application);
+        }
+
         $job->load('location', 'employer.contractEntity');
 
-        return view('jobs.show', [
+        // The same address has two answers, so a browser must not mix them up.
+        return response()->view('jobs.partials.job-detail', [
             'job' => $job,
-            'application' => $job->applications()->where('user_id', $user->id)->first(),
+            'application' => $application,
             'clashes' => $this->acceptedJobs($user)->filter(fn (Job $taken) => $taken->overlaps($job)),
-        ]);
+        ])->header('Vary', 'X-Requested-With');
+    }
+
+    /**
+     * Find Jobs on the page that lists this job. The part after # tells find.js which job to open.
+     */
+    private function findJobsUrl(Job $job): string
+    {
+        $newer = Job::query()->open()
+            ->where(fn (Builder $query) => $query
+                ->where('created_at', '>', $job->created_at)
+                ->orWhere(fn (Builder $same) => $same->where('created_at', $job->created_at)->where('id', '>', $job->id)))
+            ->count();
+        $page = intdiv($newer, self::PER_PAGE) + 1;
+
+        return route('worker.jobs.index', $page > 1 ? ['page' => $page] : []).'#job-'.$job->id;
     }
 
     /**
@@ -194,7 +224,9 @@ class JobController extends Controller
             ->where('status', '!=', JobStatus::Closed->value)
             ->with('location', 'contract.worker')
             ->withWaitingCount()
+            ->needsOwnerFirst()
             ->latest()
+            ->orderByDesc('id')
             ->paginate(10);
 
         return view('jobs.postings', [

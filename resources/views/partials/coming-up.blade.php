@@ -9,26 +9,19 @@
         @endif
     </div>
 
-    @if ($shown->isEmpty())
-        <p class="cu-none">
-            <span class="tile t-all" aria-hidden="true"><x-icon name="calendar" /></span>
-            {{ auth()->user()->isGigWorker() ? 'No upcoming jobs. Open jobs are listed below.' : 'No upcoming jobs. Jobs you post will appear here.' }}
-        </p>
-    @else
-        <ul class="cu">
-            @foreach ($shown as $item)
-                <li @class(['is-wait' => ! $item['sure']])>
-                    <a href="{{ $item['url'] }}" class="cu-in" data-skeleton="detail">
-                        <span class="cu-date">{{ $item['today'] ? 'Today' : $item['date']->format('D') }}<b>{{ $item['date']->format('j') }}</b>{{ $item['date']->format('M') }}</span>
-                        <span class="cu-body">
-                            <x-cat-tile :category="$item['job']->category" />
-                            <span class="cu-title">{{ $item['job']->title }}</span>
-                            <span class="cu-sub">{{ $item['job']->location->label() }} &middot; {{ $item['job']->payLabel() }}</span>
-                            <span class="cu-when"><span>{{ $item['when'] }}</span><b>{{ $item['note'] }}</b></span>
-                        </span>
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    @endif
+    <ul class="cu">
+        @foreach ($shown as $item)
+            <li @class(['is-wait' => ! $item['sure']])>
+                <a href="{{ $item['url'] }}" class="cu-in" data-skeleton="detail">
+                    <span class="cu-date">{{ $item['today'] ? 'Today' : $item['date']->format('D') }}<b>{{ $item['date']->format('j') }}</b>{{ $item['date']->format('M') }}</span>
+                    <span class="cu-body">
+                        <x-cat-tile :category="$item['job']->category" />
+                        <span class="cu-title" title="{{ $item['job']->title }}">{{ $item['job']->title }}</span>
+                        <span class="cu-sub">{{ $item['job']->location->label() }} &middot; {{ $item['job']->payLabel() }}</span>
+                        <span class="cu-when"><span>{{ $item['when'] }}</span><b>{{ $item['note'] }}</b></span>
+                    </span>
+                </a>
+            </li>
+        @endforeach
+    </ul>
 </section>

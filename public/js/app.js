@@ -271,6 +271,33 @@
     }
 
     /* ----------------------------------------------------------------------
+       Reason dialogs: the HTML is a popover, so it opens without JavaScript, but a popover leaves the page
+       behind it in reach of the Tab key. Here each one becomes a modal dialog, like the confirmation.
+       ---------------------------------------------------------------------- */
+
+    function initReasonDialogs() {
+        document.querySelectorAll('dialog[popover]').forEach(function (dialog) {
+            if (typeof dialog.showModal !== 'function') {
+                return;
+            }
+            dialog.removeAttribute('popover');
+            document.querySelectorAll('[popovertarget="' + dialog.id + '"]').forEach(function (button) {
+                var closes = button.getAttribute('popovertargetaction') === 'hide';
+                button.removeAttribute('popovertarget');
+                button.addEventListener('click', function () {
+                    (closes ? closeDialog : openDialog)(dialog);
+                });
+            });
+            // A click beside the dialog still closes it.
+            dialog.addEventListener('mousedown', function (event) {
+                if (event.target === dialog) {
+                    closeDialog(dialog);
+                }
+            });
+        });
+    }
+
+    /* ----------------------------------------------------------------------
        Toasts: slide up, stay a moment, fade away
        ---------------------------------------------------------------------- */
 
@@ -383,9 +410,7 @@
         });
 
         root.querySelectorAll('[data-reopen]').forEach(function (dialog) {
-            if (typeof dialog.showPopover === 'function') {
-                dialog.showPopover();
-            }
+            openDialog(dialog);
         });
 
         // Submit Work: warn before uploading more files than allowed.
@@ -462,13 +487,45 @@
         templateContent: templateContent
     };
 
+    /* ----------------------------------------------------------------------
+       A form came back with a mistake: mark the fields, and go to the first one
+       ---------------------------------------------------------------------- */
+
+    function initFormErrors() {
+        if (!document.querySelector('[data-page]')) {
+            return; // Log in and Sign up do this themselves (gate.js)
+        }
+
+        var first = null;
+        document.querySelectorAll('.form-error').forEach(function (message, index) {
+            var group = message.closest('.form-group');
+            var field = group && (group.querySelector('.is-invalid') || group.querySelector('input:not([type="hidden"]), select, textarea'));
+            if (!field) {
+                return;
+            }
+            message.id = message.id || 'form-error-' + index;
+            field.setAttribute('aria-invalid', 'true');
+            field.setAttribute('aria-describedby', ((field.getAttribute('aria-describedby') || '') + ' ' + message.id).trim());
+            if (!first && message.getClientRects().length) {
+                first = { field: field, group: group };
+            }
+        });
+
+        if (first) {
+            first.field.focus({ preventScroll: true });
+            first.group.scrollIntoView({ block: 'center', behavior: 'instant' });
+        }
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
         initModals();
         initTopnav();
         initConfirm();
+        initReasonDialogs();
         initFlash();
         initNavSkeletons();
         initWithin(document);
+        initFormErrors();
         initRatingDialog();
     });
 })();

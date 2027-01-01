@@ -50,6 +50,24 @@ class JobPostingTest extends TestCase
         $this->actingAs($employer)->get(route('employer.jobs.show', $job))->assertOk()->assertSee('Cafe barista');
     }
 
+    public function test_my_postings_shows_the_jobs_that_need_a_response_first(): void
+    {
+        $owner = User::factory()->contractEntity()->create();
+        $post = fn (string $title, int $days, array $more = []) => Job::factory()->for($owner, 'employer')->create(['title' => $title, 'created_at' => now()->subDays($days)] + $more);
+        $ended = ['start_date' => today()->subDays(3), 'end_date' => today()->subDay()];
+
+        Application::factory()->accepted()->workerFinished()->for($post('Needs an answer', 9))->create();
+        Application::factory()->for($post('Needs a decision', 8))->create();
+        Application::factory()->accepted()->workerFinished()->employerFinished()->for($post('Already answered', 7))->create();
+        Application::factory()->for($post('End date passed', 6, $ended))->create();
+        $post('No applicants', 1);
+
+        $this->actingAs($owner)->get(route('employer.jobs.index'))->assertOk()
+            ->assertViewHas('jobs', fn ($jobs) => $jobs->pluck('title')->all() === [
+                'Needs an answer', 'Needs a decision', 'No applicants', 'End date passed', 'Already answered',
+            ]);
+    }
+
     public function test_posting_requires_a_verified_email(): void
     {
         $employer = User::factory()->contractEntity()->unverified()->create();

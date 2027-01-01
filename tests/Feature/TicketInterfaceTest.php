@@ -82,6 +82,25 @@ class TicketInterfaceTest extends TestCase
             ->assertSee('Resend link');
     }
 
+    public function test_the_stub_takes_the_full_width_when_nothing_is_coming_up(): void
+    {
+        $worker = User::factory()->gigWorker()->create();
+        $employer = User::factory()->contractEntity()->create();
+        $pages = [[$worker, route('worker.jobs.index')], [$employer, route('employer.jobs.index')]];
+
+        foreach ($pages as [$user, $url]) {
+            $this->actingAs($user)->get($url)->assertSee('<div class="yours">', false)->assertDontSee('aria-label="Coming up"', false);
+        }
+
+        foreach (Job::factory()->count(3)->for($employer, 'employer')->create() as $job) {
+            Application::factory()->for($job)->for($worker, 'worker')->create();
+        }
+
+        foreach ($pages as [$user, $url]) {
+            $this->actingAs($user)->get($url)->assertSee('<div class="yours has-coming">', false)->assertSee('The next 2 of 3');
+        }
+    }
+
     public function test_coming_up_lists_the_next_jobs_soonest_first(): void
     {
         $worker = User::factory()->gigWorker()->create();

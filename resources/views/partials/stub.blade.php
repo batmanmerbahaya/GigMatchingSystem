@@ -66,12 +66,5 @@
                 @endforeach
             @endif
         </div>
-
-        <dl class="slip-print">
-            <dt>Role</dt>
-            <dd>{{ $user->role->label() }}</dd>
-            <dt>Today</dt>
-            <dd>{{ now()->format('j M Y') }}</dd>
-        </dl>
     </div>
 </section>

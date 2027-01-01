@@ -19,7 +19,7 @@
                 <div class="title-cell">
                     <x-cat-tile :category="$job->category" />
                     <div class="title-cell-text">
-                        <h2 class="panel-title">{{ $job->title }}</h2>
+                        <h2 class="detail-title">{{ $job->title }}</h2>
                         <p class="panel-subtitle">
                             {{ $employer->displayName() }} &middot; {{ $job->dateRangeLabel() }} &middot; {{ $job->location->label() }}
                         </p>
@@ -38,20 +38,26 @@
                     <p class="detail-text text-prewrap">{{ $application->message }}</p>
                 @endif
 
-                <div class="form-actions">
-                    @if ($isWorker)
-                        @can('view', $job)
-                            <a href="{{ route('worker.jobs.show', $job) }}" class="btn btn-outline btn-sm" data-skeleton="detail">Job details</a>
-                        @endcan
-                    @else
+                @unless ($isWorker)
+                    <div class="form-actions">
                         <a href="{{ route('employer.jobs.show', $job) }}" class="btn btn-outline btn-sm" data-skeleton="detail">Job and applicants</a>
-                    @endif
-                </div>
+                    </div>
+                @endunless
             </div>
         </div>
 
         {{-- Next step for whoever is viewing. --}}
         @include('applications.partials.actions')
+
+        {{-- The Contract Entity wrote this and reads it on Posted Job. --}}
+        @if ($isWorker)
+            <div class="panel">
+                <div class="panel-header"><h2 class="panel-title">About this job</h2></div>
+                <div class="panel-body">
+                    <p class="detail-text text-prewrap">{{ $job->description }}</p>
+                </div>
+            </div>
+        @endif
 
         {{-- Both parties, with phones only after acceptance. --}}
         <div class="party-grid">

@@ -254,6 +254,7 @@
 }
 
 .gig-title {
+    overflow-wrap: anywhere;
     font-size: 15px;
     font-weight: 700;
     line-height: 1.35;
@@ -464,7 +465,7 @@
 
 .stop h3 {
     margin: 0 0 3px;
-    font-size: 19px;
+    font-size: 20px;
     font-weight: 800;
     letter-spacing: -.01em;
     color: inherit;
@@ -539,7 +540,7 @@
     gap: 20px 14px;
     align-items: center;
     padding: 12px 22px 22px;
-    border-radius: 18px;
+    border-radius: var(--r-lg);
     background-color: #FFFFFF;
     --m: radial-gradient(circle 10px at 0 var(--tear), transparent 96%, #000) 0 0 / 51% 100% no-repeat, radial-gradient(circle 10px at 100% var(--tear), transparent 96%, #000) 100% 0 / 51% 100% no-repeat;
     -webkit-mask: var(--m);
@@ -557,7 +558,7 @@
 
 .feature-title {
     margin: 0;
-    font-size: 16px;
+    font-size: 17px;
     font-weight: 800;
 }
 
@@ -602,7 +603,7 @@
 
 .landing-end h2 {
     margin: 0;
-    font-size: clamp(26px, 3.2vw, 38px);
+    font-size: clamp(26px, 3vw, 36px);
     font-weight: 800;
     letter-spacing: -.025em;
     line-height: 1.12;

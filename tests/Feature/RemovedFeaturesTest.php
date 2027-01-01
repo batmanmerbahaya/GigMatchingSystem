@@ -42,7 +42,7 @@ class RemovedFeaturesTest extends TestCase
     {
         $job = Job::factory()->create();
 
-        $this->actingAs(User::factory()->gigWorker()->create())->get(route('worker.jobs.show', $job))->assertOk()->assertDontSee('Report');
+        $this->actingAs(User::factory()->gigWorker()->create())->openPanel($job)->assertOk()->assertDontSee('Report');
         $this->post("/worker/jobs/{$job->id}/report", ['reason' => 'scam'])->assertNotFound();
         $this->get('/')->assertDontSee('report');
     }

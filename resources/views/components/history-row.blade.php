@@ -5,30 +5,28 @@
 --}}
 @props(['job', 'date', 'other' => null, 'application' => null])
 
-<div class="h-row">
-    <x-cat-tile :category="$job->category" />
-    <div class="h-main">
-        <span class="h-title">{{ $job->title }}</span>
-        <span class="h-sub">{{ $other ?? 'No Gig Worker hired' }} &middot; {{ $job->location->label() }}</span>
-        <div class="h-note">
-            {{ $slot }}
-            @if ($application?->canBeReviewed())
-                @if ($application->isAt(App\Enums\ApplicationStage::Completed) && ! $application->reviews->contains('reviewer_id', auth()->id()))
-                    <span class="h-why"><x-icon name="check-circle" />The job is Completed.</span>
-                @endif
-                @include('applications.partials.rated-lines')
+@php
+    $url = $application ? route('applications.show', $application) : route('employer.jobs.show', $job);
+    $completed = (bool) $application?->isAt(App\Enums\ApplicationStage::Completed);
+@endphp
+
+<x-job-ticket :job="$job" :url="$url" :status="$application?->stage ?? $job->status" :level="4"
+              :details="[$other ?? 'No Gig Worker hired', $job->location->label()]">
+    <x-slot:note>
+        {{ $slot }}
+        @if ($application?->canBeReviewed())
+            @if ($completed && ! $application->reviews->contains('reviewer_id', auth()->id()))
+                <span class="h-why"><x-icon name="check-circle" />The job is Completed.</span>
             @endif
-        </div>
-    </div>
-    <x-pay :job="$job" class="h-pay" />
-    <x-badge :status="$application?->stage ?? $job->status" class="h-stage" />
-    <span class="h-date">{{ $date?->format('j M Y') }}</span>
-    <div class="h-actions">
+            @include('applications.partials.rated-lines')
+        @endif
+    </x-slot:note>
+
+    <span><b>{{ $date?->format('j M Y') }}</b>{{ $completed ? 'Date completed' : 'Date ended' }}</span>
+    <div class="post-acts">
         @if ($application)
             @include('applications.partials.rate-button')
-            <a href="{{ route('applications.show', $application) }}" class="btn btn-soft btn-sm" data-skeleton="detail">Job tracker</a>
-        @else
-            <a href="{{ route('employer.jobs.show', $job) }}" class="btn btn-soft btn-sm" data-skeleton="detail">Job details</a>
         @endif
+        <a href="{{ $url }}" class="btn btn-soft btn-sm" data-skeleton="detail">{{ $application ? 'Job tracker' : 'Job details' }}</a>
     </div>
-</div>
+</x-job-ticket>

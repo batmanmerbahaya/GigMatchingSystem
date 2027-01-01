@@ -15,9 +15,9 @@
     </div>
 </div>
 
-<div class="panel h-panel">
-    <div class="h-bar">
-        <h2 class="h-bar-title">{{ $title }}</h2>
+<div class="h-list">
+    <div class="section-header">
+        <h2 class="section-title">{{ $title }}</h2>
         <nav class="seg" aria-label="Show">
             @foreach (['all' => 'All', 'done' => 'Completed', 'ended' => 'Ended early'] as $key => $label)
                 <a href="{{ route($route, $key === 'all' ? [] : ['show' => $key]) }}" data-skeleton="table"
@@ -33,7 +33,6 @@
             <p class="empty-state-text">{{ $empty }}</p>
         </div>
     @else
-        <div class="h-head" aria-hidden="true"><span></span><span>Job</span><span>Pay</span><span>Stage</span><span>Date</span><span></span></div>
         {{ $slot }}
     @endif
 </div>

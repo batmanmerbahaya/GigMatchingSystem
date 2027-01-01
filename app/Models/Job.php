@@ -109,6 +109,28 @@ class Job extends Model
     }
 
     /**
+     * Scope: jobs that need their owner first. A Finish job request that awaits
+     * the owner's response comes before applicants who await a decision, the
+     * same order as the green stub (UpNext). The rules match NextStep::forPosting.
+     */
+    public function scopeNeedsOwnerFirst(Builder $query): Builder
+    {
+        return $query
+            ->withExists([
+                'applications as needs_response' => fn (Builder $applications) => $applications
+                    ->where('stage', ApplicationStage::Accepted->value)
+                    ->whereNotNull('worker_finished_at')
+                    ->whereNull('employer_finished_at'),
+                'applications as needs_decision' => fn (Builder $applications) => $applications
+                    ->where('stage', ApplicationStage::Applied->value)
+                    ->where('jobs.status', JobStatus::Open->value)
+                    ->whereDate('jobs.end_date', '>=', today()),
+            ])
+            ->orderByDesc('needs_response')
+            ->orderByDesc('needs_decision');
+    }
+
+    /**
      * Still takes applications: the status is open and the end date has not passed.
      */
     public function isOpen(): bool

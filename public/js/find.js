@@ -6,7 +6,7 @@
  *   4. Sort: a row of four on computers and tablets, a small ticket with a list on phones.
  *   3. The ripping stub: click a job and its stub tears off and opens into the details.
  *
- * Without this file the plain boxes, links and pages still work. Uses the helpers app.js shares as window.GigApp.
+ * Without this file the plain boxes and pages still work, but a job cannot be opened. Uses the helpers app.js shares as window.GigApp.
  */
 (() => {
     'use strict';
@@ -397,6 +397,7 @@
             if (row) { row.scrollLeft = left; }
             if (push) { window.history.pushState({ findJobs: true }, '', page.url); }
             rip.start();
+            if (!push) { rip.openFromAddress(); }
             if (refocus && $(refocus, newRegion)) { $(refocus, newRegion).focus({ preventScroll: true }); }
             if (calm.matches) { return; }
             $$('[data-job-card]', newRegion).forEach((card, i) => card.animate(
@@ -527,7 +528,6 @@
             const mine = turn;
             if (request) { request.abort(); }
             request = new AbortController();
-            part('pane-full').href = url;
             const state = { detail: null, shown: false };
             const put = () => {
                 if (!state.shown || !state.detail || mine !== turn) { return; }
@@ -539,12 +539,13 @@
             };
             app.fetchPage(url, request.signal).then((page) => {
                 const detail = $('[data-job-detail]', page.doc);
-                if (!detail) { throw new Error('No job details on that page'); }
+                if (!detail) { if (mine === turn) { window.location.href = url; } return; } // taken, closed or logged out: the server says so
                 state.detail = document.adoptNode(detail);
                 put();
             }).catch((error) => {
                 if (error && error.name === 'AbortError') { return; }
-                if (mine === turn) { window.location.href = url; }
+                state.detail = app.templateContent('rip-failed');
+                put();
             });
             return {
                 show: () => {
@@ -556,7 +557,24 @@
             };
         }
 
-        async function open(card) {
+        // The address names the open job, so a refresh, Back or a copied link opens it again.
+        function address(id) {
+            window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search + (id ? `#job-${id}` : ''));
+        }
+
+        function openFromAddress() {
+            const id = (window.location.hash.match(/^#job-(\d+)$/) || [])[1];
+            if (!id) { return; }
+            address(null);
+            const card = cards().find((item) => item.dataset.jobCard === id);
+            if (card) { open(card, true); }
+        }
+
+        function retry() {
+            if (current) { load(current).show(); }
+        }
+
+        async function open(card, instant = false) {
             if (card === current) { return; }
             const before = current;
             turn += 1;
@@ -571,8 +589,9 @@
                 window.history.pushState({ findJobs: true, pane: true }, '', window.location.href);
                 pushed = true;
             }
+            address(card.dataset.jobCard);
 
-            if (calm.matches) {
+            if (instant || calm.matches) {
                 if (before) { mark(before, false); }
                 if (first) { if (narrow.matches) { spread(true); } else { relayout(card, () => spread(true), 0); glide(rect(pane()), 0); } }
                 mark(card, true);
@@ -626,6 +645,7 @@
             if (request) { request.abort(); request = null; }
             if (pushed && !instant) { pushed = false; window.history.back(); return; } // popstate comes back here
             pushed = false;
+            address(null);
             turn += 1;
             const mine = turn;
             const card = current;
@@ -660,7 +680,7 @@
             ghost.remove();
         }
 
-        return { start, open, close, isOpen: () => current !== null, forget: () => { pushed = false; } };
+        return { start, open, openFromAddress, retry, close, isOpen: () => current !== null, forget: () => { pushed = false; } };
     })();
 
     /* ----------------------------------------------------------------------
@@ -778,6 +798,7 @@
             loadResults(nav.href, true);
             return;
         }
+        if (event.target.closest('[data-pane-retry]')) { rip.retry(); return; }
         if (event.target.closest('[data-pane-close]')) {
             rip.close();
             return;
@@ -808,4 +829,5 @@
 
     initSearch($('[data-job-search]'));
     rip.start();
+    rip.openFromAddress();
 })();

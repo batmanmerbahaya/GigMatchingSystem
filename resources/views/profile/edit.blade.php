@@ -16,6 +16,8 @@
             </div>
         </div>
 
+        <div class="settings-cols">
+        <div>
         {{-- UC15 Manage Profile. The details from registration are fixed (PRO-05). --}}
         <div class="panel">
             <div class="panel-header">
@@ -108,6 +110,9 @@
             @endif
         </div>
 
+        </div>
+
+        <div>
         {{-- Update password --}}
         <div class="panel">
             <div class="panel-header">
@@ -168,7 +173,8 @@
                 </div>
             </div>
             <form method="POST" action="{{ route('profile.destroy') }}" class="panel-body"
-                  data-confirm="Delete your account? You will not be able to log in again.">
+                  data-confirm="Delete your account? You will not be able to log in again."
+                  data-confirm-ok="Yes, delete account" data-confirm-tone="danger">
                 @csrf
                 @method('DELETE')
 
@@ -192,6 +198,8 @@
                     <button type="submit" class="btn btn-danger" @disabled($hasUnfinishedWork)>Delete account</button>
                 </div>
             </form>
+        </div>
+        </div>
         </div>
 
     </div>

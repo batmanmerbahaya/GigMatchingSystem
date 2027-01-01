@@ -52,7 +52,7 @@ class PageRenderTest extends TestCase
             }
 
             foreach (\App\Models\Job::query()->open()->get() as $job) {
-                $this->get(route('worker.jobs.show', $job))->assertOk()->assertSee($job->title);
+                $this->openPanel($job)->assertOk()->assertSee($job->title);
             }
 
             foreach ($worker->applications as $application) {

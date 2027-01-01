@@ -118,7 +118,7 @@ class ReasonTest extends TestCase
 
         $this->actingAs($other->worker)->get(route('applications.show', $application))->assertForbidden();
         $this->get(route('applications.show', $other))->assertDontSee($reason);
-        $this->get(route('worker.jobs.show', $application->job))->assertDontSee($reason);
+        $this->openPanel($application->job)->assertDontSee($reason);
     }
 
     public function test_closing_a_job_gives_the_reason_to_the_pending_applicants_only(): void

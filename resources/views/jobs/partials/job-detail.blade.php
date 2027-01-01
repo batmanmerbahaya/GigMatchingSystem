@@ -1,6 +1,6 @@
 {{--
     UC02 View Job Details, with Apply (UC03).
-    Used as the full page and, on wide screens, inside the Find Jobs split view (app.js reads [data-job-detail]).
+    Shown in the side panel of Find Jobs (find.js reads [data-job-detail]). There is no full page.
     Phone numbers are never shown here.
 --}}
 @php

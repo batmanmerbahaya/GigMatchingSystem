@@ -125,7 +125,7 @@ class FinishJobTest extends TestCase
             $this->post(route('employer.jobs.store'), $form)->assertSessionHasNoErrors()->assertSessionMissing('error');
             $this->assertDatabaseHas('jobs', ['user_id' => $employer->id, 'status' => 'open']);
 
-            $this->actingAs($application->worker)->get(route('worker.jobs.show', $job))->assertOk()->assertSee('Apply for this job</button>', false);
+            $this->actingAs($application->worker)->openPanel($job)->assertOk()->assertSee('Apply for this job</button>', false);
             $this->post(route('worker.jobs.apply', $job))->assertSessionMissing('error');
             $this->assertDatabaseHas('applications', ['job_id' => $job->id, 'user_id' => $application->user_id]);
 

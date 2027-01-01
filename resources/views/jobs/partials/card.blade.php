@@ -1,6 +1,6 @@
 {{--
     An open job as a ticket torn down its side: the job on the left, the pay on the stub.
-    Clicking it rips the stub off, and the stub opens into the details (find.js). Without JavaScript it is a plain link.
+    Clicking it rips the stub off, and the stub opens into the details (find.js).
 --}}
 @php
     $days = (int) today()->diffInDays($job->start_date, false);
@@ -16,7 +16,7 @@
     $unit = ['hourly' => 'per hour', 'daily' => 'per day', 'fixed' => 'fixed pay'][$job->pay_type->value] ?? $job->pay_type->suffix();
 @endphp
 
-<article class="gc" data-job-card>
+<article class="gc" data-job-card="{{ $job->id }}">
     <div class="gc-body">
         <div class="gc-top">
             <x-cat-tile :category="$job->category" size="sm" />

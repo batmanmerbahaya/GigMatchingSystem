@@ -148,10 +148,28 @@ class JobSearchTest extends TestCase
         $job = Job::factory()->create();
         $job->employer->update(['phone_number' => '017-1112222']);
 
-        $this->actingAs($this->worker)->get(route('worker.jobs.show', $job))
+        $this->actingAs($this->worker)->openPanel($job)
             ->assertOk()
             ->assertSee($job->title)
             ->assertDontSee('017-1112222');
+    }
+
+    /** UC02: there is no full page. The address of a job opens Find Jobs on the page that lists it. */
+    public function test_the_address_of_a_job_opens_it_on_find_jobs(): void
+    {
+        $old = Job::factory()->create(['created_at' => now()->subDay()]);
+        $same = Job::factory()->count(9)->create(['created_at' => now()->subHour()]);
+        $this->actingAs($this->worker);
+
+        foreach ([[$same->last(), []], [$same->first(), []], [$old, ['page' => 2]]] as [$job, $page]) {
+            $this->get(route('worker.jobs.show', $job))->assertRedirect(route('worker.jobs.index', $page).'#job-'.$job->id);
+            $this->get(route('worker.jobs.index', $page))->assertSee('data-job-card="'.$job->id.'"', false)->assertDontSee('Open full page');
+        }
+
+        // Only an applicant can still reach a job that is not open, through the job tracker.
+        $application = Application::factory()->accepted()->for(Job::factory()->inProgress()->create(['description' => 'Bring a hat.']))->for($this->worker, 'worker')->create();
+        $this->get(route('worker.jobs.show', $application->job))->assertRedirect(route('applications.show', $application));
+        $this->get(route('applications.show', $application))->assertSeeInOrder(['About this job', 'Bring a hat.'])->assertDontSee('>Job details<', false);
     }
 
     /** SRC-16 */
@@ -167,7 +185,7 @@ class JobSearchTest extends TestCase
 
         // Somebody who applied can still open it.
         $application = Application::factory()->for($closed)->for($this->worker, 'worker')->create();
-        $this->get(route('worker.jobs.show', $closed))->assertOk()->assertSee(route('applications.show', $application));
+        $this->openPanel($closed)->assertOk()->assertSee(route('applications.show', $application));
 
         $this->actingAs($closed->employer)->get(route('worker.jobs.show', $closed))->assertForbidden();
     }
@@ -184,7 +202,7 @@ class JobSearchTest extends TestCase
 
         foreach ([[3, 5, true], [8, 10, true], [6, 7, true], [2, 12, true], [1, 4, false], [9, 10, false], [20, 22, false]] as [$from, $to, $clash]) {
             $job = Job::factory()->create($dates($from, $to));
-            $page = $this->get(route('worker.jobs.show', $job))->assertOk()->assertSee('Apply for this job');
+            $page = $this->openPanel($job)->assertOk()->assertSee('Apply for this job');
             $clash
                 ? $page->assertSeeInOrder(['You already have a job on these dates', 'Booth helper', 'You may still apply.'])
                 : $page->assertDontSee('You already have a job on these dates');

@@ -17,7 +17,7 @@ use Illuminate\Support\Collection;
  */
 final class ComingUp
 {
-    public const SHOWN = 4;
+    public const SHOWN = 2;
 
     /**
      * @return Collection<int, array{job: Job, url: string, sure: bool, note: string, date: Carbon, today: bool, when: string}>

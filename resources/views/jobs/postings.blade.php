@@ -2,11 +2,10 @@
 
 @section('title', 'My Postings')
 @section('page-title', 'My Postings')
-@section('page-subtitle', 'Your open and in-progress listings. Closed jobs move to History.')
+@section('page-subtitle', 'Jobs that need your response are shown first. Closed jobs move to History.')
 
 @section('yours')
-    @include('partials.stub')
-    @include('partials.coming-up')
+    @include('partials.yours')
 @endsection
 
 @section('content')
@@ -29,34 +28,27 @@
                     $next = \App\Support\NextStep::forPosting($job, auth()->user());
                     $worker = $job->contract?->worker;
                 @endphp
-                <li @class(['post', 'needs' => $next->needsViewer()])>
-                    <div class="post-main">
-                        <x-cat-tile :category="$job->category" />
-                        <div>
-                            <h3 class="post-title"><a href="{{ route('employer.jobs.show', $job) }}" data-skeleton="detail">{{ $job->title }}</a></h3>
-                            <div class="post-sub"><span>{{ $job->location->label() }}</span><span>{{ $job->dateRangeLabel() }}</span></div>
-                        </div>
-                        <div class="post-end"><x-pay :job="$job" /><x-badge :status="$job->status" /></div>
-                    </div>
-                    <div class="post-stub">
-                        <span>
-                            @if ($worker)
-                                <b>{{ $worker->name }}</b>{{ match ($next->turn) {
-                                    \App\Enums\Turn::Respond => 'clicked Finish job',
-                                    \App\Enums\Turn::AwaitingResponse => 'has not responded yet',
-                                    default => 'Gig Worker',
-                                } }}
-                            @elseif ($next->turn === \App\Enums\Turn::EndDatePassed)
-                                <b>End date passed</b>closes automatically
-                            @elseif ($job->waiting_count > 0)
-                                <b>{{ $job->waiting_count }} pending</b>{{ Str::plural('applicant', $job->waiting_count) }}
-                            @else
-                                <b>No applicants</b>yet
-                            @endif
-                        </span>
+                <x-job-ticket :job="$job" :url="route('employer.jobs.show', $job)" :status="$job->status" :needs="$next->needsViewer()"
+                              :details="[$job->location->label(), $job->dateRangeLabel()]">
+                    <span>
+                        @if ($worker)
+                            <b>{{ $worker->name }}</b>{{ match ($next->turn) {
+                                \App\Enums\Turn::Respond => 'clicked Finish job',
+                                \App\Enums\Turn::AwaitingResponse => 'has not responded yet',
+                                default => 'Gig Worker',
+                            } }}
+                        @elseif ($next->turn === \App\Enums\Turn::EndDatePassed)
+                            <b>End date passed</b>closes automatically
+                        @elseif ($job->waiting_count > 0)
+                            <b>{{ $job->waiting_count }} pending</b>{{ Str::plural('applicant', $job->waiting_count) }}
+                        @else
+                            <b>No applicants</b>yet
+                        @endif
+                    </span>
+                    <div class="post-acts">
                         <a href="{{ route('employer.jobs.show', $job) }}" class="btn btn-soft btn-sm" data-skeleton="detail" aria-label="Manage {{ $job->title }}">Manage</a>
                     </div>
-                </li>
+                </x-job-ticket>
             @endforeach
         </ul>
 

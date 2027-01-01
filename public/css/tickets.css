@@ -6,9 +6,7 @@
    ========================================================================== */
 
 :root {
-    --mint: #C8E2D9;
-    --paper: #F1EBDF;
-    --stub-green: linear-gradient(100deg, #128077, #0F6B64);
+    --stub-green: linear-gradient(100deg, var(--fade-from), var(--fade-to));
     --lift: drop-shadow(0 1px 1px rgba(31, 42, 42, .1)) drop-shadow(0 7px 16px rgba(31, 42, 42, .07));
     /* Perforated edges, used as masks: left, right, bottom */
     --torn-left: radial-gradient(circle 4px at 0 50%, transparent 92%, #000) 0 0 / 100% 14px repeat-y;
@@ -21,8 +19,6 @@
    -------------------------------------------------------------------------- */
 
 .app-body {
-    /* A little darker, so grey words stay easy to read on the coloured paper. */
-    --ink-muted: #525D5B;
     background-color: var(--paper);
     overflow-x: clip;
 }
@@ -76,8 +72,8 @@
    -------------------------------------------------------------------------- */
 
 .slip {
-    border-radius: 0 18px 18px 0;
-    color: #F4FAF7;
+    border-radius: 0 var(--r-lg) var(--r-lg) 0;
+    color: var(--on-teal);
     background: url("../images/town-outline.svg") center calc(100% + 92px) / max(1200px, 100%) auto no-repeat, var(--stub-green);
     -webkit-mask: var(--torn-left);
     mask: var(--torn-left);
@@ -89,7 +85,7 @@
 
 .slip-in {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 20px;
     min-height: 150px;
@@ -103,7 +99,7 @@
 
 .slip-title {
     margin: 0;
-    font-size: 21px;
+    font-size: 20px;
     font-weight: 800;
     letter-spacing: -.02em;
     line-height: 1.2;
@@ -135,11 +131,11 @@
     overflow: hidden;
     font-size: 14.5px;
     line-height: 1.45;
-    color: #D5ECE7;
+    color: var(--on-teal-muted);
 }
 
 .slip-text b {
-    color: #FFFFFF;
+    color: var(--on-fill);
     font-weight: 700;
 }
 
@@ -151,7 +147,7 @@
     min-height: 34px;
     margin-top: 5px;
     font-size: 12.5px;
-    color: #CDE8E2;
+    color: var(--on-teal-muted);
 }
 
 .slip-steps {
@@ -162,13 +158,14 @@
 
 .slip-bars {
     display: grid;
-    grid-template-columns: repeat(5, 24px);
+    grid-auto-flow: column;
+    grid-auto-columns: 24px;
     gap: 4px;
 }
 
 .slip-bars span {
     height: 5px;
-    border-radius: 5px;
+    border-radius: 999px;
     background: rgba(255, 255, 255, .26);
 }
 
@@ -200,7 +197,7 @@
     height: 34px;
     padding: 0;
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--r-sm);
     background: none;
     color: inherit;
     cursor: pointer;
@@ -208,7 +205,7 @@
 
 .slip-pager button:hover {
     background: rgba(255, 255, 255, .14);
-    color: #FFFFFF;
+    color: var(--on-fill);
 }
 
 .slip-pager button:focus-visible,
@@ -235,40 +232,18 @@
 }
 
 .slip-act .btn:hover {
-    background: #FFCB45;
+    background: var(--amber-300);
     color: var(--ink);
 }
 
 .slip-act .btn.is-quiet {
     background: rgba(255, 255, 255, .1);
-    color: #FFFFFF;
+    color: var(--on-fill);
     border-color: rgba(255, 255, 255, .42);
 }
 
 .slip-act .btn.is-quiet:hover {
     background: rgba(255, 255, 255, .2);
-}
-
-.slip-print {
-    display: grid;
-    grid-template-columns: auto auto;
-    gap: 4px 12px;
-    align-items: baseline;
-    margin: 0;
-    padding-left: 24px;
-    border-left: 2px dashed rgba(255, 255, 255, .36);
-}
-
-.slip-print dt {
-    font-size: 12.5px;
-    color: #BFE0DA;
-}
-
-.slip-print dd {
-    margin: 0;
-    font-size: 14.5px;
-    font-weight: 700;
-    white-space: nowrap;
 }
 
 .slip.is-fresh .slip-text.is-on,
@@ -300,7 +275,7 @@
 
 .coming-head h2 {
     margin: 0;
-    font-size: 18px;
+    font-size: 20px;
     font-weight: 800;
     letter-spacing: -.012em;
 }
@@ -336,7 +311,7 @@
 .cu-in:focus-visible {
     outline: 2px solid var(--teal-600);
     outline-offset: 2px;
-    border-radius: 16px;
+    border-radius: var(--r-lg);
 }
 
 .cu-in:hover .cu-title {
@@ -348,9 +323,9 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    border-radius: 16px 0 0 16px;
-    background: linear-gradient(160deg, #128077, #0F6B64);
-    color: #CDE8E2;
+    border-radius: var(--r-lg) 0 0 var(--r-lg);
+    background: var(--fade);
+    color: var(--on-teal-muted);
     font-size: 13px;
     line-height: 1.2;
     -webkit-mask: var(--torn-right);
@@ -362,13 +337,13 @@
     font-weight: 800;
     letter-spacing: -.03em;
     line-height: 1.1;
-    color: #FFFFFF;
+    color: var(--on-fill);
     font-variant-numeric: tabular-nums;
 }
 
 .is-wait .cu-date {
-    background: #E7F3F0;
-    color: #4A6F69;
+    background: var(--teal-50);
+    color: var(--ink-muted);
 }
 
 .is-wait .cu-date b {
@@ -383,7 +358,7 @@
     margin-left: -1px;
     padding: 14px 20px 14px 18px;
     background: var(--surface);
-    border-radius: 0 16px 16px 0;
+    border-radius: 0 var(--r-lg) var(--r-lg) 0;
     -webkit-mask: var(--torn-left);
     mask: var(--torn-left);
 }
@@ -394,7 +369,7 @@
 }
 
 .cu-title {
-    font-size: 15.5px;
+    font-size: 17px;
     font-weight: 800;
     line-height: 1.3;
     overflow-wrap: anywhere;
@@ -428,20 +403,8 @@
     color: var(--warn-fg);
 }
 
-.cu-none {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    margin: 0;
-    padding: 22px 24px;
-    border: 2px dashed #9FBFB5;
-    border-radius: 16px;
-    font-size: 14.5px;
-    color: var(--ink-muted);
-}
-
 /* --------------------------------------------------------------------------
-   My Postings: one ticket per job
+   One ticket per job (x-job-ticket): My Postings, My Applications and both History pages
    -------------------------------------------------------------------------- */
 
 .posts {
@@ -456,7 +419,7 @@
 .post {
     position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 236px;
+    grid-template-columns: minmax(0, 1fr) 280px;
     filter: var(--lift);
 }
 
@@ -478,12 +441,12 @@
     gap: 16px;
     align-items: center;
     padding: 18px 22px;
-    border-radius: 16px 0 0 16px;
+    border-radius: var(--r-lg) 0 0 var(--r-lg);
 }
 
 .post-title {
     margin: 0;
-    font-size: 16px;
+    font-size: 17px;
     font-weight: 800;
     line-height: 1.3;
     overflow-wrap: anywhere;
@@ -507,6 +470,23 @@
     color: var(--ink-muted);
 }
 
+.post-note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+    margin-top: 6px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--ink-muted);
+}
+
+.post-acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
 .post-end {
     display: flex;
     flex-wrap: wrap;
@@ -519,22 +499,23 @@
     --c1: 0 0;
     --c2: 0 100%;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
     padding: 14px 18px;
     border-left: 2px dashed var(--line-strong);
-    border-radius: 0 16px 16px 0;
+    border-radius: 0 var(--r-lg) var(--r-lg) 0;
 }
 
-.post-stub span {
+.post-stub > span {
     min-width: 0;
     font-size: 13.5px;
     line-height: 1.3;
     color: var(--ink-muted);
 }
 
-.post-stub b {
+.post-stub > span b {
     display: block;
     font-size: 15px;
     color: var(--ink);
@@ -542,11 +523,118 @@
 }
 
 .post.needs .post-stub {
-    background: #FFF7DF;
+    background: var(--amber-50);
 }
 
-.post.needs .post-stub b {
+.post.needs .post-stub > span b {
     color: var(--amber-900);
+}
+
+/* --------------------------------------------------------------------------
+   The stub and Coming up, side by side on a computer. Coming up is there only
+   when there is a job to show; without it the stub takes the full width.
+   -------------------------------------------------------------------------- */
+
+.yours {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+}
+
+@media (min-width: 1001px) {
+    .yours.has-coming {
+        grid-template-columns: minmax(0, 1fr) 440px;
+        gap: 20px;
+    }
+
+    .yours .slip-in {
+        height: 100%;
+    }
+
+    .has-coming .slip-text {
+        -webkit-line-clamp: 4;
+        line-clamp: 4;
+    }
+
+    .yours + .tear {
+        margin: 0 0 8px;
+    }
+
+    .yours ~ .page-head {
+        flex-direction: row;
+        align-items: baseline;
+        gap: 14px;
+    }
+
+    /* Thin tickets: the title, the place and pay under it, and what the job waits for on the right. */
+    .yours .coming {
+        gap: 8px;
+    }
+
+    .yours .coming-head h2 {
+        font-size: 17px;
+    }
+
+    .yours .cu {
+        flex: 1;
+        grid-template-columns: minmax(0, 1fr);
+        grid-auto-rows: 1fr;
+        gap: 8px;
+    }
+
+    .yours .cu-in {
+        grid-template-columns: 62px minmax(0, 1fr);
+        min-height: 0;
+    }
+
+    .yours .cu-date {
+        font-size: 12px;
+        line-height: 1.1;
+    }
+
+    .yours .cu-date b {
+        font-size: 20px;
+        line-height: 1;
+    }
+
+    .yours .cu-body {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0 12px;
+        padding: 7px 16px;
+    }
+
+    .yours .cu-body .tile,
+    .yours .cu-when span {
+        display: none;
+    }
+
+    .yours .cu-title {
+        overflow: hidden;
+        font-size: 14.5px;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .yours .cu-sub {
+        grid-row: 2;
+        overflow: hidden;
+        font-size: 12.5px;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .yours .cu-when {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        font-size: 12.5px;
+    }
+
+    .yours .sk-coming {
+        height: auto;
+    }
 }
 
 /* --------------------------------------------------------------------------
@@ -567,11 +655,7 @@
     }
 
     .slip-bars {
-        grid-template-columns: repeat(5, 13px);
-    }
-
-    .slip-print {
-        display: none;
+        grid-auto-columns: 13px;
     }
 
     .slip-act {
@@ -597,7 +681,7 @@
         --c2: 100% 100%;
         grid-template-columns: auto minmax(0, 1fr);
         padding: 16px;
-        border-radius: 16px 16px 0 0;
+        border-radius: var(--r-lg) var(--r-lg) 0 0;
     }
 
     .post-end {
@@ -611,14 +695,14 @@
         padding: 12px 16px;
         border-left: 0;
         border-top: 2px dashed var(--line-strong);
-        border-radius: 0 0 16px 16px;
+        border-radius: 0 0 var(--r-lg) var(--r-lg);
         margin-top: -1px;
     }
 }
 
 @media (max-width: 860px) {
     .slip {
-        border-radius: 18px 18px 0 0;
+        border-radius: var(--r-lg) var(--r-lg) 0 0;
         -webkit-mask: var(--torn-bottom);
         mask: var(--torn-bottom);
     }
@@ -644,5 +728,83 @@
     .slip.is-fresh .slip-text.is-on,
     .slip.is-fresh .slip-steps.is-on {
         animation: none;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Error pages (<x-error-page>): one ticket with the number on its stub
+   -------------------------------------------------------------------------- */
+
+.oops {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    width: 100%;
+    max-width: 820px;
+    margin: clamp(40px, 12vh, 120px) auto 0;
+    filter: var(--lift);
+}
+
+.oops-stub {
+    display: grid;
+    place-items: center;
+    padding: 32px 20px;
+    border-radius: var(--r-lg) 0 0 var(--r-lg);
+    font-size: 64px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    color: var(--on-teal);
+    background: var(--stub-green);
+    -webkit-mask: var(--torn-right);
+    mask: var(--torn-right);
+}
+
+.oops-main {
+    display: grid;
+    justify-items: start;
+    align-content: center;
+    gap: 10px;
+    min-height: 240px;
+    padding: 32px 36px;
+    border-radius: 0 var(--r-lg) var(--r-lg) 0;
+    background: var(--surface);
+}
+
+.oops-main h1 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+}
+
+.oops-main p {
+    margin: 0;
+    max-width: 48ch;
+    color: var(--ink-muted);
+}
+
+.oops-acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+@media (max-width: 640px) {
+    .oops {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .oops-stub {
+        border-radius: var(--r-lg) var(--r-lg) 0 0;
+        -webkit-mask: var(--torn-bottom);
+        mask: var(--torn-bottom);
+    }
+
+    .oops-main {
+        min-height: 0;
+        padding: 24px 20px;
+        border-radius: 0 0 var(--r-lg) var(--r-lg);
     }
 }

@@ -133,19 +133,18 @@ class ReviewTest extends TestCase
         $employer = User::factory()->contractEntity()->create();
         $job = Job::factory()->for($employer, 'employer')->create();
         $this->actingAs(User::factory()->gigWorker()->create());
-        $url = route('worker.jobs.show', $job);
 
-        $this->get($url)->assertSee('<strong>New</strong>', false)->assertDontSee('review)')->assertDontSee('completed');
+        $this->openPanel($job)->assertSee('<strong>New</strong>', false)->assertDontSee('review)')->assertDontSee('completed');
 
         $this->visibleReview($employer, 5);
-        $this->get($url)->assertSee('<strong>New</strong>', false)->assertSee('(1 review)')->assertSee(route('reviews.index', $employer));
+        $this->openPanel($job)->assertSee('<strong>New</strong>', false)->assertSee('(1 review)')->assertSee(route('reviews.index', $employer));
 
         $this->visibleReview($employer, 4);
         $this->assertSame(['average' => null, 'count' => 2], $employer->reviewSummary());
 
         $this->visibleReview($employer, 4);
         $this->assertSame(['average' => 4.3, 'count' => 3], $employer->reviewSummary());
-        $this->get($url)->assertSee('<strong>4.3</strong> / 5', false)->assertSee('(3 reviews)')->assertDontSee('completed');
+        $this->openPanel($job)->assertSee('<strong>4.3</strong> / 5', false)->assertSee('(3 reviews)')->assertDontSee('completed');
     }
 
     /** CAN-05 */
@@ -274,7 +273,7 @@ class ReviewTest extends TestCase
         $closed = Job::factory()->for($employer, 'employer')->create(['title' => 'Unfilled job']);
         $this->actingAs($employer)->patch(route('employer.jobs.close', $closed), ['reason' => 'no_longer_needed'])->assertSessionHasNoErrors();
 
-        $columns = ['Your rating', 'Ended early', 'All', 'Completed', 'Pay', 'Stage', 'Date'];
+        $columns = ['Your rating', 'Ended early', 'All', 'Completed'];
         $this->actingAs($application->worker)->get(route('worker.history'))->assertSeeInOrder([...$columns, 'October 2026', 'Finished job']);
 
         $this->actingAs($employer)->get(route('employer.history'))->assertDontSee('Outcome')

@@ -9,8 +9,7 @@
 @endsection
 
 @section('yours')
-    @include('partials.stub')
-    @include('partials.coming-up')
+    @include('partials.yours')
 @endsection
 
 @section('content')
@@ -300,12 +299,17 @@
                 <div class="rip-pane">
                     <div class="rip-bar">
                         <b>Job details</b>
-                        <a href="#" data-pane-full>Open full page</a>
                         <button type="button" class="rip-x" data-pane-close aria-label="Close job details"><x-icon name="x" /></button>
                     </div>
                     <div class="rip-body" data-pane-body></div>
                 </div>
             </aside>
+            <template id="rip-failed">
+                <div class="rip-failed" role="alert">
+                    <p>The job details could not be loaded. Check your internet connection and try again.</p>
+                    <button type="button" class="btn btn-outline btn-sm" data-pane-retry>Try again</button>
+                </div>
+            </template>
         </div>
     </div>
 @endsection
